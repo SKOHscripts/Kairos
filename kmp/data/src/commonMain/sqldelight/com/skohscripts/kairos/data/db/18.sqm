@@ -1,0 +1,12 @@
+-- Schéma 18 -> 19 (docs/spec/notes-vocales.md § Stockage, issue #299) : additif. Les notes vocales des notes, en Ogg Opus Base64
+-- (`data`), avec leur durée ; référence molle vers la note, sans clé étrangère (parti pris de Kairos) : le dépôt retire les notes
+-- vocales d'une note dans la transaction qui la supprime. Une base d'avant gagne une table vide.
+CREATE TABLE note_audio (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    data TEXT NOT NULL
+);
+CREATE INDEX note_audio_note ON note_audio(note_id);

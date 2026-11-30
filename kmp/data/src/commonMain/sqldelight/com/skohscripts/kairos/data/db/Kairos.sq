@@ -196,6 +196,18 @@ CREATE TABLE note_image (
 );
 CREATE INDEX note_image_note ON note_image(note_id);
 
+-- Notes vocales des notes (docs/spec/notes-vocales.md § Stockage) : Ogg Opus en Base64, avec leur durée ; immuables. Référence
+-- molle vers la note, sans FOREIGN KEY : le dépôt retire les notes vocales d'une note avec elle.
+CREATE TABLE note_audio (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL,
+    data TEXT NOT NULL
+);
+CREATE INDEX note_audio_note ON note_audio(note_id);
+
 -- Membres de l'équipe (espace Équipe, docs/spec/equipe.md) : vide tant que l'espace n'a pas servi.
 -- Référencés par task.assignee_id (sans FOREIGN KEY).
 CREATE TABLE team_member (
@@ -550,6 +562,26 @@ DELETE FROM note_image WHERE note_id = ?;
 
 deleteAllNoteImages:
 DELETE FROM note_image;
+
+-- Notes vocales des notes (docs/spec/notes-vocales.md) : même ordre que les images, trié par le dépôt -------------------
+
+allNoteAudios:
+SELECT * FROM note_audio ORDER BY id;
+
+insertNoteAudioWithId:
+INSERT INTO note_audio VALUES (?, ?, ?, ?, ?, ?);
+
+insertNoteAudio:
+INSERT INTO note_audio (note_id, created_at, mime, duration_ms, data) VALUES (?, ?, ?, ?, ?);
+
+deleteNoteAudio:
+DELETE FROM note_audio WHERE id = ?;
+
+deleteAudiosOfNote:
+DELETE FROM note_audio WHERE note_id = ?;
+
+deleteAllNoteAudios:
+DELETE FROM note_audio;
 
 -- Dérangements ------------------------------------------------------------------
 

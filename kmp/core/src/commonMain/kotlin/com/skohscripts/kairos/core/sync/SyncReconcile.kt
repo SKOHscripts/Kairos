@@ -211,6 +211,7 @@ object SyncReconcile {
                 touches(RecordKind.TASK, it.taskId) || touches(RecordKind.NOTE, it.noteId)
             },
             RecordKind.NOTE_IMAGE to same(now.noteImages, before.noteImages, RecordKind.NOTE_IMAGE, { it.id }) { touches(RecordKind.NOTE, it.noteId) },
+            RecordKind.NOTE_AUDIO to same(now.noteAudios, before.noteAudios, RecordKind.NOTE_AUDIO, { it.id }) { touches(RecordKind.NOTE, it.noteId) },
         )
     }
 
@@ -309,7 +310,8 @@ object SyncReconcile {
         RecordKind.DAYMARK -> scoped.dayMarks.first { it.id == id }.let { m ->
             (m.source as? BlockSource.Imported)?.let { src -> uid(RecordKind.CALENDAR, src.calendarId)?.let { bounded("mark:$it:${src.uid}:${m.start}") } }
         }
-        RecordKind.TASK, RecordKind.NOTE, RecordKind.SESSION, RecordKind.INTERRUPTION, RecordKind.NOTE_IMAGE -> null
+        RecordKind.TASK, RecordKind.NOTE, RecordKind.SESSION, RecordKind.INTERRUPTION, RecordKind.NOTE_IMAGE,
+        RecordKind.NOTE_AUDIO -> null
     }
 
     /** Un `uid` déterministe de plus de [SyncScope.MAX_UID] caractères est remplacé par son empreinte, elle aussi déterministe. */
@@ -338,6 +340,7 @@ object SyncReconcile {
             RecordKind.DAYMARK to lift(RecordKind.DAYMARK, scoped.dayMarks, { it.id }) { SyncRecords.lift(it, uids) },
             RecordKind.INTERRUPTION to lift(RecordKind.INTERRUPTION, scoped.interruptions, { it.id }) { SyncRecords.lift(it, uids) },
             RecordKind.NOTE_IMAGE to lift(RecordKind.NOTE_IMAGE, scoped.noteImages, { it.id }) { SyncRecords.lift(it, uids) },
+            RecordKind.NOTE_AUDIO to lift(RecordKind.NOTE_AUDIO, scoped.noteAudios, { it.id }) { SyncRecords.lift(it, uids) },
         )
     }
 
@@ -352,6 +355,7 @@ object SyncReconcile {
         RecordKind.DAYMARK -> scoped.dayMarks.associate { it.id to it.createdAt }
         RecordKind.INTERRUPTION -> scoped.interruptions.associate { it.id to it.createdAt }
         RecordKind.NOTE_IMAGE -> scoped.noteImages.associate { it.id to it.createdAt }
+        RecordKind.NOTE_AUDIO -> scoped.noteAudios.associate { it.id to it.createdAt }
     }
 
     private fun hashes(fields: Map<String, String>): Map<String, Long> = fields.mapValues { (_, v) -> SyncRecords.hash(v) }

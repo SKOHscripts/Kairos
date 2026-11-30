@@ -25,6 +25,11 @@ enum class RecordKind(val code: String) {
      * immuables, toujours dans la portée. Jamais avant un genre existant : le rang ordonne les `RecordRef`.
      */
     NOTE_IMAGE("noteImage"),
+    /**
+     * Notes vocales des notes (docs/spec/notes-vocales.md § Synchronisation) : après les images, sa note est construite avant
+     * lui ; immuables, toujours dans la portée.
+     */
+    NOTE_AUDIO("noteAudio"),
     ;
 
     companion object {
@@ -94,6 +99,7 @@ object SyncScope {
             dayMarks = snapshot.dayMarks.filter { m -> (m.source as? BlockSource.Imported)?.calendarId in calendarIds },
             interruptions = snapshot.interruptions,
             noteImages = snapshot.noteImages,
+            noteAudios = snapshot.noteAudios,
         )
     }
 
@@ -109,6 +115,7 @@ object SyncScope {
         val dayMarks: List<com.skohscripts.kairos.core.model.DayMark>,
         val interruptions: List<com.skohscripts.kairos.core.model.Interruption> = emptyList(),
         val noteImages: List<com.skohscripts.kairos.core.model.NoteImage> = emptyList(),
+        val noteAudios: List<com.skohscripts.kairos.core.model.NoteAudio> = emptyList(),
     ) {
         /** Identifiants locaux par genre. */
         fun ids(kind: RecordKind): List<Long> = when (kind) {
@@ -122,6 +129,7 @@ object SyncScope {
             RecordKind.DAYMARK -> dayMarks.map { it.id }
             RecordKind.INTERRUPTION -> interruptions.map { it.id }
             RecordKind.NOTE_IMAGE -> noteImages.map { it.id }
+            RecordKind.NOTE_AUDIO -> noteAudios.map { it.id }
         }
 
         val size: Int get() = RecordKind.entries.sumOf { ids(it).size }

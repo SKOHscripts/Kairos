@@ -25,8 +25,11 @@ import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Interruption
 import com.skohscripts.kairos.core.model.InterruptionSource
 import com.skohscripts.kairos.core.model.Note
+import com.skohscripts.kairos.core.model.NoteAudio
 import com.skohscripts.kairos.core.model.NoteImage
+import com.skohscripts.kairos.core.notes.AudioBudget
 import com.skohscripts.kairos.core.notes.ImageBudget
+import com.skohscripts.kairos.core.notes.OggOpus
 import com.skohscripts.kairos.core.model.NoteStatus
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
@@ -159,6 +162,7 @@ object ExportCodec {
         unique(s.notes.map { it.id }, "notes")
         unique(s.interruptions.map { it.id }, "dérangements")
         unique(s.noteImages.map { it.id }, "images des notes")
+        unique(s.noteAudios.map { it.id }, "notes vocales")
         for (i in s.interruptions) require(i.minutes in Interruption.MIN_MINUTES..Interruption.MAX_MINUTES) { "durée d'un dérangement" }
         unique(s.members.map { it.id }, "membres")
         unique(s.absences.map { it.id }, "absences")
@@ -242,6 +246,9 @@ private data class ExportFile(
     // Images des notes (4.6.0, docs/spec/notes-images.md § Export) : même règle, nulles tant qu'il n'y en a aucune ; une version
     // d'avant les ignore. `data` : le JPEG en Base64 standard.
     val noteImages: List<NoteImageJson>? = null,
+    // Notes vocales (docs/spec/notes-vocales.md § Export) : même règle, nulles tant qu'il n'y en a aucune ; une version d'avant
+    // les ignore. `data` : le flux Ogg Opus en Base64 standard.
+    val noteAudios: List<NoteAudioJson>? = null,
     // Synchronisation (formatVersion 3) : nul, donc omis, pour une base qui ne synchronise pas.
     val sync: SyncJson? = null,
 ) {
@@ -265,6 +272,7 @@ private data class ExportFile(
         dayMarks = dayMarks.orEmpty().map { it.toModel() },
         interruptions = interruptions.orEmpty().map { it.toModel() },
         noteImages = readableImages(),
+        noteAudios = readableAudios(),
     )
 
     /**
@@ -280,6 +288,25 @@ private data class ExportFile(
             .mapNotNull { j -> runCatching { j.toModel() }.getOrNull() }
             .sortedWith(compareBy({ it.createdAt }, { it.id }))
             .filter { m -> (perNote[m.noteId] ?: 0).let { n -> perNote[m.noteId] = n + 1; n < ImageBudget.MAX_IMAGES } }
+    }
+
+    /**
+     * Les notes vocales lisibles d'un fichier venu d'ailleurs (docs/spec/notes-vocales.md § Export) : ignorée si sa note manque,
+     * si son flux n'est pas un Ogg Opus lisible ([OggOpus.read]) ou dure plus de deux minutes (et la marge), et une note garde ses
+     * [AudioBudget.MAX_AUDIOS] premières. La durée stockée est celle du flux : un fichier ne peut pas en annoncer une autre.
+     */
+    private fun readableAudios(): List<NoteAudio> {
+        val noteIds = notes.mapTo(HashSet()) { it.id }
+        val perNote = HashMap<Long, Int>()
+        return noteAudios.orEmpty()
+            .filter { it.noteId in noteIds && it.data.isNotEmpty() }
+            .mapNotNull { j ->
+                val stream = runCatching { OggOpus.read(Base64.decode(j.data)) }.getOrNull() ?: return@mapNotNull null
+                if (!AudioBudget.acceptable(stream.durationMs)) return@mapNotNull null
+                runCatching { j.toModel().copy(durationMs = stream.durationMs) }.getOrNull()
+            }
+            .sortedWith(compareBy({ it.createdAt }, { it.id }))
+            .filter { m -> (perNote[m.noteId] ?: 0).let { n -> perNote[m.noteId] = n + 1; n < AudioBudget.MAX_AUDIOS } }
     }
 
     /** La même exportation, en format 3 : chaque enregistrement de la portée porte son `uid` et ses marques, la racine le contexte. */
@@ -301,6 +328,7 @@ private data class ExportFile(
             dayMarks = dayMarks?.map { j -> tag(RecordKind.DAYMARK, j.id)?.let { j.copy(uid = it.uid, born = it.born, base = it.base, stamps = it.stamps) } ?: j },
             interruptions = interruptions?.map { j -> tag(RecordKind.INTERRUPTION, j.id)?.let { j.copy(uid = it.uid, born = it.born, base = it.base, stamps = it.stamps) } ?: j },
             noteImages = noteImages?.map { j -> tag(RecordKind.NOTE_IMAGE, j.id)?.let { j.copy(uid = it.uid, born = it.born, base = it.base, stamps = it.stamps) } ?: j },
+            noteAudios = noteAudios?.map { j -> tag(RecordKind.NOTE_AUDIO, j.id)?.let { j.copy(uid = it.uid, born = it.born, base = it.base, stamps = it.stamps) } ?: j },
             sync = SyncJson(
                 device = d.device,
                 label = d.label,
@@ -343,6 +371,8 @@ private data class ExportFile(
         // Seulement les images gardées par la lecture : une image ignorée n'a pas d'identité ici.
         val kept = s.noteImages.mapTo(HashSet()) { it.id }
         noteImages.orEmpty().filter { it.id in kept }.forEach { take(RecordKind.NOTE_IMAGE, it.id, it.uid, it.born, it.base, it.stamps) }
+        val keptAudios = s.noteAudios.mapTo(HashSet()) { it.id }
+        noteAudios.orEmpty().filter { it.id in keptAudios }.forEach { take(RecordKind.NOTE_AUDIO, it.id, it.uid, it.born, it.base, it.stamps) }
         sync.phantoms.orEmpty().forEach { (id, uid) ->
             require(uid.isNotEmpty() && uid.length <= SyncScope.MAX_UID) { "uid" }
             uids.getOrPut(RecordKind.TASK) { HashMap() }[id.toLong()] = uid
@@ -397,6 +427,7 @@ private data class ExportFile(
                 dayMarks = s.dayMarks.mapNotNull { DayMarkJson.from(it) }.takeIf { it.isNotEmpty() },
                 interruptions = s.interruptions.takeIf { it.isNotEmpty() }?.map { InterruptionJson.from(it) },
                 noteImages = s.noteImages.takeIf { it.isNotEmpty() }?.map { NoteImageJson.from(it) },
+                noteAudios = s.noteAudios.takeIf { it.isNotEmpty() }?.map { NoteAudioJson.from(it) },
             )
         }
     }
@@ -706,6 +737,28 @@ private data class NoteImageJson(
 
     companion object {
         fun from(m: NoteImage) = NoteImageJson(m.id, m.noteId, m.createdAt.toString(), m.mime, m.width, m.height, m.data)
+    }
+}
+
+/** Une note vocale (docs/spec/notes-vocales.md § Export) : référence vers la note, Ogg Opus en Base64, durée. */
+@Serializable
+private data class NoteAudioJson(
+    val id: Long,
+    val noteId: Long,
+    val createdAt: String,
+    val mime: String = AudioBudget.OGG_OPUS,
+    val durationMs: Long,
+    val data: String,
+    // Synchronisation (formatVersion 3, docs/spec/synchronisation.md § Format) : nuls, donc omis, hors synchronisation.
+    val uid: String? = null,
+    val born: String? = null,
+    val base: String? = null,
+    val stamps: Map<String, String>? = null,
+) {
+    fun toModel() = NoteAudio(id, noteId, Instant.parse(createdAt), mime, durationMs, data)
+
+    companion object {
+        fun from(m: NoteAudio) = NoteAudioJson(m.id, m.noteId, m.createdAt.toString(), m.mime, m.durationMs, m.data)
     }
 }
 
