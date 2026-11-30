@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.6.0-beta.3](https://github.com/SKOHscripts/Kairos/compare/v4.6.0-beta.2...v4.6.0-beta.3) (2026-11-30)
+
+
+### Features
+
+* **android:** record a voice note in one tap from a Quick Settings tile [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([2c97046](https://github.com/SKOHscripts/Kairos/commit/2c970469f5db41b2d76d02c5256f765bff454606))
+* **notes:** keep voice notes with their note in the export and the linked file [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([629dfc3](https://github.com/SKOHscripts/Kairos/commit/629dfc3591c12450659cd92cc23b2182d3feb5b0))
+* **notes:** record and play voice notes in Notes [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([5a22192](https://github.com/SKOHscripts/Kairos/commit/5a221928e05346ff6d6fd29a891c40507ce6a287))
+
+
+### Bug fixes
+
+* **android:** read the voice note message through ui so the panel compiles [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([8d8c548](https://github.com/SKOHscripts/Kairos/commit/8d8c548c985bb265c9edca4025bbb4926f0664ce))
+
+
+### Specs and documentation
+
+* **spec:** drop the example app from the voice notes spec [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([101275b](https://github.com/SKOHscripts/Kairos/commit/101275bce7d2eea8615d30d98b0f97c773efa2d1))
+* **spec:** specify voice notes with a Quick Settings tile [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([c0c9a96](https://github.com/SKOHscripts/Kairos/commit/c0c9a96730f407ffe302d91bf86d97e7ef2fecbe))
+* **spec:** trace voice notes across the specs [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([d32966a](https://github.com/SKOHscripts/Kairos/commit/d32966a8ac456e2f5db17c7b896f331c0e6f8da0))
+
+
+### Build
+
+* **audio:** add an Opus codec module for voice notes [[#299](https://github.com/SKOHscripts/Kairos/issues/299)] ([81225e8](https://github.com/SKOHscripts/Kairos/commit/81225e8ee54b9aade3277fbe3ae5f8df0c0c98c0))
+
 ## [4.6.0-beta.2](https://github.com/SKOHscripts/Kairos/compare/v4.6.0-beta.1...v4.6.0-beta.2) (2026-11-28)
 
 
