@@ -476,7 +476,9 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   exportés ; sur le web, lien ICS gardé dans le stockage du navigateur) ; (3) liens ouverts par l'utilisateur dans son
   navigateur (« Give feedback », don, sources) ; permissions Android ; sauvegarde du système Android
   (`allowBackup`, secrets exclus) ; services tiers (GitHub, GitHub Pages, Microsoft Store, F-Droid) ; enfants ; effacer
-  ses données ; modifications ; contact.
+  ses données ; modifications ; contact. Depuis les notes vocales (`notes-vocales.md`, 2026-11-30), la page dit aussi le micro :
+  utilisé seulement pendant un enregistrement lancé par l'utilisateur, encodé et gardé sur l'appareil, jamais transcrit ni
+  envoyé ; et la permission Android de l'enregistrement.
 - **Bijectivité avec le code** : la page est une affirmation sur le code. Microsoft 365 et Google (O3, O4) n'y figurent
   pas tant qu'ils ne sont pas livrés ; la mise à jour automatique (`mise-a-jour-automatique.md`) non plus. Chacun l'ajoute
   à son implémentation, avec la date « Last updated ».

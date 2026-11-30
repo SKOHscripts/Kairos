@@ -307,5 +307,8 @@ l'image se perd. La boîte de réception GTD doit tout recevoir au même endroit
 - **Images en attente non gardées** : si on quitte l'écran Notes avant « Capturer », les images choisies sont perdues, comme
   un texte non capturé.
 
+- **Notes vocales** (`notes-vocales.md`, 2026-11-30) : même modèle, à côté des images. `createNote` et `editNote` gagnent
+  `audios`, `keepAudios` et `addAudios` ; « Enregistrer » est actif avec un texte, une image ou une note vocale ; les lecteurs se
+  posent sous les vignettes ; la fiche a un second lien, « Notes vocales de la note d’origine (N) ».
 - **Impacts reportés** (2026-11-27) dans `notes-capture.md`, `modele-donnees.md`, `export-import.md`, `synchronisation.md`,
   `partage-android.md`, `fiche-tache.md`, `distribution.md` § Android, `architecture.md` et l'index.

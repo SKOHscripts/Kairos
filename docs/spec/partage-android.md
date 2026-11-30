@@ -69,7 +69,8 @@ retient l'attention doit pouvoir aller en un geste dans la boîte de réception,
 ### Hors périmètre / différé
 
 - Images et partage de plusieurs images (`SEND_MULTIPLE`) : traités par les images dans les notes (`notes-images.md` § Partage
-  d'images, #295), qui ajoutent deux filtres et lisent `EXTRA_STREAM`. Autres fichiers : une note n'a pas de pièce jointe.
+  d'images, #295), qui ajoutent deux filtres et lisent `EXTRA_STREAM`. Autres fichiers : une note n'a pas de pièce jointe ; les
+  notes vocales s'enregistrent dans Kairos (`notes-vocales.md`), le partage d'un fichier audio reste hors périmètre.
 - Récupérer en ligne le titre d'une page quand l'application ne le fournit pas : ce serait une connexion réseau implicite,
   contraire à « hors ligne par défaut » (`connexions-en-ligne.md`).
 - Partager directement comme **tâche**, ou choisir entre note et tâche dans la feuille de partage : la note est l'étape de

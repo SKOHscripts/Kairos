@@ -249,7 +249,8 @@ Pur. Une seule définition, utilisée par la réconciliation, la fusion et l'exp
 | `Note` | toujours | — |
 | `CalendarSource`, `DayMark` | toujours (les créneaux du téléphone ne sont jamais stockés) | — |
 | `Interruption` | toujours (4.5.0, genre `interruption` ; références molles `taskId` et `noteId`, `derangements.md`) | — |
-| `NoteImage` | toujours (4.6.0, genre `noteImage`, le dernier ; immuable ; référence `noteId`, une image orpheline n'est pas construite, `notes-images.md`) | — |
+| `NoteImage` | toujours (4.6.0, genre `noteImage` ; immuable ; référence `noteId`, une image orpheline n'est pas construite, `notes-images.md`) | — |
+| `NoteAudio` | toujours (4.6.0, genre `noteAudio`, le dernier ; immuable ; référence `noteId`, `durationMs` en entier, une note vocale orpheline n'est pas construite, `notes-vocales.md`) | — |
 | `Settings` | champs de planification (liste ci-dessous) | `language`, `themeColor`, `themeMode`, `uiStyle`, `textZoom`, `updateCheckEnabled`, `timerAlertSound`, `reminders`, `guide`, `team`, `subtaskChain` (#209), `dayBriefFolded` (#274) |
 | `TeamMember`, `MemberAbsence`, `TeamEvent`, `TeamScenario`, tâche d'équipe, tâche reçue | **jamais** | tout |
 

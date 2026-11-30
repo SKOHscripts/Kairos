@@ -2,20 +2,28 @@
 
 _Rôle : une note peut porter jusqu'à quatre enregistrements de voix de deux minutes, pris dans Notes sur toutes les plateformes
 ou, sur Android, d'un toucher depuis une tuile des réglages rapides ; écoutés partout, synchronisés comme les images.
-Fichiers prévus : `kmp/core/.../core/model/NoteAudio.kt` et `KairosSnapshot.kt`, `core/notes/AudioBudget.kt`, `core/notes/OggOpus.kt`
-(pur), `core/sync/` (genre `noteAudio`), `kmp/data/.../ExportCodec.kt` (`noteAudios`), `18.sqm`, `Kairos.sq`, `KairosStore.kt`,
-`Mappers.kt`, `KairosRepository.kt`, nouveau module `kmp/audio` (`OpusCodec`, sur Concentus), `kmp/ui/.../app/AppServices.kt`
-(`voice`), `ui/notes/VoiceService.kt`, `VoiceNotes.kt`, `NotesScreen.kt`, `ui/day/EditTaskDialog.kt`, `ui/settings/` (carte de la
-tuile), `kmp/androidApp/.../AndroidVoice.kt`, `VoiceNoteTileService.kt`, `VoiceNoteActivity.kt`, `AndroidManifest.xml`,
-`kmp/desktopApp/.../DesktopVoice.kt`, `build.gradle.kts` (macOS), `kmp/webApp/.../WebVoice.kt` et `kairos-web.js`,
-`packaging/msix/AppxManifest.xml`, `site/en/privacy/index.html`, `make_icons.py`, `values*/strings.xml`, `FeatureCatalog.kt`,
-`README.md` et `README.fr.md`. Tests prévus : `OggOpusTest` et `AudioBudgetTest` (core), `OpusCodecTest` (audio),
-`NoteAudioRepositoryTest` (data), `VoiceNotesUiTest` (desktopApp), `VoiceTileManifestTest` (ui), `test_make_msix.py`,
-`StringsParityTest`, `FeatureCatalogTest`._
+Fichiers couverts : `kmp/core/.../core/model/NoteAudio.kt` et `KairosSnapshot.kt`, `core/notes/AudioBudget.kt` (`EncodedAudio`),
+`core/notes/OggOpus.kt` (`OpusStream`), `core/sync/SyncScope.kt`, `SyncRecords.kt`, `SnapshotMerge.kt`, `SyncReconcile.kt`,
+`SyncEdit.kt` (genre `noteAudio`), `kmp/data/.../ExportCodec.kt` (`noteAudios`), `18.sqm`, `Kairos.sq`, `KairosStore.kt` (marqueur
+du schéma 19), `Mappers.kt`, `KairosRepository.kt` (`createNote`, `editNote`, `deleteNote`), module `kmp/audio` (`OpusCodec.kt` :
+`OpusStreamEncoder`, `OpusCodec` ; `PcmRecording.kt`), `kmp/gradle/libs.versions.toml` (Concentus), `kmp/ui/.../app/AppServices.kt`
+(`voice`, `quickTile`) et `Demo.kt`, `ui/notes/VoiceService.kt`, `VoiceNotes.kt`, `NotesScreen.kt`, `ui/day/EditTaskDialog.kt` et
+`DayScreen.kt`, `ui/settings/SettingsScreen.kt` (`VoiceTileCard`), `ui/guide/FeatureCatalog.kt` (carte `voice-notes`),
+`kmp/androidApp/.../AndroidVoice.kt` (`AndroidVoice`, `AndroidRecording`, `AndroidQuickTile`), `VoiceNoteTileService.kt`,
+`VoiceNoteActivity.kt`, `MainActivity.kt`, `AndroidServices.kt`, `AndroidManifest.xml`, `res/values*/strings.xml`
+(`voice_tile_label`), `res/values/themes.xml` (`Theme.Kairos.Panel`), `res/drawable/ic_tile_mic.xml`,
+`kmp/desktopApp/.../DesktopVoice.kt`, `DesktopServices.kt`, `SelfTest.kt` (captures `notes-voice`), `build.gradle.kts` (macOS),
+`kmp/webApp/.../WebVoice.kt`, `WebInterop.kt`, `WebServices.kt` et `kairos-web.js`, `packaging/msix/AppxManifest.xml`,
+`site/en/privacy/index.html`, `make_icons.py` et `KairosIcons` (`Mic`, `Pause`), `values*/strings.xml`, `README.md` et
+`README.fr.md`. Tests : `OggOpusTest` et `AudioBudgetTest` (core), `OpusCodecTest` (audio), `NoteAudioRepositoryTest` (data, et
+les tests de migration qui retirent aussi `note_audio`), `VoiceNotesUiTest` (desktopApp), `VoiceTileManifestTest` et
+`ShareTargetManifestTest` (ui), `test_make_msix.py`, `StringsParityTest`, `AndroidStringsParityTest`, `FeatureCatalogTest`._
 
-État : issue #299, **spécifiée le 2026-11-30, non implémentée**. Choix du propriétaire du 2026-11-30 : tuile des réglages
-rapides, enregistrement sur toutes les plateformes, audio seul (sans transcription), quatre enregistrements de deux minutes au plus
-par note.
+État : issue #299, spécifiée le 2026-11-30 et **implémentée le même jour**, pour la 4.6.0. Choix du propriétaire du 2026-11-30 :
+tuile des réglages rapides, enregistrement sur toutes les plateformes, audio seul (sans transcription), quatre enregistrements de
+deux minutes au plus par note. Vérifié : flux Ogg Opus relus par ffmpeg (bureau) et lus par Chromium ; enregistrement web dans
+Chromium avec un micro simulé. **Restent à vérifier à la main** (voir Critères de succès) : Android (tuile, panneau, écran
+verrouillé), le micro sous Windows, macOS et Linux.
 
 ## 1. Besoin métier (cahier des charges)
 
@@ -53,28 +61,30 @@ d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
     ajoutée. », « La tuile est déjà dans les réglages rapides. » ou rien (refus).
   - Avant Android 13 : la carte explique le geste : « Ouvre les réglages rapides, touche le crayon, puis fais glisser « Note
     vocale » parmi les tuiles. » (pas de bouton).
-- La carte « Notes vocales » du catalogue (« Découvrir Kairos ») mène à cette carte des Réglages sur Android.
+- La carte « Notes vocales » du catalogue (« Découvrir Kairos », chapitre Premiers pas) mène à l'écran Notes, comme celle des
+  images.
 
 #### Enregistrer dans Notes (toutes les plateformes)
 
 - Dans la carte de capture de Notes et dans le dialogue « Modifier », un bouton **« Enregistrer une note vocale »** (micro), à côté
   de « Ajouter une image », sur Android, le bureau et le web.
-- Pendant l'enregistrement, une ligne remplace le bouton : point d'enregistrement, « 0:12 / 2:00 », **« Arrêter »** et
-  **« Annuler »**. À 2:00, l'enregistrement s'arrête de lui-même.
+- Pendant l'enregistrement, une ligne apparaît sous les notes vocales : point d'enregistrement, « 0:12 / 2:00 », niveau de la
+  voix, **« Arrêter »** et **« Annuler »** ; le bouton micro est inactif (un enregistrement à la fois), « Capturer » attend
+  « Arrêter », et « Enregistrer » du dialogue est inactif. À 2:00, l'enregistrement s'arrête de lui-même et reste en attente.
 - « Arrêter » ajoute l'enregistrement **en attente**, comme une image en attente : un lecteur avec « Retirer ». « Capturer » (ou
   « Enregistrer » du dialogue) enregistre texte, images et notes vocales ensemble.
-- Quitter l'écran Notes, ou mettre Kairos en arrière-plan sur Android, arrête l'enregistrement ; ce qui était enregistré reste en
-  attente tant que l'écran est ouvert, et se perd si on le quitte avant « Capturer », comme une image en attente.
+- Mettre Kairos en arrière-plan sur Android arrête l'enregistrement, qui reste en attente. Quitter l'écran Notes (ou fermer le
+  dialogue) l'annule, et les notes vocales en attente se perdent, comme une image en attente.
 - La première fois, le système demande l'autorisation du micro (Android, navigateur, macOS ; Windows selon ses réglages de
-  confidentialité). Refusée ou micro absent : « Micro indisponible : vérifie l’autorisation de Kairos dans les réglages du
-  système. » ; sur le web : « … du navigateur ».
+  confidentialité). Refusée ou micro qui ne s'ouvre pas : « Micro indisponible : vérifie l’autorisation de Kairos dans les
+  réglages du système. » ; sur le web : « … du navigateur ». Une machine sans entrée audio (bureau) n'a pas de bouton.
 - Sur le web, un navigateur qui ne sait pas encoder l'Opus (WebCodecs) n'affiche pas le bouton ; les notes vocales existantes se
   lisent si le navigateur lit l'Ogg Opus.
 
 #### Limites
 
-- **Quatre notes vocales au plus par note**, de **deux minutes** chacune. Au-delà, le bouton est inactif et le message dit
-  « 4 notes vocales au plus par note. ».
+- **Quatre notes vocales au plus par note**, de **deux minutes** chacune. Au-delà, toucher le micro dit « 4 notes vocales au
+  plus par note. » et n'enregistre rien.
 - Une note peut n'avoir que des notes vocales, sans texte ni image. « → Tâche » est alors inactif, avec l'aide existante
   « Ajoute un texte pour en faire une tâche » (`notes-images.md`).
 - Une seule chose enregistre à la fois ; une seule note vocale se lit à la fois (en lancer une arrête l'autre).
@@ -113,13 +123,15 @@ d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
 - L'export porte `noteAudios` seulement s'il y en a, et l'import les rend à l'identique ; une note vocale orpheline, illisible,
   trop longue ou de trop est ignorée, le reste s'importe ; par le fichier lié, elles arrivent sur l'autre appareil et partent
   avec leur note (`NoteAudioRepositoryTest`).
-- Écran (bureau, hors écran, avec un enregistreur simulé) : « Enregistrer une note vocale », la ligne d'enregistrement, « Arrêter »
-  puis le lecteur en attente, « Retirer » ; une note faite d'une note vocale seule montre « → Tâche » inactif ; la fiche d'une
-  tâche née d'une note à deux notes vocales montre « Notes vocales de la note d’origine (2) » ; à 360 dp, la carte de capture,
-  la ligne d'enregistrement et quatre lecteurs tiennent sans débordement (`VoiceNotesUiTest`, captures `--self-test`).
+- Écran (bureau, hors écran, avec un enregistreur simulé) : « Enregistrer une note vocale », la ligne d'enregistrement et le
+  micro inactif, « Arrêter » puis le lecteur en attente (lecture, pause), « Retirer », « Annuler » qui ne garde rien ; une note
+  faite d'une note vocale seule montre « → Tâche » inactif ; la fiche d'une tâche née d'une note à deux notes vocales montre
+  « Notes vocales de la note d’origine (2) », qui ouvre leurs lecteurs (`VoiceNotesUiTest`). À 360 dp, la carte de capture et
+  les lecteurs tiennent sans débordement (captures `notes-voice` et `notes-voice-narrow` de `--self-test`).
 - Le manifeste Android déclare le service de la tuile (protégé par `BIND_QUICK_SETTINGS_TILE`) et ajoute la seule permission
   `RECORD_AUDIO` à l'ensemble actuel (`VoiceTileManifestTest`).
-- Le paquet MSIX déclare la capacité `microphone` (`test_make_msix.py`).
+- Le paquet MSIX déclare la capacité `microphone` (`test_make_msix.py`). Les libellés de la tuile existent dans les six langues
+  (`AndroidStringsParityTest`).
 - Vérification manuelle, notée dans la PR : tuile, « Ajouter la tuile » sur Android 13+ et la marche à suivre avant ; écran
   verrouillé pendant l'enregistrement ; refus du micro ; une note vocale enregistrée sur Android lue sur le bureau et dans Chromium
   par le fichier lié, et l'inverse ; autorisation du micro sous Windows (MSIX et `.msi`), macOS et Linux.
@@ -157,80 +169,111 @@ d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
 
 ### Codec (module `kmp/audio`, JVM)
 
-- Nouveau module Kotlin/JVM sans Compose, dépendance de `androidApp` et de `desktopApp` : `OpusCodec.encode(pcm: ShortArray,
-  sampleRate = 48 000): EncodedAudio` (Concentus `OpusEncoder`, mono, `OPUS_APPLICATION_VOIP`, 16 kbit/s, trames de 20 ms,
-  `preSkip` lu sur l'encodeur, puis `OggOpus.write`) et `OpusCodec.decode(data): ShortArray` (`OggOpus.read`, Concentus
-  `OpusDecoder` à 48 kHz). Un encodeur incrémental (`OpusStreamEncoder`) reçoit les trames au fil de l'enregistrement pour ne pas
-  garder 2 min de PCM.
-- Dépendance : **Concentus** (`io.github.jaredmdobson:concentus:1.0.2`, Maven Central, portage Java pur de libopus, licence BSD
-  de libopus, sans dépendance), version figée dans `libs.versions.toml`.
+- Module Kotlin multiplateforme à **cible JVM seule**, sans Compose, dépendance de `androidApp` et de `desktopApp` (Android
+  consomme une bibliothèque JVM comme une bibliothèque Java ordinaire) ; il expose `core` et `kotlinx-coroutines-core`.
+- `OpusStreamEncoder(sampleRate = 48 000)` : Concentus `OpusEncoder`, mono, `OPUS_APPLICATION_VOIP`, 16 kbit/s, VBR, signal
+  voix, complexité 5 ; reçoit le PCM au fil de l'eau (`write`), ne garde que les paquets ; `finish()` complète de silence jusqu'à
+  ce que les trames couvrent l'enregistrement **et** l'amorce (`lookahead` de l'encodeur, ramené à 48 kHz), sans quoi les
+  dernières millisecondes manquaient au décodage, puis `OggOpus.write` avec la position finale = échantillons réels. Fréquences
+  acceptées : 8, 12, 16, 24, 48 kHz.
+- `OpusCodec.encode(pcm, sampleRate)` (d'un bloc) et `OpusCodec.decode(data)` : `OggOpus.read`, Concentus `OpusDecoder` à 48 kHz,
+  amorce retirée, coupé à la durée du flux ; `null` si illisible.
+- `PcmRecording(sampleRate)` : un enregistrement commun à Android et au bureau ; `feed(bloc)` encode, publie `elapsedMs` et
+  `level` (moyenne quadratique du bloc ×4, bornée à 1 : la parole tourne autour de −20 dBFS), et rend `false` à deux minutes
+  (`full`).
+- Dépendance : **Concentus** (`io.github.jaredmdobson:concentus:1.0.2`, Maven Central, portage Java pur de libopus, licence BSD de
+  libopus, sans dépendance, bytecode Java 8), version figée dans `libs.versions.toml`.
 
 ### Services des plateformes
 
-- `ui/notes/VoiceService.kt` : `VoiceService` avec `canRecord`, `record(): VoiceRecording?` (`null` : micro indisponible ou
-  refusé), et `player(audio): VoicePlayer` ; `VoiceRecording` expose `elapsedMs` et `level` (flux d'état), `stop():
-  EncodedAudio?` (moins d'une trame : `null`) et `cancel()` ; `VoicePlayer` expose `positionMs`, `playing`, `play()`, `pause()`,
-  `seek(ms)`, `release()`. `AppServices.voice` est `null` dans les tests d'un écran seul et dans la démonstration
-  (`visite-guidee.md`) : ni bouton ni lecture.
-- **Android** (`AndroidVoice.kt`) : `AudioRecord` (`MediaRecorder.AudioSource.MIC`, 48 kHz, mono, PCM 16 bits) lu sur un fil
-  d'arrière-plan vers `OpusStreamEncoder` ; lecture par `OpusCodec.decode` puis `AudioTrack` (48 kHz, mono, `USAGE_MEDIA`).
-  `RECORD_AUDIO` demandée par `MainActivity` (ou le panneau) à la première utilisation.
-  - **Tuile** : `VoiceNoteTileService` (`TileService`, `android.permission.BIND_QUICK_SETTINGS_TILE`, exporté, libellé et icône
-    `mic`), état toujours `STATE_INACTIVE`. `onClick` : `unlockAndRun` si l'écran est verrouillé, puis
-    `startActivityAndCollapse(PendingIntent)` (API 34 et plus) ou `startActivityAndCollapse(Intent)` (avant) vers
-    `VoiceNoteActivity`.
-  - **Panneau** : `VoiceNoteActivity`, comme `ShareNoteActivity` (`excludeFromRecents`, `noHistory`, `taskAffinity` vide, thème
-    translucide de dialogue), contenu Compose sous `KairosTheme` ; démarre l'enregistrement dans `onStart`, l'arrête et crée la
-    note dans `onStop` (si au moins `MIN_DURATION_MS`) ; `createNote("", audios = listOf(…))` par le dépôt de l'application
-    (`KairosApplication`), toast `voice_note_added`.
-  - **Ajouter la tuile** : `StatusBarManager.requestAddTileService(ComponentName, libellé, Icon, exécuteur, rappel)` (API 33) ;
-    résultats `TILE_ADD_REQUEST_RESULT_TILE_ADDED`, `…_TILE_ALREADY_ADDED`, `…_TILE_NOT_ADDED` ; une erreur
-    (`TILE_ADD_REQUEST_ERROR_*`) est traitée comme un refus silencieux.
-- **Bureau** (`DesktopVoice.kt`) : `javax.sound.sampled.TargetDataLine` en 48 kHz mono PCM 16 bits signé (repli 16 kHz si la ligne
-  le refuse, Concentus acceptant les deux), `SourceDataLine` à 48 kHz pour la lecture. macOS : clé `NSMicrophoneUsageDescription`
-  dans l'`Info.plist` (`compose.desktop … macOS { infoPlist { extraKeysRawXml } }`), sans laquelle macOS refuse le micro. Windows
-  (MSIX) : `<DeviceCapability Name="microphone" />` dans `packaging/msix/AppxManifest.xml`, pour que Kairos apparaisse dans les
-  réglages de confidentialité du micro.
-- **Web** (`WebVoice.kt`, `kairos-web.js`) : `getUserMedia({ audio: { channelCount: 1, echoCancellation: true,
-  noiseSuppression: true } })`, `AudioContext({ sampleRate: 48000 })`, un `AudioWorklet` (module en ligne, URL de Blob) qui remet
-  les trames PCM, encodées par WebCodecs `AudioEncoder` (`codec: "opus"`, 48 kHz, mono, 16 kbit/s, `opus: { application:
-  "voip", frameDuration: 20000 }`) ; les paquets reviennent à Kotlin, qui les enveloppe par `OggOpus.write`. `canRecord` est faux
-  sans `AudioEncoder` ni `AudioWorklet`. Lecture : un élément `<audio>` sur un Blob `audio/ogg`.
+- `ui/notes/VoiceService.kt` : `VoiceService` (`canRecord`, `record(): VoiceRecording?`, `player(data, durationMs)`),
+  `VoiceRecording` (`elapsedMs`, `level`, `ended` : arrêté de lui-même, deux minutes ou arrière-plan ; `stop(): EncodedAudio?`,
+  `cancel()`), `VoicePlayer` (`durationMs`, `positionMs`, `playing`, `play`, `pause`, `seek`, `release`), `QuickTileService`
+  (`canRequest`, `request(): TileRequestResult` : `ADDED`, `ALREADY_ADDED`, `NOT_ADDED`). `AppServices.voice` et `quickTile` sont
+  `null` dans les tests d'un écran seul et dans la démonstration (`AppServices.forDemo`).
+- **Android** (`AndroidVoice.kt`) :
+  - `AndroidVoice(context)` : `canRecord` = `FEATURE_MICROPHONE` ; `record()` demande `RECORD_AUDIO` par
+    `MainActivity.requestPermission` si besoin, puis `start()` : `AudioRecord` (`MediaRecorder.AudioSource.MIC`, 48 kHz mono PCM
+    16 bits, repli 16 kHz) lu par un fil vers `PcmRecording` (`AndroidRecording`) ; `stopInBackground()`, appelé par
+    `MainActivity.onStop`, met fin à l'enregistrement en cours (`ended`) : l'écran l'arrête alors en gardant ce qu'il a.
+  - Lecture (`AndroidPlayer`) : décodée au premier « Lire », écrite par un fil, par blocs de 100 ms, dans un `AudioTrack` en
+    flux (`USAGE_MEDIA`, `CONTENT_TYPE_SPEECH`).
+  - **Tuile** : `VoiceNoteTileService` (`TileService`, exporté, `android.permission.BIND_QUICK_SETTINGS_TILE`, libellé
+    `@string/voice_tile_label` dans les six langues, icône `ic_tile_mic` générée par `make_icons.py`), toujours
+    `STATE_INACTIVE` ; `onClick` : `unlockAndRun` si l'écran est verrouillé, puis `startActivityAndCollapse(PendingIntent)`
+    (API 34 et plus) ou `startActivityAndCollapse(Intent)` (avant) vers `VoiceNoteActivity`.
+  - **Panneau** : `VoiceNoteActivity` (`ComponentActivity` non exportée, `excludeFromRecents`, `noHistory`, `taskAffinity` vide,
+    thème transparent `Theme.Kairos.Panel`) ; Compose pose `VoicePanel` (commun, `ui/notes/VoiceNotes.kt`) sur un voile `scrim`
+    à 32 %, après avoir appliqué la langue de Kairos comme la cible de partage. `onStart` : autorisation (`RequestPermission`) puis
+    `AndroidVoice.start()` ; refus ou micro qui ne s'ouvre pas : l'explication et « Ouvrir les réglages »
+    (`ACTION_APPLICATION_DETAILS_SETTINGS`). « Enregistrer », la fin des deux minutes ou `onStop` : `createNote("", audios)` si
+    l'enregistrement fait au moins `MIN_DURATION_MS`, puis le message `voice_note_added` ou, en échec, celui de la cible de
+    partage (`ShareTexts.failed`), et fermeture. Un plantage au lancement précédent ferme le panneau avec ce même message.
+  - **Ajouter la tuile** (`AndroidQuickTile`) : `StatusBarManager.requestAddTileService` (API 33) ; `TILE_ADDED`,
+    `TILE_ALREADY_ADDED`, tout le reste (refus, erreur) = `NOT_ADDED`, sans message.
+- **Bureau** (`DesktopVoice.kt`) : `TargetDataLine` en 48 kHz mono PCM 16 bits signé petit-boutiste (repli 16 kHz), lu par un fil
+  par blocs de 20 ms vers `PcmRecording` ; `canRecord` vrai si l'une des deux lignes existe. Lecture : décodée au premier « Lire »,
+  écrite par blocs de 100 ms dans une `SourceDataLine` à 48 kHz ; « Pause » arrête et vide la ligne, « Déplacer » change le
+  curseur. `DesktopServices` ne le branche pas pour une base en mémoire (auto-test) : les captures ne dépendent pas du micro de la
+  machine ; l'auto-test pose un lecteur simulé (`SelfTestVoice`) pour ses captures `notes-voice`. macOS : clé
+  `NSMicrophoneUsageDescription` dans l'`Info.plist` (`infoPlist { extraKeysRawXml }`). Windows (MSIX) :
+  `<DeviceCapability Name="microphone" />`.
+- **Web** (`WebVoice.kt`, `kairos-web.js`) : `voiceSupported` (contexte sécurisé, `getUserMedia`, `AudioEncoder`,
+  `AudioWorkletNode`) ; `voiceStart(maxMs)` vérifie `AudioEncoder.isConfigSupported` (`opus`, 48 kHz, mono, 16 kbit/s,
+  `application: "voip"`, `frameDuration: 20000`), ouvre le micro (`channelCount: 1`, annulation d'écho, réduction de bruit ;
+  refus : `denied`), un `AudioContext` à 48 kHz et un `AudioWorklet` (module en ligne, URL de Blob) qui remet les trames, encodées
+  en `AudioData` `f32` ; l'amorce est lue dans la description du décodeur (en-tête `OpusHead`, 312 par défaut). Kotlin interroge
+  `voiceElapsedMs`, `voiceLevel` et `voiceEnded` toutes les 100 ms ; `voiceStop` complète de silence (amorce + deux trames),
+  vide l'encodeur et rend les paquets en Base64 avec le nombre d'échantillons, que Kotlin enveloppe par `OggOpus.write`. Lecture :
+  `voicePlay` (élément `<audio>` sur un Blob `audio/ogg`), `voicePause`, `voiceSeek`, `voicePositionMs`, `voicePlaying`,
+  `voiceRelease`, interrogés toutes les 100 ms.
 
 ### Stockage (`data`)
 
 - Migration `18.sqm` (schéma 18 → 19) : table `note_audio` (`id INTEGER PRIMARY KEY AUTOINCREMENT`, `note_id INTEGER NOT NULL`,
   `created_at TEXT`, `mime TEXT`, `duration_ms INTEGER`, `data TEXT`, tous `NOT NULL`), index `note_audio_note` ; référence molle
-  vers la note. `KairosStore.MARKERS` reconnaît le schéma 19 à cette table.
-- Requêtes (`Kairos.sq`) et dépôt sur le modèle des images (`notes-images.md` § Stockage) : `createNote(body, images, audios)`,
-  `editNote(noteId, body, keep, add, keepAudios, addAudios)`, tri par `createdAt` puis `id` en Kotlin, une milliseconde de plus
-  par enregistrement ajouté pour garder l'ordre, plafond `MAX_AUDIOS` ; une note est acceptée si elle a un texte, une image **ou**
-  une note vocale ; `deleteNote` et `replaceRows` retirent les notes vocales de la note ou les orphelines.
+  vers la note. `KairosStore.MARKERS` reconnaît le schéma 19 à cette table ; les tests de migration vers un schéma plus ancien la
+  retirent d'abord, comme `note_image`.
+- `Kairos.sq` : `allNoteAudios`, `insertNoteAudio`, `insertNoteAudioWithId`, `deleteNoteAudio`, `deleteAudiosOfNote`,
+  `deleteAllNoteAudios`.
+- Dépôt, sur le modèle des images (`notes-images.md` § Stockage) : `createNote(body, images, audios)` (accepté avec un texte, une
+  image **ou** une note vocale ; plafond `MAX_AUDIOS`) ; `editNote(noteId, body, keep, add, keepAudios, addAudios)` (`keepAudios`
+  nul garde tout ; `updated_at` n'avance que si quelque chose change) ; `insertAudios` donne une milliseconde de plus à chaque
+  ajout ; tri par `createdAt` puis `id` en Kotlin ; `deleteNote` et `replaceRows` retirent les notes vocales de la note ou les
+  orphelines.
 
 ### Interface (`ui`)
 
 - `VoiceNotes.kt` :
-  - `RecordVoiceButton(enabled, onRecord)` : `KairosRowIconButton` « Enregistrer une note vocale » (`Mic`) ;
-  - `RecordingRow(elapsedMs, level, onStop, onCancel)` : point `primary` (pas de rouge : il est réservé aux P0, aux erreurs et aux
-    dépassements), « 0:12 / 2:00 » en chiffres tabulaires, niveau en `LinearProgressIndicator`, « Arrêter » (`KairosButton`
-    plein) et « Annuler » (texte) ;
-  - `VoicePlayerRow(audio, onRemove?)` : lecture/pause en `KairosRowIconButton` (`PlayArrow`, `Pause`), `Slider` Material 3,
-    « 0:34 / 1:12 », « Retirer » ; ligne de 12 dp d'arrondi sur `surfaceContainerHigh`, sans ombre ; libellés d'accessibilité
-    « Lire la note vocale N », « Pause ».
-- `NotesScreen.kt` : enregistrements en attente comme les images en attente ; « Capturer » actif avec un texte, une image ou une
-  note vocale ; `DisposableEffect` arrête l'enregistrement en quittant l'écran ; un seul lecteur actif (`VoicePlayback` partagé).
-- Fiche (`DayScreen`, `EditTaskDialog(originAudios = …)`) : `KairosTextButton` (`Mic`) « Notes vocales de la note d’origine (N) »
-  ouvre un dialogue de lecteurs.
-- Réglages → Général (Android, `LocalPlatform`) : carte « Tuile Note vocale » ; `AppServices.quickTile: QuickTileService?`
-  (`canRequest` : API 33 et plus ; `request(): TileRequestResult`).
-- Textes (six langues, apostrophe `’`) : `voice_record`, `voice_stop`, `voice_cancel`, `voice_elapsed`, `voice_play`,
-  `voice_pause`, `voice_remove`, `voice_limit`, `voice_mic_unavailable`, `voice_mic_unavailable_web`, `voice_note_added`,
-  `voice_tile_label`, `voice_tile_title`, `voice_tile_body`, `voice_tile_add`, `voice_tile_added`, `voice_tile_already`,
-  `voice_tile_howto`, `voice_panel_title`, `voice_panel_permission`, `voice_open_settings`, `task_origin_voice`, carte
-  `card_voice_notes_*`.
-- Icônes `mic`, `pause` (et `play_arrow` s'il manque) ajoutées à `make_icons.py`.
-- Carte `voice-notes` (« Premiers pas », après `note-images`, toutes plateformes, `since` = version de livraison) ; puce et ligne
-  du tableau dans les deux README.
+  - `ShownAudio(key, data, durationMs)` : une note vocale enregistrée (`audio-<id>`) ou en attente ;
+  - `VoicePlayers` (`rememberVoicePlayers`) : un lecteur par note vocale, créé à la demande, libérés à la sortie de l'écran ;
+    lancer une lecture met les autres en pause ;
+  - `VoiceRecorder` (`rememberVoiceRecorder`) : l'enregistrement d'un formulaire ; `start(room)` (plafond : `voice_limit` ;
+    micro refusé : `voice_mic_unavailable` ou `voice_mic_unavailable_web`), `stop()` (garde), `cancel()`, annulé à la sortie du
+    formulaire ; `null` si `canRecord` est faux ;
+  - `RecordVoiceButton` (`Mic`, inactif pendant un enregistrement) et `RecorderRow` / `RecordingRow` : point `primary` (le rouge
+    est réservé aux P0, aux erreurs et aux dépassements), « 0:12 / 2:00 » en chiffres tabulaires (`tnum`), niveau en
+    `LinearProgressIndicator` (« Niveau de la voix »), « Arrêter » (`KairosButton`) et « Annuler » ; `ended` appelle « Arrêter » ;
+  - `VoiceNotesList` et le lecteur : lecture/pause en `KairosRowIconButton` (`PlayArrow` « Lire la note vocale N », `Pause`),
+    `Slider` Material 3, « 0:34 / 1:12 » sur 72 dp, « Retirer » ; ligne `surfaceContainerHigh` en `shapes.medium`, sans ombre ;
+  - `VoicePanel` (panneau de la tuile) : `surfaceContainerHigh`, `shapes.extraLarge`, ombre (élément flottant), titre « Note
+    vocale », minuteur, niveau, « Annuler » et « Enregistrer » ; refus : `voice_panel_permission` et « Ouvrir les réglages » ;
+  - `OriginVoiceNotes` : le dialogue des notes vocales de la note d'origine d'une tâche.
+- `NotesScreen.kt` : notes vocales en attente comme les images ; micro à côté de « Ajouter une image » (capture et dialogue) ;
+  « Capturer » ignoré pendant un enregistrement ; lecteurs sous le texte et les vignettes de chaque note.
+- Fiche (`DayScreen`, `EditTaskDialog(originAudios = …, voice = …)`) : `KairosTextButton` (`Mic`) « Notes vocales de la note
+  d’origine (N) », absent sans `voice`.
+- Réglages → Général : `VoiceTileCard` (`Mic`), si `AppServices.quickTile` existe (Android) : « Ajouter la tuile »
+  (`KairosOutlinedButton`) à partir d'Android 13, sinon le texte `voice_tile_howto` ; messages `voice_tile_added`,
+  `voice_tile_already`.
+- Textes (six langues, apostrophe `’`, registre de chaque langue) : `voice_record`, `voice_stop`, `voice_elapsed`, `voice_level`,
+  `voice_play`, `voice_pause`, `voice_remove`, `voice_limit`, `voice_mic_unavailable`, `voice_mic_unavailable_web`,
+  `voice_note_added`, `voice_tile_label`, `voice_tile_title`, `voice_tile_body`, `voice_tile_add`, `voice_tile_added`,
+  `voice_tile_already`, `voice_tile_howto`, `voice_panel_permission`, `voice_open_settings`, `task_origin_voice`,
+  `card_voice_notes_title`, `card_voice_notes_body` ; « Annuler » et « Enregistrer » reprennent `action_cancel` et `action_save`.
+- Icônes `Mic` et `Pause` ajoutées à `make_icons.py` (`PlayArrow` existait).
+- Carte `voice-notes` (« Premiers pas », après `note-images`, toutes plateformes, `since = "4.6.0"`, ouvre Notes) ; puce « Voice
+  notes » / « Notes vocales » dans « Notes (capture) » des deux README, et sa ligne dans le tableau.
 
 ### Export, import et synchronisation
 
@@ -280,22 +323,22 @@ d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
 - **Permission Android `RECORD_AUDIO` seulement**, demandée à l'usage : l'APK reste acceptable par F-Droid ; la tuile n'en demande
   aucune (`BIND_QUICK_SETTINGS_TILE` protège le service, ce n'est pas une permission demandée).
 
-### Impacts sur les specs existantes (à reporter à l'implémentation)
-
-- `notes-capture.md` : bouton micro, note faite de notes vocales seules, « Capturer » actif avec une note vocale.
-- `notes-images.md` : lecteurs sous les vignettes, lien de la fiche à côté de celui des images, `editNote` élargi.
-- `modele-donnees.md` : `NoteAudio`, table `note_audio`, schéma 19.
-- `export-import.md` et `synchronisation.md` : `noteAudios`, genre `noteAudio`, poids du fichier lié.
-- `architecture.md` : module `kmp/audio`, dépendance Concentus.
-- `distribution.md` : permission `RECORD_AUDIO` (§ Android), capacité `microphone` du MSIX (§ Microsoft Store), clé
-  `NSMicrophoneUsageDescription` (§ Bureau).
-- `publication.md` et `site/en/privacy/index.html` : la politique de confidentialité dit le micro (enregistré seulement à la
-  demande, encodé et gardé sur l'appareil, jamais envoyé) et la permission Android.
-- `partage-android.md` : le partage de fichiers audio reste hors périmètre.
-- `reglages.md` : carte « Tuile Note vocale » de Réglages → Général (Android).
-- `fiche-tache.md` : « Notes vocales de la note d’origine (N) ».
-- `visite-guidee.md` : `AppServices.forDemo` sans `voice`.
-- `accessibilite.md` et `i18n.md` : libellés des lecteurs et de l'enregistrement, six langues.
-- `liste-fonctionnalites.md`, `README.md`, `README.fr.md`, `FeatureCatalog` : carte, puce et ligne « Voice notes » / « Notes
-  vocales ».
-- `licence.md` : Concentus (BSD) parmi les licences des dépendances, si une liste en est tenue.
+- **Piège : l'amorce de l'encodeur** (2026-11-30, `OpusCodecTest.oneSecondKeepsItsLengthAndItsLevel`) : sans trames de silence
+  au-delà de l'enregistrement, le flux d'une seconde ne durait que 993 ms, l'encodeur rendant le son avec `lookahead` de retard.
+  `finish()` (bureau, Android) et `voiceStop` (web) complètent donc jusqu'à couvrir l'enregistrement et l'amorce.
+- **Plafond au toucher plutôt que bouton inactif** : le micro reste actif à quatre notes vocales pour que le message dise
+  pourquoi rien ne s'enregistre ; il n'est inactif que pendant un enregistrement (un seul à la fois).
+- **La carte du catalogue mène à Notes**, comme celle des images, plutôt qu'à la carte des Réglages : le geste se découvre là où
+  il sert, et la carte vaut pour toutes les plateformes ; la tuile se décrit dans le texte de la carte et dans Réglages → Général.
+- **Libellé de la tuile en ressource Android** (`voice_tile_label`, six langues) : le système lit le libellé du service dans le
+  manifeste, pas les ressources Compose. Même raison que les noms des widgets (`widgets-android.md`).
+- **Pas de micro dans l'auto-test du bureau** (`DesktopServices`, base en mémoire) : les captures ne doivent pas changer selon
+  la machine ; `SelfTestVoice` pose des lecteurs simulés pour les captures `notes-voice`.
+- **Web : l'état interrogé toutes les 100 ms** plutôt qu'un rappel de JavaScript vers le wasm : même façon que le reste de
+  `kairos-web.js`, et 100 ms suffisent au minuteur et au niveau.
+- **Module `audio` à cible JVM seule** plutôt qu'un ensemble de sources partagé JVM et Android : Android consomme une
+  bibliothèque JVM sans configuration de plus, et Concentus n'a rien de propre à Android.
+- **Impacts reportés** (2026-11-30) dans `notes-capture.md`, `notes-images.md`, `modele-donnees.md`, `export-import.md`,
+  `synchronisation.md`, `architecture.md`, `distribution.md`, `publication.md`, `partage-android.md`, `reglages.md`,
+  `fiche-tache.md`, `visite-guidee.md` et l'index. Concentus (BSD) ne demande rien de plus à `licence.md`, qui ne tient pas de
+  liste des dépendances.
