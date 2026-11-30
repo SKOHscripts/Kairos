@@ -45,6 +45,7 @@ import com.skohscripts.kairos.ui.generated.resources.task_origin_voice
 import com.skohscripts.kairos.ui.generated.resources.voice_limit
 import com.skohscripts.kairos.ui.generated.resources.voice_mic_unavailable
 import com.skohscripts.kairos.ui.generated.resources.voice_mic_unavailable_web
+import com.skohscripts.kairos.ui.generated.resources.voice_note_added
 import com.skohscripts.kairos.ui.generated.resources.action_cancel
 import com.skohscripts.kairos.ui.generated.resources.action_save
 import com.skohscripts.kairos.ui.generated.resources.voice_open_settings
@@ -322,3 +323,8 @@ fun VoicePanel(
 private val ZERO = kotlinx.coroutines.flow.MutableStateFlow(0L)
 private val SILENT = kotlinx.coroutines.flow.MutableStateFlow(0f)
 private val NOT_ENDED = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+/** Message du panneau de la tuile, lu hors composition par l'activité Android (comme `ShareTexts`). */
+object VoiceTexts {
+    suspend fun added(): String = getString(Res.string.voice_note_added)
+}

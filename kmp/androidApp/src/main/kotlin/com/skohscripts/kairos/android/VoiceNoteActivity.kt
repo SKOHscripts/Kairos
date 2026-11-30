@@ -22,6 +22,7 @@ import com.skohscripts.kairos.core.notes.AudioBudget
 import com.skohscripts.kairos.core.settings.UiLanguage
 import com.skohscripts.kairos.ui.notes.ShareTexts
 import com.skohscripts.kairos.ui.notes.VoicePanel
+import com.skohscripts.kairos.ui.notes.VoiceTexts
 import com.skohscripts.kairos.ui.theme.KairosTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -102,13 +103,12 @@ class VoiceNoteActivity : ComponentActivity() {
         val app = applicationContext
         KairosProcess.scope.launch {
             val audio = current.stop()
-            val text = if (audio == null || audio.durationMs < AudioBudget.MIN_DURATION_MS) {
+            val text: String? = if (audio == null || audio.durationMs < AudioBudget.MIN_DURATION_MS) {
                 null
             } else {
                 val services = runCatching { KairosProcess.services(app).await() }.getOrNull()
                 val created = services != null && runCatching { services.repository.createNote("", audios = listOf(audio)) }.getOrDefault(false)
-                if (created) runCatching { org.jetbrains.compose.resources.getString(com.skohscripts.kairos.ui.generated.resources.Res.string.voice_note_added) }.getOrNull()
-                else runCatching { ShareTexts.failed() }.getOrNull()
+                runCatching { if (created) VoiceTexts.added() else ShareTexts.failed() }.getOrNull()
             }
             withContext(Dispatchers.Main) {
                 if (text != null) Toast.makeText(app, text, Toast.LENGTH_SHORT).show()
