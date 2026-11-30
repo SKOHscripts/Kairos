@@ -33,9 +33,8 @@ Une idée vient en marchant, en conduisant, les mains prises : la taper est trop
 texte et des images (`notes-capture.md`, `notes-images.md`), pas la voix. La boîte de réception GTD doit tout recevoir au même
 endroit (`methode-gtd.md`), et la capture doit coûter un geste.
 
-Les applications de reconnaissance musicale (Audile et ses dérivés, comme Audio-Identifier-Downloader) montrent le geste juste :
-une **tuile des réglages rapides** qui lance l'écoute d'un toucher, et une option de leurs réglages qui demande à Android
-d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
+Le geste juste existe sur Android : une **tuile des réglages rapides** qui lance l'enregistrement d'un toucher, et une option des
+réglages qui demande à Android d'ajouter cette tuile.
 
 ### Comportement attendu (utilisateur)
 
@@ -288,7 +287,7 @@ d'ajouter cette tuile. Kairos reprend ce principe pour la note vocale.
 ### Décisions et pièges tracés
 
 - **Tuile des réglages rapides plutôt qu'un widget** (propriétaire, 2026-11-30) : accessible depuis n'importe quel écran sans
-  revenir à l'accueil, comme les applications de reconnaissance musicale qui ont inspiré l'idée. Écartés : un troisième widget ;
+  revenir à l'accueil. Écartés : un troisième widget ;
   les deux (plus de surfaces à tenir pour le même geste).
 - **Enregistrer partout** (propriétaire, 2026-11-30) : une note doit être la même partout, et le bureau est aussi un lieu de
   capture. Écarté : Android seul.
