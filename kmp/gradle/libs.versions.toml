@@ -12,6 +12,8 @@ serialization = "1.11.0"
 sqldelight = "2.4.0"
 # Schéma MD3 dérivé d'une graine (docs/spec/apparence.md) ; MIT, sans dépendance Compose.
 material-color-utilities = "5.0.1"
+# Opus en Java pur pour les notes vocales (docs/spec/notes-vocales.md § Codec) ; licence BSD de libopus, sans dépendance.
+concentus = "1.0.2"
 
 [libraries]
 compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "compose" }
@@ -27,6 +29,7 @@ sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", versi
 sqldelight-web-worker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "sqldelight" }
 sqldelight-async-extensions = { module = "app.cash.sqldelight:async-extensions", version.ref = "sqldelight" }
 material-color-utilities = { module = "com.materialkolor:material-color-utilities", version.ref = "material-color-utilities" }
+concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
 
 [plugins]
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
