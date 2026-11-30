@@ -130,6 +130,8 @@ object WebServices {
             online = online,
             connectionSync = online.sync,
             images = WebImages,
+            // Notes vocales (docs/spec/notes-vocales.md § Web).
+            voice = WebVoice,
         )
     }
 }

@@ -164,6 +164,8 @@ class MainActivity : ComponentActivity(), FileService {
     // Arrière-plan : le fichier lié reçoit tout de suite ce qui attendait son délai (docs/spec/export-import.md).
     override fun onStop() {
         super.onStop()
+        // Une note vocale en cours s'arrête et garde ce qui a été dit : Android couperait le micro (docs/spec/notes-vocales.md).
+        AndroidVoice.stopInBackground()
         connectionWatcher?.cancel()
         connectionWatcher = null
         if (crashReport != null) return

@@ -58,8 +58,9 @@ class ShareTargetManifestTest {
     @Test
     fun sharingAddsNoPermission() {
         val permissions = manifest.children("uses-permission").map { it.attr("name").substringAfterLast('.') }.toSet()
+        // RECORD_AUDIO vient des notes vocales (docs/spec/notes-vocales.md), pas du partage : VoiceTileManifestTest.
         assertEquals(
-            setOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "SCHEDULE_EXACT_ALARM", "READ_CALENDAR", "INTERNET", "ACCESS_NETWORK_STATE"),
+            setOf("POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "SCHEDULE_EXACT_ALARM", "READ_CALENDAR", "INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO"),
             permissions,
         )
     }

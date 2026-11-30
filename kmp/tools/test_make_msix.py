@@ -61,6 +61,9 @@ class MakeMsixTest(unittest.TestCase):
         self.assertEqual("Kairos Planner", app.find("uap:VisualElements", NS).get("DisplayName"))
         capabilities = {c.get("Name") for c in package.findall("m:Capabilities/rescap:Capability", NS)}
         self.assertEqual({"runFullTrust", "unvirtualizedResources"}, capabilities)
+        # Notes vocales (docs/spec/notes-vocales.md) : le micro, déclaré après les capacités restreintes.
+        devices = [c.get("Name") for c in package.findall("m:Capabilities/m:DeviceCapability", NS)]
+        self.assertEqual(["microphone"], devices)
         languages = [r.get("Language") for r in package.findall("m:Resources/m:Resource", NS)]
         self.assertEqual(["en-US", "fr-FR", "es-ES", "de-DE", "ru-RU", "it-IT"], languages)
         self.assertNotIn("@", (self.out / "AppxManifest.xml").read_text(encoding="utf-8"))

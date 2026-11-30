@@ -46,6 +46,10 @@ import com.skohscripts.kairos.ui.generated.resources.voice_limit
 import com.skohscripts.kairos.ui.generated.resources.voice_mic_unavailable
 import com.skohscripts.kairos.ui.generated.resources.voice_mic_unavailable_web
 import com.skohscripts.kairos.ui.generated.resources.action_cancel
+import com.skohscripts.kairos.ui.generated.resources.action_save
+import com.skohscripts.kairos.ui.generated.resources.voice_open_settings
+import com.skohscripts.kairos.ui.generated.resources.voice_panel_permission
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_label
 import com.skohscripts.kairos.ui.generated.resources.voice_elapsed
 import com.skohscripts.kairos.ui.generated.resources.voice_level
 import com.skohscripts.kairos.ui.generated.resources.voice_pause
@@ -263,3 +267,58 @@ fun OriginVoiceNotes(audios: List<NoteAudio>, voice: VoiceService, onClose: () -
         confirmButton = { KairosTextButton(onClick = onClose) { Text(stringResource(Res.string.note_image_close)) } },
     )
 }
+
+/**
+ * Le panneau de la tuile « Note vocale » (Android, docs/spec/notes-vocales.md § Enregistrer depuis la tuile) : titre, minuteur,
+ * niveau, « Annuler » et « Enregistrer » ; micro refusé : l'explication et « Ouvrir les réglages ». Commun pour être testé sur
+ * le bureau ; l'activité Android le pose sur un voile.
+ */
+@Composable
+fun VoicePanel(
+    recording: VoiceRecording?,
+    permissionDenied: Boolean,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraLarge,
+        tonalElevation = 6.dp,
+        shadowElevation = 6.dp,
+        modifier = Modifier.width(340.dp),
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(Res.string.voice_tile_label), style = MaterialTheme.typography.headlineSmall)
+            if (permissionDenied) {
+                Text(stringResource(Res.string.voice_panel_permission), style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    KairosTextButton(onClick = onCancel) { Text(stringResource(Res.string.action_cancel)) }
+                    KairosButton(onClick = onOpenSettings) { Text(stringResource(Res.string.voice_open_settings)) }
+                }
+            } else {
+                val elapsed by (recording?.elapsedMs ?: ZERO).collectAsState()
+                val level by (recording?.level ?: SILENT).collectAsState()
+                val ended by (recording?.ended ?: NOT_ENDED).collectAsState()
+                LaunchedEffect(ended) { if (ended) onSave() }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(12.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                    Text(
+                        stringResource(Res.string.voice_elapsed, AudioBudget.clock(elapsed), AudioBudget.clock(AudioBudget.MAX_DURATION_MS)),
+                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR),
+                    )
+                }
+                val levelDescription = stringResource(Res.string.voice_level)
+                LinearProgressIndicator(progress = { level }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = levelDescription })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    KairosTextButton(onClick = onCancel) { Text(stringResource(Res.string.action_cancel)) }
+                    KairosButton(onClick = onSave, enabled = recording != null) { Text(stringResource(Res.string.action_save)) }
+                }
+            }
+        }
+    }
+}
+
+private val ZERO = kotlinx.coroutines.flow.MutableStateFlow(0L)
+private val SILENT = kotlinx.coroutines.flow.MutableStateFlow(0f)
+private val NOT_ENDED = kotlinx.coroutines.flow.MutableStateFlow(false)
