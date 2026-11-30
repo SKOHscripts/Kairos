@@ -145,6 +145,8 @@ import com.skohscripts.kairos.ui.generated.resources.rollup_sheet
 import com.skohscripts.kairos.ui.generated.resources.deadline_floor
 import com.skohscripts.kairos.ui.generated.resources.field_description
 import com.skohscripts.kairos.ui.generated.resources.task_origin_note
+import com.skohscripts.kairos.ui.generated.resources.task_origin_voice
+import com.skohscripts.kairos.ui.notes.OriginVoiceNotes
 import com.skohscripts.kairos.core.model.NoteImage
 import com.skohscripts.kairos.ui.notes.ImageViewer
 import com.skohscripts.kairos.ui.notes.ShownImage
@@ -244,6 +246,10 @@ internal fun EditTaskDialog(
     tasksById: Map<Long, Task>,
     /** Images de la note dont la tâche est née (docs/spec/notes-images.md § Interface) ; vide sinon : pas de lien. */
     originImages: List<NoteImage> = emptyList(),
+    /** Notes vocales de la note dont la tâche est née (docs/spec/notes-vocales.md § Écouter) ; vide sinon : pas de lien. */
+    originAudios: List<com.skohscripts.kairos.core.model.NoteAudio> = emptyList(),
+    /** Lecture des notes vocales de [originAudios] ; `null` (tests d'un écran seul, démonstration) : pas de lien. */
+    voice: com.skohscripts.kairos.ui.notes.VoiceService? = null,
     /** Ce que coûtent ses sous-tâches (docs/spec/sous-taches.md § Agrégation), `null` sans sous-tâche. */
     rollup: TaskTree.Rollup? = null,
     /** Historique par niveau de points de son espace, pour le conseil de découpage (§ Conseil) ; `null` : pas de conseil. */
@@ -302,6 +308,8 @@ internal fun EditTaskDialog(
     var description by remember { mutableStateOf(task.description) }
     var viewingOrigin by remember { mutableStateOf(false) }
     if (viewingOrigin) ImageViewer(originImages.map { ShownImage("image-${it.id}", it.data) }, 0) { viewingOrigin = false }
+    var listeningOrigin by remember { mutableStateOf(false) }
+    if (listeningOrigin && voice != null) OriginVoiceNotes(originAudios, voice) { listeningOrigin = false }
     var priority by remember { mutableStateOf(task.priority) }
     var points by remember { mutableStateOf(task.fibonacciPoints) }
     var deadline by remember { mutableStateOf(task.deadline?.toString().orEmpty()) }
@@ -433,6 +441,12 @@ internal fun EditTaskDialog(
                             KairosTextButton(onClick = { viewingOrigin = true }, contentPadding = KairosButtonIconPadding) {
                                 Icon(KairosIcons.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Text(stringResource(Res.string.task_origin_note, originImages.size), modifier = Modifier.padding(start = 6.dp))
+                            }
+                        }
+                        if (originAudios.isNotEmpty() && voice != null) {
+                            KairosTextButton(onClick = { listeningOrigin = true }, contentPadding = KairosButtonIconPadding) {
+                                Icon(KairosIcons.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(stringResource(Res.string.task_origin_voice, originAudios.size), modifier = Modifier.padding(start = 6.dp))
                             }
                         }
                         if (canPropose) ProposalSection(proposalTargets, proposedTo) { proposedTo = it }

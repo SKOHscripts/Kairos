@@ -9,7 +9,9 @@ import com.skohscripts.kairos.core.model.DayMark
 import com.skohscripts.kairos.core.model.Interruption
 import com.skohscripts.kairos.core.model.InterruptionSource
 import com.skohscripts.kairos.core.model.Note
+import com.skohscripts.kairos.core.model.NoteAudio
 import com.skohscripts.kairos.core.model.NoteImage
+import com.skohscripts.kairos.core.notes.AudioBudget
 import com.skohscripts.kairos.core.model.NoteStatus
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
@@ -62,6 +64,7 @@ object SyncRecords {
         RecordKind.DAYMARK to mapOf("sourceId" to RecordKind.CALENDAR),
         RecordKind.INTERRUPTION to mapOf("taskId" to RecordKind.TASK, "noteId" to RecordKind.NOTE),
         RecordKind.NOTE_IMAGE to mapOf("noteId" to RecordKind.NOTE),
+        RecordKind.NOTE_AUDIO to mapOf("noteId" to RecordKind.NOTE),
     )
 
     // --- Levée ------------------------------------------------------------------------------------------------------
@@ -167,6 +170,20 @@ object SyncRecords {
             "mime" to str(m.mime),
             "width" to num(m.width),
             "height" to num(m.height),
+            "data" to str(m.data),
+        ),
+        m.createdAt,
+    )
+
+    /**
+     * Note vocale d'une note (docs/spec/notes-vocales.md § Synchronisation) : immuable comme une image ; `data` porte le flux Ogg
+     * Opus en Base64, `durationMs` sa durée (deux minutes au plus : tient dans un entier).
+     */
+    fun lift(m: NoteAudio, uids: UidOf) = Lifted(
+        linkedMapOf(
+            "noteId" to ref(uids, RecordKind.NOTE, m.noteId),
+            "mime" to str(m.mime),
+            "durationMs" to num(m.durationMs.toInt()),
             "data" to str(m.data),
         ),
         m.createdAt,
@@ -307,6 +324,15 @@ object SyncRecords {
         val width = f.int("width")?.takeIf { it > 0 } ?: return null
         val height = f.int("height")?.takeIf { it > 0 } ?: return null
         return NoteImage(id, noteId, l.createdAt, f.string("mime") ?: "image/jpeg", width, height, data)
+    }
+
+    /** Une note vocale sans sa note (orpheline), sans contenu ou sans durée ne se construit pas. */
+    fun buildNoteAudio(id: Long, l: Lifted, ids: IdOf): NoteAudio? {
+        val f = Fields(l.fields)
+        val noteId = f.string("noteId")?.let { ids.id(RecordKind.NOTE, it) } ?: return null
+        val data = f.string("data")?.takeIf { it.isNotEmpty() } ?: return null
+        val duration = f.int("durationMs")?.takeIf { it > 0 } ?: return null
+        return NoteAudio(id, noteId, l.createdAt, f.string("mime") ?: AudioBudget.OGG_OPUS, duration.toLong(), data)
     }
 
     fun buildNote(id: Long, l: Lifted, ids: IdOf): Note {

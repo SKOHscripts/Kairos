@@ -71,6 +71,7 @@ android {
 
 dependencies {
     implementation(project(":ui"))
+    implementation(project(":audio"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.sqldelight.android.driver)
 }

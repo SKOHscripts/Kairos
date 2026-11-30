@@ -18,4 +18,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core", ":data", ":ui", ":androidApp", ":desktopApp", ":webApp")
+include(":core", ":data", ":ui", ":audio", ":androidApp", ":desktopApp", ":webApp")

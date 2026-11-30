@@ -120,6 +120,9 @@ object DesktopServices {
             // Conseils au bon moment (docs/spec/conseils.md) : pas dans l'auto-test (base en mémoire), dont les captures sont figées.
             tips = !inMemory,
             images = DesktopImages,
+            // Notes vocales (docs/spec/notes-vocales.md) : pas dans l'auto-test, dont les captures ne doivent pas dépendre du micro
+            // de la machine qui les rend.
+            voice = if (inMemory) null else DesktopVoice,
         )
     }
 

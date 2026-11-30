@@ -398,6 +398,9 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
   transparente, sans historique ni affinité ; `SEND` et `SEND_MULTIPLE` sur `image/*` pour les images des notes,
   `notes-images.md`) ; un `FileProvider` non exporté (`com.skohscripts.kairos.files`, `cache/camera/`) pour les photos des
   notes, sans permission `CAMERA` ;
+  les notes vocales (4.6.0, `notes-vocales.md`) : la permission `RECORD_AUDIO`, demandée au premier enregistrement seulement,
+  sans service de premier plan ; la tuile `VoiceNoteTileService` (exportée, réservée au système par
+  `BIND_QUICK_SETTINGS_TILE`) et son panneau `VoiceNoteActivity` (non exporté, sans historique ni affinité) ;
   activité `singleTop` (la notification du chrono et les widgets la rouvrent) ;
   `enableOnBackInvokedCallback="true"` (geste retour prédictif) ;
   `windowSoftInputMode="adjustResize"`. Base et suivi du chrono ouverts une
@@ -437,6 +440,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
   6. fenêtre 1200 × 800 dp (minimum 360 × 480 px), titre `Kairos` (beta comprise depuis la 4.2.0), icône = logo,
      contenu `KairosApp(Platform.DESKTOP) { DesktopServices.open(dataDir, …,
      portable) }`.
+- macOS : l'`Info.plist` porte `NSMicrophoneUsageDescription` (« Kairos uses the microphone only to record the voice notes
+  you start. ») : sans elle, macOS refuse le micro aux notes vocales (`notes-vocales.md`).
 - **Services** (`DesktopServices.open`) : `JdbcSqliteDriver` sur
   `<données>/kairos.db` (ou en mémoire pour l'auto-test), exemples dans la
   langue de la JVM, dossier des données affiché dans la carte Données.
@@ -620,7 +625,9 @@ soumise (à faire par le propriétaire, ci-dessous).
   - Windows 10 1903 (`10.0.18362.0`) au minimum, version minimale de `unvirtualizedResources` ; testé jusqu'à
     `10.0.26100.0` ;
   - six langues déclarées (`en-US` d'abord, `fr-FR`, `es-ES`, `de-DE`, `ru-RU`, `it-IT`) : Partner Center n'ouvre une
-    fiche que pour une langue du paquet.
+    fiche que pour une langue du paquet ;
+  - `<DeviceCapability Name="microphone" />` (notes vocales, `notes-vocales.md`) : Kairos apparaît dans les réglages de
+    confidentialité du micro de Windows.
 - **Version** : `make_msix.msix_version` applique la règle de l'installeur (`AppVersion.packageVersion`,
   `desktopApp/build.gradle.kts`) et ajoute `.0`, le quatrième nombre que le Store réserve : `4.6.0` → `4.6.99.0`,
   `4.6.0-beta.2` → `4.6.2.0`. Elle croît donc d'une version à l'autre, comme l'exige le Store. Seules les finales y sont

@@ -18,4 +18,8 @@
     <style name="Theme.Kairos.Share" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <!-- Panneau de la tuile « Note vocale » (docs/spec/notes-vocales.md) : fenêtre transparente ; Compose dessine le voile et
+         le panneau. -->
+    <style name="Theme.Kairos.Panel" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>

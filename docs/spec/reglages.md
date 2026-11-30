@@ -32,7 +32,8 @@ un nombre) ne doit jamais être enregistré, ni à moitié.
   titre. Les catégories, dans cet ordre, et leurs cartes :
   1. **Général** (« Langue, apparence », « …, mises à jour » sur le bureau) : **Langue** (Système, Français ou
      English ; `i18n.md` § Choix de la langue), **Apparence** (thème sombre et couleur du thème, `apparence.md`), puis sur le
-     bureau **Mises à jour** (`mises-a-jour.md`) et sur une copie portable **Raccourci** (`raccourci-portable.md`).
+     bureau **Mises à jour** (`mises-a-jour.md`) et sur une copie portable **Raccourci** (`raccourci-portable.md`) ; sur Android,
+     **Tuile Note vocale** (« Ajouter la tuile » à partir d'Android 13, le geste à faire avant, `notes-vocales.md`).
   2. **Journée et horaires** : **Journée de travail** (durée par défaut d'une tâche, marge après un créneau occupé,
      début et fin de journée), **Horaires par jour de la semaine** (3.4, lot B1 : pour chaque jour, « Comme
      d'habitude », « Personnalisé » avec « De » et « À » en heures, ou « Jour libre » ; champs `schedule.dN.mode`,

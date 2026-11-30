@@ -76,4 +76,7 @@ fun AppServices.forDemo(session: DemoSession): AppServices = AppServices(
     tips = false,
     // Pas d'ajout d'image dans la démonstration (docs/spec/notes-images.md) : ni sélecteur ni presse-papiers de la plateforme.
     images = null,
+    // Pas de note vocale dans la démonstration (docs/spec/notes-vocales.md) : ni micro, ni tuile.
+    voice = null,
+    quickTile = null,
 )

@@ -177,6 +177,11 @@ JSON UTF-8 indenté :
 - **Images des notes** (4.6.0, `notes-images.md` § Export) : `noteImages` (`[ { "id", "noteId", "createdAt", "mime", "width",
   "height", "data" } ]`, `data` = JPEG en Base64), nul donc omis tant qu'il n'y en a aucune, sans changer la version du
   format ; à l'import, une image orpheline, illisible ou au-delà de quatre par note est ignorée, pas refusée.
+- **Notes vocales** (4.6.0, `notes-vocales.md` § Export) : `noteAudios` (`[ { "id", "noteId", "createdAt", "mime", "durationMs",
+  "data" } ]`, `data` = Ogg Opus en Base64), nul donc omis tant qu'il n'y en a aucune, sans changer la version du format ; à
+  l'import, le flux est relu (`OggOpus.read`) : une note vocale orpheline, illisible, de plus de deux minutes (et une seconde de
+  marge) ou au-delà de quatre par note est ignorée, et la durée gardée est celle du flux. Environ 320 Ko par note vocale de deux
+  minutes dans le fichier lié.
 - **Calendriers importés** (3.10.0, `connexions-externes.md` § Stockage) : `calendarSources`
   (`[ { "id", "name", "hideTitles": true, "importedAt", "createdAt" } ]`, `hideTitles` seulement s'il est vrai),
   `dayMarks` (`[ { "id", "title", "start": "2026-10-28", "end": "2026-10-30", "sourceId", "sourceUid", "createdAt" } ]`)

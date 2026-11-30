@@ -4,4 +4,6 @@
     <string name="widget_now_description">La tarea del momento: hecho, cronómetro, captura.</string>
     <string name="widget_day_name">Kairos: Día</string>
     <string name="widget_day_description">El plan del día, hora a hora.</string>
+    <!-- Tuile des réglages rapides (docs/spec/notes-vocales.md) : libellé lu par le système. -->
+    <string name="voice_tile_label">Nota de voz</string>
 </resources>

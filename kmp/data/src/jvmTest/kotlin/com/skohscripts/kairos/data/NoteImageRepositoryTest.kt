@@ -94,6 +94,7 @@ class NoteImageRepositoryTest {
     fun aSchemaSeventeenDatabaseGainsAnEmptyTable() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KairosRepository(KairosStore.open(driver).database).also { it.load() }.createNote("Idée")
+        driver.execute(null, "DROP TABLE note_audio", 0).await()
         driver.execute(null, "DROP TABLE note_image", 0).await()
         assertEquals(17L, KairosStore.actualVersion(driver))
         val opened = KairosStore.open(driver)

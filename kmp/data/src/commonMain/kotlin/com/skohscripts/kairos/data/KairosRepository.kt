@@ -41,6 +41,8 @@ import com.skohscripts.kairos.core.sync.Synced
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.skohscripts.kairos.core.model.NoteStatus
+import com.skohscripts.kairos.core.notes.AudioBudget
+import com.skohscripts.kairos.core.notes.EncodedAudio
 import com.skohscripts.kairos.core.notes.EncodedImage
 import com.skohscripts.kairos.core.notes.ImageBudget
 import com.skohscripts.kairos.core.notes.NoteConversion
@@ -1087,19 +1089,21 @@ class KairosRepository(
     // --- Notes (docs/spec/notes-capture.md) -----------------------------------
 
     /**
-     * Capture libre : un corps nettoyé et, depuis 4.6.0, ses images déjà réduites (docs/spec/notes-images.md § Stockage). Ni texte
-     * ni image, ou plus de [ImageBudget.MAX_IMAGES] images → rien. Note et images dans une seule transaction.
+     * Capture libre : un corps nettoyé et, depuis 4.6.0, ses images déjà réduites (docs/spec/notes-images.md § Stockage) et ses
+     * notes vocales déjà encodées (docs/spec/notes-vocales.md § Stockage). Ni texte, ni image, ni note vocale, ou plus de
+     * [ImageBudget.MAX_IMAGES] images ou de [AudioBudget.MAX_AUDIOS] notes vocales → rien. Le tout dans une seule transaction.
      */
-    suspend fun createNote(body: String, images: List<EncodedImage> = emptyList()): Boolean {
+    suspend fun createNote(body: String, images: List<EncodedImage> = emptyList(), audios: List<EncodedAudio> = emptyList()): Boolean {
         val clean = body.trim()
-        if (clean.isEmpty() && images.isEmpty()) return false
-        if (images.size > ImageBudget.MAX_IMAGES) return false
+        if (clean.isEmpty() && images.isEmpty() && audios.isEmpty()) return false
+        if (images.size > ImageBudget.MAX_IMAGES || audios.size > AudioBudget.MAX_AUDIOS) return false
         write {
             val stamp = now()
             queries.insertNote(clean, stamp, stamp)
-            if (images.isNotEmpty()) {
+            if (images.isNotEmpty() || audios.isNotEmpty()) {
                 val noteId = queries.lastInsertedId().awaitAsOneOrNull() ?: error("note sans identifiant")
                 insertImages(noteId, images, stamp)
+                insertAudios(noteId, audios, stamp)
             }
         }
         return true
@@ -1107,24 +1111,38 @@ class KairosRepository(
 
     /**
      * Nouveau corps d'une note (nettoyé) et, depuis 4.6.0, ses images : celles de [keep] restent (toutes si `null`), les autres
-     * partent, [add] s'ajoutent. Ni texte ni image, ou plus de [ImageBudget.MAX_IMAGES] images → la note garde son état.
+     * partent, [add] s'ajoutent ; de même pour ses notes vocales ([keepAudios], [addAudios], docs/spec/notes-vocales.md). Ni
+     * texte, ni image, ni note vocale, ou un plafond dépassé → la note garde son état.
      */
-    suspend fun editNote(noteId: Long, body: String, keep: List<Long>? = null, add: List<EncodedImage> = emptyList()) {
+    suspend fun editNote(
+        noteId: Long,
+        body: String,
+        keep: List<Long>? = null,
+        add: List<EncodedImage> = emptyList(),
+        keepAudios: List<Long>? = null,
+        addAudios: List<EncodedAudio> = emptyList(),
+    ) {
         val note = state.value.notes.firstOrNull { it.id == noteId } ?: return
         val current = state.value.noteImages.filter { it.noteId == noteId }
         val kept = if (keep == null) current else current.filter { it.id in keep }
+        val currentAudios = state.value.noteAudios.filter { it.noteId == noteId }
+        val keptAudios = if (keepAudios == null) currentAudios else currentAudios.filter { it.id in keepAudios }
         val clean = body.trim()
-        if (clean.isEmpty() && kept.isEmpty() && add.isEmpty()) return
+        if (clean.isEmpty() && kept.isEmpty() && add.isEmpty() && keptAudios.isEmpty() && addAudios.isEmpty()) return
         if (kept.size + add.size > ImageBudget.MAX_IMAGES) return
+        if (keptAudios.size + addAudios.size > AudioBudget.MAX_AUDIOS) return
         write {
             val stamp = now()
-            if (clean != note.body || kept.size != current.size || add.isNotEmpty()) {
-                queries.updateNote(clean, note.status.code, note.convertedTaskId, stamp, noteId)
-            }
+            val changed = clean != note.body || kept.size != current.size || add.isNotEmpty() ||
+                keptAudios.size != currentAudios.size || addAudios.isNotEmpty()
+            if (changed) queries.updateNote(clean, note.status.code, note.convertedTaskId, stamp, noteId)
             for (image in current) if (image !in kept) queries.deleteNoteImage(image.id)
+            for (audio in currentAudios) if (audio !in keptAudios) queries.deleteNoteAudio(audio.id)
             // Les nouvelles après les gardées, même si l'horloge n'a pas avancé : l'ordre d'ajout reste celui de l'écran.
             val after = kept.maxOfOrNull { it.createdAt }?.plus(1.milliseconds)
             insertImages(noteId, add, if (after != null && after > Instant.parse(stamp)) after.store() else stamp)
+            val afterAudio = keptAudios.maxOfOrNull { it.createdAt }?.plus(1.milliseconds)
+            insertAudios(noteId, addAudios, if (afterAudio != null && afterAudio > Instant.parse(stamp)) afterAudio.store() else stamp)
         }
     }
 
@@ -1133,6 +1151,14 @@ class KairosRepository(
         val at = Instant.parse(stamp)
         images.forEachIndexed { i, image ->
             queries.insertNoteImage(noteId, (at + i.milliseconds).store(), image.mime, image.width.toLong(), image.height.toLong(), image.data)
+        }
+    }
+
+    /** Les notes vocales d'une note, dans l'ordre d'ajout, une milliseconde de plus chacune, comme les images. */
+    private suspend fun insertAudios(noteId: Long, audios: List<EncodedAudio>, stamp: String) {
+        val at = Instant.parse(stamp)
+        audios.forEachIndexed { i, audio ->
+            queries.insertNoteAudio(noteId, (at + i.milliseconds).store(), audio.mime, audio.durationMs, audio.data)
         }
     }
 
@@ -1162,6 +1188,7 @@ class KairosRepository(
     /** Suppression définitive, images comprises (docs/spec/notes-images.md § Stockage). */
     suspend fun deleteNote(noteId: Long) = write {
         queries.deleteImagesOfNote(noteId)
+        queries.deleteAudiosOfNote(noteId)
         queries.deleteNote(noteId)
     }
 
@@ -1974,6 +2001,7 @@ class KairosRepository(
         queries.deleteAllWorkSessions()
         queries.deleteAllNotes()
         queries.deleteAllNoteImages()
+        queries.deleteAllNoteAudios()
         queries.deleteAllInterruptions()
         queries.deleteAllTeamMembers()
         queries.deleteAllMemberAbsences()
@@ -2047,6 +2075,11 @@ class KairosRepository(
         for (m in snapshot.noteImages) {
             if (m.noteId !in noteIds) continue
             queries.insertNoteImageWithId(m.id, m.noteId, m.createdAt.store(), m.mime, m.width.toLong(), m.height.toLong(), m.data)
+        }
+        // Une note vocale sans sa note ne s'écrit pas non plus (docs/spec/notes-vocales.md § Stockage).
+        for (a in snapshot.noteAudios) {
+            if (a.noteId !in noteIds) continue
+            queries.insertNoteAudioWithId(a.id, a.noteId, a.createdAt.store(), a.mime, a.durationMs, a.data)
         }
         queries.writeSettings(json.encodeToString(Settings.serializer(), snapshot.settings))
         queries.deleteOrphanCalendarConnections()
@@ -2476,6 +2509,7 @@ class KairosRepository(
         workSessions = queries.allWorkSessions().awaitAsList().map { it.toModel() },
         notes = queries.allNotes().awaitAsList().map { it.toModel() },
         noteImages = queries.allNoteImages().awaitAsList().map { it.toModel() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
+        noteAudios = queries.allNoteAudios().awaitAsList().map { it.toModel() }.sortedWith(compareBy({ it.createdAt }, { it.id })),
         interruptions = queries.allInterruptions().awaitAsList().map { it.toModel() },
         members = queries.allTeamMembers().awaitAsList().map { it.toModel() },
         absences = queries.allMemberAbsences().awaitAsList().map { it.toModel() },

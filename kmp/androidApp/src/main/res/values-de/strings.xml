@@ -4,4 +4,6 @@
     <string name="widget_now_description">Die Aufgabe für jetzt: erledigt, Timer, erfassen.</string>
     <string name="widget_day_name">Kairos: Tag</string>
     <string name="widget_day_description">Der Tagesplan, Stunde für Stunde.</string>
+    <!-- Tuile des réglages rapides (docs/spec/notes-vocales.md) : libellé lu par le système. -->
+    <string name="voice_tile_label">Sprachnotiz</string>
 </resources>

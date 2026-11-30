@@ -7,6 +7,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_caldav_title
 import com.skohscripts.kairos.ui.generated.resources.card_gtd_title
 import com.skohscripts.kairos.ui.generated.resources.card_note_images_body
 import com.skohscripts.kairos.ui.generated.resources.card_note_images_title
+import com.skohscripts.kairos.ui.generated.resources.card_voice_notes_body
+import com.skohscripts.kairos.ui.generated.resources.card_voice_notes_title
 import com.skohscripts.kairos.ui.generated.resources.card_share_body
 import com.skohscripts.kairos.ui.generated.resources.card_share_title
 import com.skohscripts.kairos.ui.generated.resources.card_gtd_body
@@ -238,6 +240,7 @@ object FeatureCatalog {
         FeatureCard("share", GuideChapter.FIRST_STEPS, { KairosIcons.Share }, Res.string.card_share_title, Res.string.card_share_body, GuideTarget.Personal(Destination.NOTES), since = "4.6.0", platforms = setOf(Platform.ANDROID)),
         // Images dans les notes (docs/spec/notes-images.md, issue #295) : toutes les plateformes.
         FeatureCard("note-images", GuideChapter.FIRST_STEPS, { KairosIcons.AddPhotoAlternate }, Res.string.card_note_images_title, Res.string.card_note_images_body, GuideTarget.Personal(Destination.NOTES), since = "4.6.0"),
+        FeatureCard("voice-notes", GuideChapter.FIRST_STEPS, { KairosIcons.Mic }, Res.string.card_voice_notes_title, Res.string.card_voice_notes_body, GuideTarget.Personal(Destination.NOTES), since = "4.6.0"),
         FeatureCard("gtd", GuideChapter.FIRST_STEPS, { KairosIcons.Help }, Res.string.card_gtd_title, Res.string.card_gtd_body, GuideTarget.Personal(Destination.NOTES), since = "4.1.0"),
         FeatureCard("shortcuts", GuideChapter.FIRST_STEPS, { KairosIcons.Keyboard }, Res.string.card_shortcuts_title, Res.string.card_shortcuts_body, GuideTarget.Personal(Destination.DAY), since = "3.0.0", platforms = setOf(Platform.DESKTOP, Platform.WEB)),
         FeatureCard("qualify", GuideChapter.FIRST_STEPS, { KairosIcons.Edit }, Res.string.guide_you_qualify_title, Res.string.guide_you_qualify_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_INBOX), tour = true),
@@ -387,6 +390,7 @@ object FeatureCatalog {
         "One-line capture" to "capture",
         "Share to Kairos" to "share",
         "Images in notes" to "note-images",
+        "Voice notes" to "voice-notes",
         "GTD explained" to "gtd",
         "Full editing" to "qualify",
         "Editable subtasks" to "subtasks_edit",

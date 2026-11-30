@@ -94,7 +94,9 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
 - `TaskDependency` (`taskId` bloquée par `blockerId`), `WorkSession`
   (`endedAt = null` : en cours), `Note` (`status` `open` / `archived`,
   `convertedTaskId` ; corps vide permis s'il a une image), `NoteImage` (4.6.0, `noteId`, `mime`, `width`, `height`,
-  `data` en Base64, immuable, quatre au plus par note, `notes-images.md`).
+  `data` en Base64, immuable, quatre au plus par note, `notes-images.md`), `NoteAudio` (4.6.0, `noteId`, `mime`, `durationMs`,
+  `data` = Ogg Opus en Base64, immuable, quatre au plus par note, deux minutes au plus, `notes-vocales.md`). Une note peut n'avoir
+  ni texte ni image si elle a une note vocale.
 - Codes inconnus à la lecture : valeur par défaut (`todo`, `""`, `busy`,
   `open`) plutôt qu'une erreur.
 - `FIBONACCI_SCALE` = 1, 2, 3, 5, 8, 13, 21 ; `PRIORITY_VALUES` = 0, 1, 2.
@@ -220,7 +222,8 @@ Schéma 14 : `13.sqm` ajoute la table locale vide `calendar_connection` (`connex
 Schéma 15 : `14.sqm` ajoute `calendar_source.counts_as_holidays` (0 par défaut ; `jours-feries.md` § Voie B, `CalendarHolidaysTest`).
 Schéma 16 : `15.sqm` ajoute la table vide `interruption` (dérangements, `derangements.md` § Stockage, `InterruptionRepositoryTest`).
 Schéma 18 : `17.sqm` ajoute la table vide `note_image` (images des notes, `notes-images.md` § Stockage, `NoteImageRepositoryTest`).
-Les fixtures d'ancien schéma construites depuis le schéma courant retirent aussi cette table ; sinon son marqueur saute les migrations.
+Schéma 19 : `18.sqm` ajoute la table vide `note_audio` (notes vocales, `notes-vocales.md` § Stockage, `NoteAudioRepositoryTest`).
+Les fixtures d'ancien schéma construites depuis le schéma courant retirent aussi ces tables ; sinon leur marqueur saute les migrations.
 Les
 schémas de référence de chaque version
 (`data/src/commonMain/sqldelight/databases/<n>.db`, générés par
@@ -290,7 +293,8 @@ de SQLDelight.
     sur les autres appareils synchronisés (#193, `synchronisation.md`).
   - Notes : `createNote`, `editNote`, `convertNote`, `archiveNote`,
     `deleteNote` (`notes-capture.md`) ; depuis 4.6.0, `createNote(corps, images)`, `editNote(id, corps, keep, add)` et
-    `deleteNote` portent aussi les images (`notes-images.md` § Stockage).
+    `deleteNote` portent aussi les images (`notes-images.md` § Stockage) ; `createNote(corps, images, audios)` et
+    `editNote(id, corps, keep, add, keepAudios, addAudios)`, les notes vocales (`notes-vocales.md` § Stockage).
   - `updateSettings` : si `team` existe sans identité, en pose une (UUID
     tiré dans `data`, gardé si la base en a déjà une) ; rien en mode solo.
   - Membres et absences : `createMember`, `updateMember`, `archiveMember`,

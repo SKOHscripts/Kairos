@@ -876,6 +876,10 @@ fun DayScreen(
                 // Images de la note d'où vient la tâche (docs/spec/notes-images.md § Interface) : restées sur la note archivée.
                 originImages = snapshot.notes.firstOrNull { it.convertedTaskId == task.id }
                     ?.let { note -> snapshot.noteImages.filter { it.noteId == note.id } }.orEmpty(),
+                // Et ses notes vocales (docs/spec/notes-vocales.md § Écouter).
+                originAudios = snapshot.notes.firstOrNull { it.convertedTaskId == task.id }
+                    ?.let { note -> snapshot.noteAudios.filter { it.noteId == note.id } }.orEmpty(),
+                voice = services.voice,
                 sessions = taskSessions,
                 now = openedAt,
                 task = task,

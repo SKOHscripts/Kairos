@@ -15,6 +15,7 @@ kotlin {
     sourceSets {
         jvmMain.dependencies {
             implementation(project(":ui"))
+            implementation(project(":audio"))
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.sqldelight.sqlite.driver)
@@ -77,6 +78,13 @@ compose.desktop {
                 iconFile.set(project.file("icons/kairos.icns"))
                 bundleID = "com.skohscripts.kairos"
                 dockName = appName
+                // Notes vocales (docs/spec/notes-vocales.md § Services des plateformes) : sans cette clé, macOS refuse le micro.
+                infoPlist {
+                    extraKeysRawXml = """
+                        <key>NSMicrophoneUsageDescription</key>
+                        <string>Kairos uses the microphone only to record the voice notes you start.</string>
+                    """.trimIndent()
+                }
             }
         }
         buildTypes.release.proguard {

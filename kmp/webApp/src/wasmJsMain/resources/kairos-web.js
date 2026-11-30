@@ -120,6 +120,20 @@
     return state;
   }
 
+  // Notes vocales : l'enregistrement en cours et les lecteurs, par identifiant (docs/spec/notes-vocales.md § Web).
+  const voice = { rec: null, players: new Map() };
+  function encodeFloat(rec, frame) {
+    const data = new AudioData({ format: "f32", sampleRate: 48000, numberOfFrames: frame.length, numberOfChannels: 1, timestamp: Math.round(rec.samples * 1e6 / 48000), data: frame });
+    rec.encoder.encode(data);
+    data.close();
+    rec.samples += frame.length;
+  }
+  function closeInput(rec) {
+    try { rec.node.disconnect(); } catch (e) {}
+    try { rec.ctx.close(); } catch (e) {}
+    rec.stream.getTracks().forEach((t) => t.stop());
+  }
+
   globalThis.KairosWeb = {
     // --- OPFS -------------------------------------------------------------------
     async opfsRead(name) {
@@ -405,6 +419,119 @@
         // Navigateur qui refuse la surcharge : l'interface garde la langue du navigateur.
       }
     },
+    // --- Notes vocales (docs/spec/notes-vocales.md § Web) ------------------------------------
+    // Micro par getUserMedia, trames PCM par un AudioWorklet, encodage Opus par WebCodecs (AudioEncoder) ; Kotlin enveloppe les
+    // paquets dans l'Ogg (OggOpus, code commun). Lecture par un élément <audio> sur un Blob audio/ogg. Kotlin interroge l'état
+    // toutes les 100 ms (durée, niveau, fin) : pas de rappel vers le wasm.
+    voiceSupported() {
+      return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
+        typeof AudioEncoder === "function" && typeof AudioWorkletNode === "function");
+    },
+    async voiceStart(maxMs) {
+      if (voice.rec) return "busy";
+      const config = { codec: "opus", sampleRate: 48000, numberOfChannels: 1, bitrate: 16000, opus: { application: "voip", frameDuration: 20000 } };
+      try {
+        if (!(await AudioEncoder.isConfigSupported(config)).supported) return "error";
+      } catch (e) {
+        return "error";
+      }
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      } catch (e) {
+        return "denied";
+      }
+      const rec = { stream, packets: [], preSkip: 312, samples: 0, level: 0, ended: false, max: Math.round(maxMs * 48), failed: false };
+      rec.encoder = new AudioEncoder({
+        output: (chunk, meta) => {
+          const bytes = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(bytes);
+          rec.packets.push(bytes);
+          // La description du décodeur est l'en-tête OpusHead : on y lit l'amorce (octets 10 et 11).
+          const d = meta && meta.decoderConfig && meta.decoderConfig.description;
+          if (d && d.byteLength >= 12) {
+            const head = new Uint8Array(d.buffer || d, d.byteOffset || 0, d.byteLength);
+            rec.preSkip = head[10] | (head[11] << 8);
+          }
+        },
+        error: () => { rec.failed = true; rec.ended = true; },
+      });
+      rec.encoder.configure(config);
+      rec.ctx = new AudioContext({ sampleRate: 48000 });
+      const source = "registerProcessor('kairos-voice', class extends AudioWorkletProcessor {" +
+        "process(inputs) { const c = inputs[0] && inputs[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } });";
+      const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      try {
+        await rec.ctx.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      rec.node = new AudioWorkletNode(rec.ctx, "kairos-voice");
+      rec.node.port.onmessage = (e) => {
+        if (rec.ended) return;
+        let frame = e.data;
+        const room = rec.max - rec.samples;
+        if (frame.length > room) frame = frame.slice(0, room);
+        if (frame.length === 0) { rec.ended = true; return; }
+        let sum = 0;
+        for (let i = 0; i < frame.length; i++) sum += frame[i] * frame[i];
+        // La parole tourne autour de -20 dBFS : ×4 la remet au milieu de la barre (comme PcmRecording, Kotlin).
+        rec.level = Math.min(1, Math.sqrt(sum / frame.length) * 4);
+        encodeFloat(rec, frame);
+        if (rec.samples >= rec.max) rec.ended = true;
+      };
+      rec.ctx.createMediaStreamSource(stream).connect(rec.node);
+      voice.rec = rec;
+      return "ok";
+    },
+    voiceElapsedMs() { return voice.rec ? Math.floor(voice.rec.samples / 48) : 0; },
+    voiceLevel() { return voice.rec ? voice.rec.level : 0; },
+    voiceEnded() { return voice.rec ? voice.rec.ended : false; },
+    // Arrête et rend {"packets":[base64…],"samples":n,"preSkip":n}, ou "" sans rien d'enregistré. Du silence complète la
+    // dernière trame et couvre l'amorce, sans quoi la fin manquerait au décodage.
+    async voiceStop() {
+      const rec = voice.rec;
+      if (!rec) return "";
+      voice.rec = null;
+      closeInput(rec);
+      if (rec.failed || rec.samples === 0) { try { rec.encoder.close(); } catch (e) {} return ""; }
+      const samples = rec.samples;
+      encodeFloat(rec, new Float32Array(rec.preSkip + 1920));
+      try { await rec.encoder.flush(); } catch (e) { return ""; }
+      try { rec.encoder.close(); } catch (e) {}
+      const b64 = rec.packets.map((p) => { let s = ""; for (let i = 0; i < p.length; i++) s += String.fromCharCode(p[i]); return btoa(s); });
+      return JSON.stringify({ packets: b64, samples, preSkip: rec.preSkip });
+    },
+    voiceCancel() {
+      const rec = voice.rec;
+      if (!rec) return;
+      voice.rec = null;
+      closeInput(rec);
+      try { rec.encoder.close(); } catch (e) {}
+    },
+    voicePlay(id, base64) {
+      let a = voice.players.get(id);
+      if (!a) {
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        a = new Audio(URL.createObjectURL(new Blob([bytes], { type: "audio/ogg" })));
+        voice.players.set(id, a);
+      }
+      a.play().catch(() => {});
+    },
+    voicePause(id) { const a = voice.players.get(id); if (a) a.pause(); },
+    voiceSeek(id, ms) { const a = voice.players.get(id); if (a) a.currentTime = ms / 1000; },
+    voicePositionMs(id) { const a = voice.players.get(id); return a ? Math.floor(a.currentTime * 1000) : 0; },
+    voicePlaying(id) { const a = voice.players.get(id); return !!a && !a.paused && !a.ended; },
+    voiceRelease(id) {
+      const a = voice.players.get(id);
+      if (!a) return;
+      a.pause();
+      URL.revokeObjectURL(a.src);
+      voice.players.delete(id);
+    },
+
     // Cloche d'une alerte du chrono (docs/spec/temps-reel-chrono.md § Cloches), si activée dans les réglages.
     ring(dataUri) {
       try {

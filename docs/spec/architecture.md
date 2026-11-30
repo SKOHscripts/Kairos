@@ -63,7 +63,8 @@ ouvert, `FileService`, `BackupStore`, emplacement des données, fichier lié
 `connexions-externes.md`), horloge, démonstration jetable (`DemoSource` : chaque plateforme ne fournit qu'une base en
 mémoire, `openDemo` et `AppServices.forDemo` sont communs, `visite-guidee.md` § Visite interactive), widgets posés
 (`WidgetProbe`, Android), images des notes (`ImageService` : choix, collage et réduction par la plateforme,
-`notes-images.md`) et conseils (`tips`, faux par défaut : seules les applications réelles l'activent, pas l'auto-test
+`notes-images.md`), notes vocales (`VoiceService`, `QuickTileService` : micro, lecture et tuile Android, `notes-vocales.md`) et
+conseils (`tips`, faux par défaut : seules les applications réelles l'activent, pas l'auto-test
 ni les captures des magasins, `conseils.md`)…), construit par chaque
 application et passé à
 `KairosApp(platform) { … }` sous forme de fonction suspendue (ouverture
@@ -80,6 +81,8 @@ asynchrone de la base).
 - `com.materialkolor:material-color-utilities` 5.0.1 (MIT, module `ui`) :
   portage Kotlin multiplateforme de l'algorithme de couleur MD3, qui dérive
   le schéma de la couleur choisie (`apparence.md`).
+- `io.github.jaredmdobson:concentus` 1.0.2 (BSD de libopus, module `audio`) : Opus en Java pur pour les notes vocales
+  d'Android et du bureau (`notes-vocales.md` § Codec) ; aucune bibliothèque native.
 - `kotlinx-coroutines` 1.11.0 (`-swing` sur le bureau), `kotlinx-datetime`
   0.8.0, `kotlinx-serialization-json` 1.11.0.
 - SQLDelight 2.4.0 (`android-driver`, `sqlite-driver` pour le bureau et les
