@@ -23,6 +23,8 @@ WIDGET_ICONS = {
     "ic_widget_check": "check",
     "ic_widget_play": "play_arrow",
     "ic_widget_stop": "stop",
+    # Tuile « Note vocale » des réglages rapides (docs/spec/notes-vocales.md) : Android la teinte lui-même.
+    "ic_tile_mic": "mic",
     "ic_widget_add": "add",
 }
 # Nom Kotlin -> (nom Material Symbols, variante pleine générée aussi ?)
@@ -151,6 +153,9 @@ ICONS = {
     "PhotoLibrary": ("photo_library", False),
     "PhotoCamera": ("photo_camera", False),
     "ContentPaste": ("content_paste", False),
+    # Notes vocales (docs/spec/notes-vocales.md) : enregistrer, mettre en pause la lecture.
+    "Mic": ("mic", False),
+    "Pause": ("pause", False),
 }
 
 

@@ -78,6 +78,13 @@ class AppServices(
      * doublures) : pas de bouton « Ajouter une image », les images existantes s'affichent quand même.
      */
     val images: com.skohscripts.kairos.ui.notes.ImageService? = null,
+    /**
+     * Notes vocales (docs/spec/notes-vocales.md) : enregistrement et lecture par la plateforme. `null` (tests d'un écran seul,
+     * démonstration) : ni bouton « Enregistrer une note vocale », ni lecteur.
+     */
+    val voice: com.skohscripts.kairos.ui.notes.VoiceService? = null,
+    /** Tuile « Note vocale » des réglages rapides (Android seulement) : carte de Réglages → Général. */
+    val quickTile: com.skohscripts.kairos.ui.notes.QuickTileService? = null,
 )
 
 /** Un widget Kairos est-il posé sur l'écran d'accueil (docs/spec/widgets-android.md, conseil `widgets` de docs/spec/conseils.md) ? */

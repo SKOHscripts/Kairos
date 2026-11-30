@@ -1,5 +1,12 @@
 package com.skohscripts.kairos.ui.settings
 
+import com.skohscripts.kairos.ui.notes.TileRequestResult
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_howto
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_already
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_added
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_add
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_body
+import com.skohscripts.kairos.ui.generated.resources.voice_tile_title
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.skohscripts.kairos.core.calendar.CalendarPlan
@@ -264,6 +271,7 @@ fun SettingsScreen(services: AppServices, nav: SettingsNav = remember { Settings
                         }
                         if (services.updates == null && services.downloadPage) DownloadPageCard()
                         services.shortcuts?.let { ShortcutCard(it) }
+                        services.quickTile?.let { VoiceTileCard(it) }
                     }
                     SettingsCategory.DAY, SettingsCategory.PLANNING, SettingsCategory.TRACKING -> SettingsFormCards(category, values, errors, onChange, learningStatus = { ModelStatusLine(services) }, lingerStatus = { manual -> LingerStatusLine(services, manual) }, onHabitSources = { habitSources = true })
                     SettingsCategory.TEAM -> TeamSettingsCard(values, errors, savedEnabled = current.teamModeEnabled, services = services, onChange = onChange)
@@ -518,6 +526,35 @@ private fun DownloadPageCard() {
         KairosOutlinedButton(onClick = { runCatching { uriHandler.openUri(UpdateCheck.downloadPage(language)) } }, contentPadding = KairosButtonIconPadding) {
             Icon(KairosIcons.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(Res.string.update_see_latest), modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+/**
+ * Tuile « Note vocale » des réglages rapides (Android, docs/spec/notes-vocales.md § Ajouter la tuile) : « Ajouter la tuile »
+ * demande à Android de l'ajouter (Android 13 et plus) ; avant, la carte explique le geste.
+ */
+@Composable
+private fun VoiceTileCard(tile: com.skohscripts.kairos.ui.notes.QuickTileService) {
+    val scope = rememberCoroutineScope()
+    val messages = LocalMessages.current
+    SettingsCard(spacing = KairosSpacing.m) {
+        SettingsCardHeader(KairosIcons.Mic, stringResource(Res.string.voice_tile_title), stringResource(Res.string.voice_tile_body))
+        if (tile.canRequest) {
+            KairosOutlinedButton(onClick = {
+                scope.launch {
+                    when (tile.request()) {
+                        TileRequestResult.ADDED -> messages(getString(Res.string.voice_tile_added))
+                        TileRequestResult.ALREADY_ADDED -> messages(getString(Res.string.voice_tile_already))
+                        TileRequestResult.NOT_ADDED -> Unit
+                    }
+                }
+            }, contentPadding = KairosButtonIconPadding) {
+                Icon(KairosIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(Res.string.voice_tile_add), modifier = Modifier.padding(start = 6.dp))
+            }
+        } else {
+            Text(stringResource(Res.string.voice_tile_howto), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

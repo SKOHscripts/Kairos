@@ -11,6 +11,7 @@ kotlin {
     sourceSets {
         jvmMain.dependencies {
             api(project(":core"))
+            api(libs.kotlinx.coroutines.core)
             implementation(libs.concentus)
         }
         jvmTest.dependencies {

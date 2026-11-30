@@ -167,6 +167,17 @@ object SelfTest {
             }
         }
         val notesImages: @Composable () -> Unit = { KairosTheme { Surface { NotesScreen(imaged) {} } } }
+        // Notes vocales (docs/spec/notes-vocales.md) : une note à texte et deux notes vocales, une note faite d'une note vocale
+        // seule ; flux Opus réels (sinusoïdes), lecteur simulé : l'auto-test ne dépend pas du micro de la machine.
+        val voiced = runBlocking {
+            val base = DesktopServices.open(dataDir, inMemory = true)
+            fun take(seconds: Int) = checkNotNull(com.skohscripts.kairos.audio.OpusCodec.encode(
+                ShortArray(seconds * 48_000) { i -> (4_000 * kotlin.math.sin(2 * kotlin.math.PI * 220 * i / 48_000)).toInt().toShort() },
+            ))
+            base.repository.createNote("Ideas for the retro\nAsk Léa about the demo", audios = listOf(take(72), take(9)))
+            base.repository.createNote("", audios = listOf(take(34)))
+            AppServices(base.repository, base.files, base.backups, clock = base.clock, voice = SelfTestVoice)
+        }
         // Synchronisation (docs/spec/synchronisation.md § Interface) : deux bases d'exemple rapprochées, puis la même tâche
         // repriorisée des deux côtés avant de se revoir : un conflit « À revoir » et une dernière fusion dans la carte Données.
         val synced = runBlocking {
@@ -488,6 +499,8 @@ object SelfTest {
             Shot("notes", 900, 1000, notes),
             Shot("notes-images", 900, 1400, notesImages),
             Shot("notes-images-narrow", 360, 1600, atWidth(360.dp) { NotesScreen(imaged) {} }),
+            Shot("notes-voice", 900, 1400, { KairosTheme { Surface { NotesScreen(voiced) {} } } }),
+            Shot("notes-voice-narrow", 360, 1600, atWidth(360.dp) { NotesScreen(voiced) {} }),
             Shot("week", 1200, 1000, week),
             Shot("week-narrow", 420, 2400, week),
             Shot("edit-sheet", 1200, 2000, editSheet),
@@ -644,5 +657,20 @@ object SelfTest {
         } finally {
             scene.close()
         }
+    }
+}
+
+/** Micro et lecteur simulés des captures (docs/spec/notes-vocales.md) : rien n'est lu ni joué, l'écran a ce qu'il faut. */
+private object SelfTestVoice : com.skohscripts.kairos.ui.notes.VoiceService {
+    override val canRecord = true
+    override suspend fun record(): com.skohscripts.kairos.ui.notes.VoiceRecording? = null
+    override fun player(data: String, durationMs: Long) = object : com.skohscripts.kairos.ui.notes.VoicePlayer {
+        override val durationMs = durationMs
+        override val positionMs = kotlinx.coroutines.flow.MutableStateFlow(durationMs / 3)
+        override val playing = kotlinx.coroutines.flow.MutableStateFlow(false)
+        override fun play() = Unit
+        override fun pause() = Unit
+        override fun seek(ms: Long) = Unit
+        override fun release() = Unit
     }
 }

@@ -288,6 +288,12 @@ also be edited, archived without follow-up, or deleted.
   location included; a tap opens it full screen. Images travel with your data:
   export, backups and the linked-file sync. "→ Task" keeps them on the original
   note, which the task sheet links to.
+- **Voice notes**: record up to four voice notes of two minutes in a note, from
+  Notes on Android, the desktop and the web, or on Android in one tap from the
+  "Voice note" Quick Settings tile (Settings → General → "Add the tile"). Each
+  note gets a compact player. Recordings are encoded on your device (Opus, about
+  240 KB for two minutes), never sent anywhere, and travel with your data like
+  images. Android asks for the microphone the first time you record.
 - **GTD explained**: Kairos follows GTD (capture, clarify, organize, reflect,
   engage). Each screen says which step it is, and "The GTD method" on Notes
   explains the five steps, where they are in Kairos and what Kairos does
@@ -769,6 +775,7 @@ version that brought it and the platforms it exists on.
 | First steps | Capture without thinking | 3.0.0 | All |
 | First steps | Share to Kairos | 4.6.0 | Android |
 | First steps | Images in notes | 4.6.0 | All |
+| First steps | Voice notes | 4.6.0 | All |
 | First steps | The GTD method in Kairos | 4.1.0 | All |
 | First steps | Keyboard shortcuts | 3.0.0 | Desktop, Web |
 | First steps | Qualify in one click | 3.0.0 | All |

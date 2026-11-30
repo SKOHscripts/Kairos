@@ -304,6 +304,13 @@ supprimée.
   plein écran. Les images suivent tes données : export, sauvegardes et
   synchronisation par fichier lié. « → Tâche » les garde sur la note d’origine,
   que la fiche de la tâche relie.
+- **Notes vocales** : enregistre jusqu’à quatre notes vocales de deux minutes dans
+  une note, depuis Notes sur Android, le bureau et le web, ou sur Android d’un
+  toucher depuis la tuile « Note vocale » des réglages rapides (Réglages → Général →
+  « Ajouter la tuile »). Chaque note vocale a son lecteur. Les enregistrements sont
+  encodés sur ton appareil (Opus, environ 240 Ko pour deux minutes), jamais envoyés,
+  et suivent tes données comme les images. Android demande le micro au premier
+  enregistrement.
 - **GTD expliqué** : Kairos suit GTD (capturer, clarifier, organiser, faire le
   point, faire). Chaque écran dit de quelle étape il s’agit, et « La méthode GTD »
   sur Notes explique les cinq étapes, où elles sont dans Kairos et ce que Kairos
@@ -831,6 +838,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Premiers pas | Capturer sans réfléchir | 3.0.0 | Toutes |
 | Premiers pas | Partager vers Kairos | 4.6.0 | Android |
 | Premiers pas | Images dans les notes | 4.6.0 | Toutes |
+| Premiers pas | Notes vocales | 4.6.0 | Toutes |
 | Premiers pas | La méthode GTD dans Kairos | 4.1.0 | Toutes |
 | Premiers pas | Raccourcis clavier | 3.0.0 | Bureau, Web |
 | Premiers pas | Qualifier en un clic | 3.0.0 | Toutes |

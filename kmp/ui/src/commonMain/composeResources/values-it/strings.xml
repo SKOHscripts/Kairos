@@ -2367,4 +2367,28 @@
     <string name="share_note_added_limit">Nota aggiunta a Kairos (al massimo 4 immagini).</string>
     <string name="card_note_images_title">Immagini nelle note</string>
     <string name="card_note_images_body">Aggiungi fino a quattro immagini a una nota: una foto, uno screenshot, un’immagine incollata. Vengono ridotte, private del luogo di scatto e sincronizzate con le tue note.</string>
+    <!-- Notes vocales (docs/spec/notes-vocales.md, issue #299) -->
+    <string name="voice_record">Registra una nota vocale</string>
+    <string name="voice_stop">Ferma</string>
+    <string name="voice_elapsed">%1$s / %2$s</string>
+    <string name="voice_level">Livello della voce</string>
+    <string name="voice_play">Riproduci la nota vocale %1$d</string>
+    <string name="voice_pause">Pausa</string>
+    <string name="voice_remove">Rimuovi la nota vocale</string>
+    <string name="voice_limit">Al massimo 4 note vocali per nota.</string>
+    <string name="voice_mic_unavailable">Microfono non disponibile: controlla l’autorizzazione di Kairos nelle impostazioni di sistema.</string>
+    <string name="voice_mic_unavailable_web">Microfono non disponibile: controlla l’autorizzazione di Kairos nelle impostazioni del browser.</string>
+    <string name="voice_note_added">Nota vocale aggiunta a Kairos.</string>
+    <string name="voice_tile_label">Nota vocale</string>
+    <string name="voice_tile_title">Riquadro Nota vocale</string>
+    <string name="voice_tile_body">Registra una nota vocale con un tocco dalle impostazioni rapide.</string>
+    <string name="voice_tile_add">Aggiungi il riquadro</string>
+    <string name="voice_tile_added">Riquadro aggiunto.</string>
+    <string name="voice_tile_already">Il riquadro è già nelle impostazioni rapide.</string>
+    <string name="voice_tile_howto">Apri le impostazioni rapide, tocca la matita, poi trascina «Nota vocale» tra i riquadri.</string>
+    <string name="voice_panel_permission">Kairos ha bisogno del microfono per registrare una nota vocale.</string>
+    <string name="voice_open_settings">Apri le impostazioni</string>
+    <string name="task_origin_voice">Note vocali della nota d’origine (%1$d)</string>
+    <string name="card_voice_notes_title">Note vocali</string>
+    <string name="card_voice_notes_body">Registra fino a quattro note vocali di due minuti in una nota, da Note o, su Android, con un tocco da un riquadro delle impostazioni rapide. Vengono codificate sul tuo dispositivo e sincronizzate con le tue note.</string>
 </resources>

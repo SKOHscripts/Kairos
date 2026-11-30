@@ -69,7 +69,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.skohscripts.kairos.core.model.Note
+import com.skohscripts.kairos.core.model.NoteAudio
 import com.skohscripts.kairos.core.model.NoteImage
+import com.skohscripts.kairos.core.notes.AudioBudget
+import com.skohscripts.kairos.core.notes.EncodedAudio
 import com.skohscripts.kairos.core.notes.EncodedImage
 import com.skohscripts.kairos.core.notes.ImageBudget
 import com.skohscripts.kairos.core.notes.NoteConversion
@@ -117,7 +120,8 @@ import org.jetbrains.compose.resources.stringResource
  * traiter ». Un seul champ, Ctrl+Entrée capture ; les notes en attente, la
  * plus récente en tête, avec « → Tâche », modifier, archiver, supprimer ;
  * « Traité / archivé » replié, avec le lien vers la tâche créée. Depuis 4.6.0, jusqu'à quatre images par note
- * (docs/spec/notes-images.md) : ajoutées à la capture et à l'édition, en vignettes, ouvertes dans la visionneuse.
+ * (docs/spec/notes-images.md) : ajoutées à la capture et à l'édition, en vignettes, ouvertes dans la visionneuse. Et jusqu'à
+ * quatre notes vocales (docs/spec/notes-vocales.md) : enregistrées à la capture et à l'édition, écoutées sous la note.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -133,6 +137,8 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
     var deleting by remember { mutableStateOf<Note?>(null) }
     // Images de chaque note, dans l'ordre d'ajout (le dépôt les trie), et la visionneuse ouverte.
     val imagesOf = snapshot.noteImages.groupBy { it.noteId }
+    val audiosOf = snapshot.noteAudios.groupBy { it.noteId }
+    val players = rememberVoicePlayers(services.voice)
     var viewing by remember { mutableStateOf<Pair<List<ShownImage>, Int>?>(null) }
     fun view(images: List<NoteImage>, index: Int) {
         viewing = images.map { ShownImage("image-${it.id}", it.data) } to index
@@ -153,7 +159,11 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
                     Box(Modifier.padding(top = KairosSpacing.xs)) { GtdMethodButton() }
                 }
             }
-            item { NoteCapture(services.images) { body, images -> scope.launch { repository.createNote(body, images) } } }
+            item {
+                NoteCapture(services.images, services.voice, players) { body, images, audios ->
+                    scope.launch { repository.createNote(body, images, audios) }
+                }
+            }
             item {
                 Column(Modifier.padding(top = KairosListSectionExtra)) {
                     Text("${stringResource(Res.string.notes_open_title)} (${open.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.heading())
@@ -162,7 +172,7 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
             }
             items(open, key = { "open-${it.id}" }) { note ->
                 val images = imagesOf[note.id].orEmpty()
-                NoteRow(note, images, onOpen = { view(images, it) }) {
+                NoteRow(note, images, audiosOf[note.id].orEmpty(), players, onOpen = { view(images, it) }) {
                     // Le titre d'une tâche vient du texte : une note faite d'images seules attend un texte (notes-images.md).
                     val convertible = NoteConversion.fields(note.body).first.isNotEmpty()
                     if (!convertible) {
@@ -208,7 +218,7 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
                 if (doneOpen) {
                     items(done, key = { "done-${it.id}" }) { note ->
                         val images = imagesOf[note.id].orEmpty()
-                        NoteRow(note, images, muted = true, onOpen = { view(images, it) }) {
+                        NoteRow(note, images, audiosOf[note.id].orEmpty(), players, muted = true, onOpen = { view(images, it) }) {
                             if (note.convertedTaskId != null) {
                                 KairosTextButton(onClick = onOpenTasks) { Text(stringResource(Res.string.notes_see_task)) }
                             }
@@ -225,6 +235,10 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
         val current = imagesOf[note.id].orEmpty()
         val kept = remember(note.id) { mutableStateListOf<NoteImage>().apply { addAll(current) } }
         val added = remember(note.id) { mutableStateListOf<EncodedImage>() }
+        val currentAudios = audiosOf[note.id].orEmpty()
+        val keptAudios = remember(note.id) { mutableStateListOf<NoteAudio>().apply { addAll(currentAudios) } }
+        val addedAudios = remember(note.id) { mutableStateListOf<EncodedAudio>() }
+        val recorder = rememberVoiceRecorder(services.voice) { addedAudios += it }
         val editFocus = remember(note.id) { FocusRequester() }
         LaunchedEffect(note.id) {
             // Le dialogue s'attache une image après sa composition : la demande de focus attend qu'il le soit.
@@ -248,19 +262,30 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
                     NoteThumbnails(shown, onOpen = { viewing = shown to it }, onRemove = { i ->
                         if (i < kept.size) kept.removeAt(i) else added.removeAt(i - kept.size)
                     })
-                    services.images?.let { images ->
-                        AddImageButton(images.sources, enabled = room > 0) { source ->
-                            addImages(images, source, scope, { ImageBudget.MAX_IMAGES - kept.size - added.size }, messages, added::addAll)
+                    val audios = keptAudios.map { it.shown() } + addedAudios.mapIndexed { i, a -> a.shown(i) }
+                    VoiceNotesList(audios, players, onRemove = { i ->
+                        if (i < keptAudios.size) keptAudios.removeAt(i) else addedAudios.removeAt(i - keptAudios.size)
+                    })
+                    RecorderRow(recorder)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        services.images?.let { images ->
+                            AddImageButton(images.sources, enabled = room > 0) { source ->
+                                addImages(images, source, scope, { ImageBudget.MAX_IMAGES - kept.size - added.size }, messages, added::addAll)
+                            }
                         }
+                        recorder?.let { RecordVoiceButton(it, AudioBudget.MAX_AUDIOS - keptAudios.size - addedAudios.size) }
                     }
                 }
             },
             confirmButton = {
-                KairosButton(enabled = body.text.isNotBlank() || kept.isNotEmpty() || added.isNotEmpty(), onClick = {
+                val hasContent = body.text.isNotBlank() || kept.isNotEmpty() || added.isNotEmpty() || keptAudios.isNotEmpty() || addedAudios.isNotEmpty()
+                KairosButton(enabled = hasContent && recorder?.recording == null, onClick = {
                     val text = body.text.toString()
                     val keep = kept.map { it.id }
                     val add = added.toList()
-                    scope.launch { repository.editNote(note.id, text, keep, add) }
+                    val keepAudios = keptAudios.map { it.id }
+                    val addAudios = addedAudios.toList()
+                    scope.launch { repository.editNote(note.id, text, keep, add, keepAudios, addAudios) }
                     editing = null
                 }) { Text(stringResource(Res.string.action_save)) }
             },
@@ -286,22 +311,33 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
 
 /**
  * Capture : plusieurs lignes possibles ; Ctrl+Entrée (Cmd+Entrée sur Mac) capture et garde le curseur. Depuis 4.6.0, des images
- * en attente sous le champ (docs/spec/notes-images.md) : « Ajouter une image », collage, et « Capturer » enregistre le tout.
+ * en attente sous le champ (docs/spec/notes-images.md) : « Ajouter une image », collage, et « Capturer » enregistre le tout ; de
+ * même les notes vocales en attente (docs/spec/notes-vocales.md), enregistrées par le micro.
  */
 @Composable
-private fun NoteCapture(images: ImageService?, onCapture: (String, List<EncodedImage>) -> Unit) {
+private fun NoteCapture(
+    images: ImageService?,
+    voice: VoiceService?,
+    players: VoicePlayers?,
+    onCapture: (String, List<EncodedImage>, List<EncodedAudio>) -> Unit,
+) {
     val text = rememberTextFieldState()
     // Images en attente : en mémoire, perdues si l'on quitte l'écran avant « Capturer », comme un texte non capturé.
     val pending = remember { mutableStateListOf<EncodedImage>() }
+    val pendingAudios = remember { mutableStateListOf<EncodedAudio>() }
+    val recorder = rememberVoiceRecorder(voice) { pendingAudios += it }
     val focus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val messages = LocalMessages.current
     var viewing by remember { mutableStateOf<Int?>(null) }
     fun submit() {
-        if (text.text.isNotBlank() || pending.isNotEmpty()) {
-            onCapture(text.text.toString(), pending.toList())
+        // Un enregistrement en cours s'arrête d'abord : « Arrêter » le met en attente, puis on capture.
+        if (recorder?.recording != null) return
+        if (text.text.isNotBlank() || pending.isNotEmpty() || pendingAudios.isNotEmpty()) {
+            onCapture(text.text.toString(), pending.toList(), pendingAudios.toList())
             text.clearText()
             pending.clear()
+            pendingAudios.clear()
         }
         runCatching { focus.requestFocus() }
     }
@@ -328,15 +364,20 @@ private fun NoteCapture(images: ImageService?, onCapture: (String, List<EncodedI
             )
             val shown = pending.mapIndexed { i, m -> m.shown(i) }
             NoteThumbnails(shown, onOpen = { viewing = it }, onRemove = { pending.removeAt(it) })
+            VoiceNotesList(pendingAudios.mapIndexed { i, a -> a.shown(i) }, players, onRemove = { pendingAudios.removeAt(it) })
+            RecorderRow(recorder)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 KairosButton(onClick = { submit() }, contentPadding = KairosButtonIconPadding) {
                     Icon(KairosIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.notes_capture_action), modifier = Modifier.padding(start = 6.dp))
                 }
-                if (images != null) {
-                    AddImageButton(images.sources, enabled = pending.size < ImageBudget.MAX_IMAGES) { source ->
-                        addImages(images, source, scope, room, messages, pending::addAll)
+                Row {
+                    if (images != null) {
+                        AddImageButton(images.sources, enabled = pending.size < ImageBudget.MAX_IMAGES) { source ->
+                            addImages(images, source, scope, room, messages, pending::addAll)
+                        }
                     }
+                    recorder?.let { RecordVoiceButton(it, AudioBudget.MAX_AUDIOS - pendingAudios.size) }
                 }
                 // Pas de raccourci clavier à annoncer sur Android (comme la vue Jour).
                 val hint = if (LocalPlatform.current == Platform.ANDROID) Res.string.notes_capture_hint_touch else Res.string.notes_capture_hint
@@ -425,9 +466,17 @@ private fun Modifier.imageInput(
     }
 }
 
-/** Une note : son texte (retours à la ligne gardés), ses vignettes, puis ses actions. */
+/** Une note : son texte (retours à la ligne gardés), ses vignettes, ses notes vocales, puis ses actions. */
 @Composable
-private fun NoteRow(note: Note, images: List<NoteImage> = emptyList(), muted: Boolean = false, onOpen: (Int) -> Unit = {}, actions: @Composable () -> Unit) {
+private fun NoteRow(
+    note: Note,
+    images: List<NoteImage> = emptyList(),
+    audios: List<NoteAudio> = emptyList(),
+    players: VoicePlayers? = null,
+    muted: Boolean = false,
+    onOpen: (Int) -> Unit = {},
+    actions: @Composable () -> Unit,
+) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             if (note.body.isNotEmpty()) {
@@ -441,6 +490,11 @@ private fun NoteRow(note: Note, images: List<NoteImage> = emptyList(), muted: Bo
                 images.map { ShownImage("image-${it.id}", it.data) },
                 onOpen = onOpen,
                 modifier = Modifier.padding(top = if (note.body.isNotEmpty()) 8.dp else 0.dp, end = 8.dp),
+            )
+            VoiceNotesList(
+                audios.map { it.shown() },
+                players,
+                modifier = Modifier.padding(top = if (note.body.isNotEmpty() || images.isNotEmpty()) 8.dp else 0.dp, end = 8.dp),
             )
             actions()
         }

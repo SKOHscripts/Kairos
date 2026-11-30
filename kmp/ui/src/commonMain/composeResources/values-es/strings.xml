@@ -2367,4 +2367,28 @@
     <string name="share_note_added_limit">Nota añadida a Kairos (4 imágenes como máximo).</string>
     <string name="card_note_images_title">Imágenes en las notas</string>
     <string name="card_note_images_body">Añade hasta cuatro imágenes a una nota: una foto, una captura de pantalla, una imagen pegada. Se reducen, pierden su ubicación y se sincronizan con tus notas.</string>
+    <!-- Notes vocales (docs/spec/notes-vocales.md, issue #299) -->
+    <string name="voice_record">Grabar una nota de voz</string>
+    <string name="voice_stop">Detener</string>
+    <string name="voice_elapsed">%1$s / %2$s</string>
+    <string name="voice_level">Nivel de la voz</string>
+    <string name="voice_play">Reproducir la nota de voz %1$d</string>
+    <string name="voice_pause">Pausa</string>
+    <string name="voice_remove">Quitar la nota de voz</string>
+    <string name="voice_limit">4 notas de voz como máximo por nota.</string>
+    <string name="voice_mic_unavailable">Micrófono no disponible: revisa el permiso de Kairos en los ajustes del sistema.</string>
+    <string name="voice_mic_unavailable_web">Micrófono no disponible: revisa el permiso de Kairos en los ajustes del navegador.</string>
+    <string name="voice_note_added">Nota de voz añadida a Kairos.</string>
+    <string name="voice_tile_label">Nota de voz</string>
+    <string name="voice_tile_title">Icono Nota de voz</string>
+    <string name="voice_tile_body">Graba una nota de voz con un toque desde los ajustes rápidos.</string>
+    <string name="voice_tile_add">Añadir el icono</string>
+    <string name="voice_tile_added">Icono añadido.</string>
+    <string name="voice_tile_already">El icono ya está en los ajustes rápidos.</string>
+    <string name="voice_tile_howto">Abre los ajustes rápidos, toca el lápiz y arrastra «Nota de voz» entre los iconos.</string>
+    <string name="voice_panel_permission">Kairos necesita el micrófono para grabar una nota de voz.</string>
+    <string name="voice_open_settings">Abrir los ajustes</string>
+    <string name="task_origin_voice">Notas de voz de la nota de origen (%1$d)</string>
+    <string name="card_voice_notes_title">Notas de voz</string>
+    <string name="card_voice_notes_body">Graba hasta cuatro notas de voz de dos minutos en una nota, desde Notas o, en Android, con un toque desde un icono de los ajustes rápidos. Se codifican en tu dispositivo y se sincronizan con tus notas.</string>
 </resources>
