@@ -2,10 +2,10 @@
 #
 # - Sur un tag vX.Y.Z ou vX.Y.0-beta.N (posé par « Kairos tag », kmp-tag.yml, ou à la main) : APK signé, installeurs et
 #   images portables des trois OS de bureau, version web, SHA256SUMS, release GitHub (préversion si le tag a un
-#   suffixe), paquet AUR kairos-bin pour une version stable.
+#   suffixe), paquet AUR kairos-bin et soumission au Microsoft Store pour une version stable.
 # - Lancé à la main sur une branche : build de test d'UN commit de la branche (par défaut le dernier), pour l'essayer
 #   avant de poser le tag. Mêmes tests et auto-tests, APK signé avec la clé des releases (installable par-dessus la
-#   version en place), et rien de publié : ni release, ni AUR, ni signature Windows. Les fichiers sont dans les artefacts.
+#   version en place), et rien de publié : ni release, ni AUR, ni Microsoft Store. Les fichiers sont dans les artefacts.
 #
 # Les constructions sont une seule matrice (Android, web, quatre bureaux), dont la liste vient de `resolve` ; les tests
 # tournent à côté, en parallèle, et la release les attend.
@@ -165,15 +165,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.resolve.outputs.targets) }}
     runs-on: ${{ matrix.os }}
-    # Signature Windows (docs/spec/distribution.md § Signature Windows, issue #117) : l'action SignPath lit l'artefact
-    # non signé par l'API des Actions.
-    permissions:
-      actions: read
-      contents: read
     env:
-      # Vrai seulement quand le propriétaire a configuré SignPath ; sinon (forks, contributeurs) l'installeur reste
-      # non signé, comme avant.
-      SIGNPATH_READY: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
       # Suffixe des noms de fichiers : vide pour une release, « -test-<court> » pour un build de test.
       LABEL: ${{ needs.resolve.outputs.label }}
     defaults:
@@ -329,49 +321,6 @@ jobs:
           esac
           ls -la "$out"
 
-      # Signature Authenticode de l'installeur et du zip portable par SignPath Foundation (docs/spec/distribution.md
-      # § Signature Windows, issue #117) : sur un tag seulement (chaque demande attend l'approbation manuelle d'un
-      # approbateur), et seulement si SignPath est configuré. La configuration d'artefact du projet SignPath est
-      # `.signpath/artifact-configuration.xml`. Les fichiers signés remplacent les non signés dans `out`, donc dans la
-      # release et `SHA256SUMS`. L'artefact non signé ne commence pas par `dist-` : la release ne le reprend pas.
-      - name: Fichiers à signer (Windows)
-        id: unsigned
-        if: matrix.id == 'windows-x64' && needs.resolve.outputs.release == 'true' && env.SIGNPATH_READY == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: unsigned-${{ matrix.id }}
-          path: |
-            ${{ runner.temp }}/out/Kairos-${{ matrix.id }}.msi
-            ${{ runner.temp }}/out/Kairos-${{ matrix.id }}-portable.zip
-          if-no-files-found: error
-          retention-days: 3
-      - name: Signature (SignPath Foundation)
-        if: steps.unsigned.outcome == 'success'
-        uses: signpath/github-action-submit-signing-request@v3
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'Kairos' }}
-          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
-          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          # L'approbation est manuelle : une heure pour la donner.
-          wait-for-completion-timeout-in-seconds: 3600
-          output-artifact-directory: ${{ runner.temp }}/out
-      - name: Vérifier les signatures (Windows)
-        if: steps.unsigned.outcome == 'success'
-        shell: pwsh
-        run: |
-          $out = Join-Path $env:RUNNER_TEMP "out"
-          $portable = Join-Path $env:RUNNER_TEMP "portable"
-          Expand-Archive -Path (Join-Path $out "Kairos-${{ matrix.id }}-portable.zip") -DestinationPath $portable
-          $files = @(Get-Item (Join-Path $out "Kairos-${{ matrix.id }}.msi")) + @(Get-ChildItem $portable -Recurse -Filter "Kairos*.exe")
-          foreach ($f in $files) {
-            $s = Get-AuthenticodeSignature $f.FullName
-            Write-Output "$($f.Name) : $($s.Status) ($($s.SignerCertificate.Subject))"
-            if ($s.Status -ne "Valid") { Write-Error "Signature invalide : $($f.Name)"; exit 1 }
-          }
-
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.resolve.outputs.artifact }}-${{ matrix.id }}
@@ -468,6 +417,44 @@ jobs:
         env:
           AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
         run: bash packaging/aur/publish.sh aur-out
+
+  # Microsoft Store (docs/spec/distribution.md § Microsoft Store, « Soumission automatique ») : sur un tag final, le .msix
+  # de la release part dans Partner Center, qui le certifie puis le publie. Seulement si les quatre secrets existent
+  # (STORE_READY, comme AUR_READY) : forks et lancements manuels ne publient rien. Un échec n'annule pas la release.
+  store:
+    needs: [resolve, build, release]
+    if: >-
+      always() && needs.resolve.outputs.release == 'true' && needs.resolve.outputs.prerelease == 'false'
+      && needs.release.result == 'success' && contains(needs.resolve.outputs.targets, 'windows-x64')
+    runs-on: windows-latest
+    env:
+      STORE_READY: ${{ secrets.MSSTORE_TENANT_ID != '' && secrets.MSSTORE_SELLER_ID != '' && secrets.MSSTORE_CLIENT_ID != '' && secrets.MSSTORE_CLIENT_SECRET != '' }}
+    steps:
+      - name: Secrets du Store absents
+        if: env.STORE_READY != 'true'
+        run: echo "Pas de soumission au Microsoft Store (secrets MSSTORE_* absents)."
+      - uses: actions/download-artifact@v4
+        if: env.STORE_READY == 'true'
+        with:
+          name: store-windows-x64
+          path: store
+      - name: Microsoft Store Developer CLI
+        if: env.STORE_READY == 'true'
+        uses: microsoft/microsoft-store-apppublisher@v1.4
+      - name: Soumettre au Microsoft Store
+        if: env.STORE_READY == 'true'
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.MSSTORE_TENANT_ID }}
+          SELLER: ${{ secrets.MSSTORE_SELLER_ID }}
+          CLIENT: ${{ secrets.MSSTORE_CLIENT_ID }}
+          SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:SECRET
+          # ID Store de « Kairos Planner » (Partner Center, Identité du produit) ; la fiche vient de la dernière soumission.
+          msstore publish "$PWD\store" -i "$PWD\store\Kairos-windows-x64.msix" -id 9MX45HFZ42TF
 
   # Une release lancée par « Kairos tag » (kmp-tag.yml) l'est avec le jeton du workflow : la fin de cette release ne
   # déclenche pas de façon sûre les workflows qui la suivent (workflow_run). On les lance donc ici : la page de
