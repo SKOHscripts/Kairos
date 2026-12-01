@@ -59,9 +59,10 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
   2026-10-27 : primaire plein miel, texte blanc, avant) aux deux
   endroits où l'utilisateur vient télécharger : **la page GitHub Pages** (les six langues, sous l'accroche) et **le README**
   (`README.md` en anglais, `README.fr.md` en français : en tête, à la place du lien « Download », et dans « Install »).
-- Sept boutons, dans cet ordre : **F-Droid** (« Get it on F-Droid », le paquet est publié), **Obtainium** (ajoute Kairos à
-  Obtainium, qui suit les releases GitHub), **APK** (le fichier `Kairos-android.apk` de la dernière version), **Windows**
-  (`.msi`), **Linux** (`.deb`), **macOS** (`.dmg` Apple Silicon ; l'Intel reste dans le tableau d'installation et sur la page) et
+- Huit boutons, dans cet ordre : **F-Droid** (« Get it on F-Droid », le paquet est publié), **Obtainium** (ajoute Kairos à
+  Obtainium, qui suit les releases GitHub), **APK** (le fichier `Kairos-android.apk` de la dernière version), **Microsoft
+  Store** (« Get it on Microsoft Store », la fiche « Kairos Planner », en ligne depuis le 2026-12-01, ajouté le même jour,
+  `distribution.md` § Microsoft Store), **Windows** (`.msi`), **Linux** (`.deb`), **macOS** (`.dmg` Apple Silicon ; l'Intel reste dans le tableau d'installation et sur la page) et
   **Navigateur** (la version web).
 - Chaque bouton est écrit **dans la langue de la page** (anglais, français, espagnol, allemand, russe, italien) et porte un texte
   alternatif ; il fonctionne sans JavaScript.
@@ -69,7 +70,7 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
 - Pas de bouton dans l'application : elle reste hors ligne et ne propose pas de téléchargement (« Voir la dernière version », 3.9.0,
   mène à la page).
 
-**Critères de succès** : les sept boutons sont présents et pointent vers la bonne cible sur la page (six langues) et dans les deux
+**Critères de succès** : les huit boutons sont présents et pointent vers la bonne cible sur la page (six langues) et dans les deux
 README ; aucune mention « bientôt sur F-Droid » ne reste ; le test de CI `pages` échoue si un marqueur reste ; la page garde 390 px
 sans débordement (les boutons passent à la ligne) ; les images se lisent sur fond clair et sombre de GitHub.
 
@@ -346,10 +347,11 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   GTD), l'image de la vue Jour, la frise des quatre étapes, « pas d'IA : du machine learning », « pourquoi 14h55 »
   (une étude : l'heure statistiquement la moins efficace), « qui a fait quoi » (Claude Code est la plume ; cap, specs, CI
   et bornes sont du propriétaire), « je réponds à chaque retour » (issues #150, #88, #65, #131, sans citer
-  d'utilisateur), « ce que je ne cache pas » (macOS non signé, 99 $ par an, #116 ; Windows en attente de SignPath, #117),
+  d'utilisateur), « ce que je ne cache pas » (macOS non signé, 99 $ par an, #116 ; Windows : installeur non signé, signature refusée par
+  SignPath Foundation, le Microsoft Store signe son paquet, #117),
   « Kairos n'est peut-être pas pour toi si… », « on en parle » (les deux liens de la section du README), le slogan,
   deux boutons. Les citations d'utilisateurs sont **hors périmètre** tant que le propriétaire ne le décide pas.
-  Un bouton sous la rangée des sept boutons de chaque page d'accueil y mène ; les quatre autres langues (es, de, ru, it)
+  Un bouton sous la rangée des huit boutons de chaque page d'accueil y mène ; les quatre autres langues (es, de, ru, it)
   pointent vers la page anglaise, libellé dans leur langue suivi de la mention de la langue, `hreflang="en"` : pas de
   traduction d'un récit à la première personne tant que le propriétaire ne la valide pas. Les validateurs
   (`validate_og.py`, `validate_badges.py`) ne lisent que les `index.html` de langue : ces pages n'en dépendent pas.
@@ -378,7 +380,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   histoire et le README français au tutoiement.
 - **Page « L'histoire de Kairos » (2026-11-08)** : `site/histoire/index.html` (français) et
   `site/en/story/index.html` (anglais), HTML et CSS seuls, sans `@@…@@` (rien à substituer). Un bouton
-  sous la rangée des sept boutons de chaque page d'accueil y mène ; les quatre autres langues (es, de, ru, it)
+  sous la rangée des huit boutons de chaque page d'accueil y mène ; les quatre autres langues (es, de, ru, it)
   pointent vers la page anglaise, libellé dans leur langue suivi de la mention de la langue, `hreflang="en"` :
   pas de traduction d'un récit à la première personne tant que le propriétaire ne la valide pas. Les validateurs
   (`validate_og.py`, `validate_badges.py`) ne lisent que les `index.html` de langue : ces pages n'en dépendent pas.
@@ -419,7 +421,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   **« Nouveau en 4.0 : du machine learning sur l'appareil »**, suivi d'un paragraphe « Une IA ? Non, du machine learning », l'estimateur par
   modèle, `estimateur-modele.md`, mis en avant comme fonctionnalité majeure de la 4.0, demande du propriétaire du
   2026-11-03 ; puis ordre expliqué par la formule, journée réaliste, temps réel), cartes de téléchargement (Android : APK ; Windows :
-  MSI et zip portable ; Linux : `.deb`, `.tar.gz` et le paquet AUR (lien vers `https://aur.archlinux.org/packages/kairos-bin`,
+  Microsoft Store en premier (« Microsoft Store (conseillé) », bouton plein, depuis le 2026-12-01), puis MSI et zip portable ;
+  Linux : `.deb`, `.tar.gz` et le paquet AUR (lien vers `https://aur.archlinux.org/packages/kairos-bin`,
   « Arch Linux (AUR) », 4.0.0, `distribution.md` § Paquet Arch Linux) ; macOS : DMG Apple
   Silicon et Intel ; navigateur), lien vers les releases et `SHA256SUMS`,
   captures 1 à 6 et 10 (dont la 2, le machine learning), le thème sombre (défilement horizontal), notes de première installation, « On en parle »
@@ -432,7 +435,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   même règle). Une nouvelle mention (article, journal LinuxFr…) s'ajoute aux deux README et aux huit pages qui portent
   la section (les six pages de téléchargement et les deux pages « histoire », `site/histoire/` et `site/en/story/`),
   dans le même ordre partout, avec une phrase dans la langue de la page et « (en anglais) » quand la source est en
-  anglais ; ces références servent aussi aux candidatures du type SignPath Foundation (`distribution.md` § Signature
+  anglais ; ces références ont aussi servi à la candidature à SignPath Foundation, refusée (`distribution.md` § Signature
   Windows). Mentions actuelles, dans l'ordre : la fiche AlternativeTo et le post r/foss (2026-10-29), l'article
   WhatWeMade, puis trois listes « awesome » (2026-11-15) : `pcqpcq/open-source-android-apps` (catégorie
   Productivity, lien vers `categories/productivity.md`), `jaywcjlove/awesome-mac` (To-Do Lists, ancre
@@ -480,7 +483,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   utilisé seulement pendant un enregistrement lancé par l'utilisateur, encodé et gardé sur l'appareil, jamais transcrit ni
   envoyé ; et la permission Android de l'enregistrement.
 - **Bijectivité avec le code** : la page est une affirmation sur le code. Microsoft 365 et Google (O3, O4) n'y figurent
-  pas tant qu'ils ne sont pas livrés ; la mise à jour automatique (`mise-a-jour-automatique.md`) non plus. Chacun l'ajoute
+  pas tant qu'ils ne sont pas livrés. Chacun l'ajoute
   à son implémentation, avec la date « Last updated ».
 
 ### Aperçu des liens (`site/og/`, `make_app_icons.py`, `validate_og.py`)
@@ -504,24 +507,24 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 
 ### Boutons de téléchargement (`make_badges.py`, `site/badges/`)
 
-- **Source** : `kmp/tools/make_badges.py` génère `site/badges/<langue>/<id>.svg` (`id` : `fdroid`, `obtainium`, `apk`, `windows`,
-  `linux`, `macos`, `web` ; `langue` : `en`, `fr`, `es`, `de`, `ru`, `it`), 42 fichiers **versionnés** (un seul jeu : la page les sert, le
+- **Source** : `kmp/tools/make_badges.py` génère `site/badges/<langue>/<id>.svg` (`id` : `fdroid`, `obtainium`, `apk`, `msstore`,
+  `windows`, `linux`, `macos`, `web` ; `langue` : `en`, `fr`, `es`, `de`, `ru`, `it`), 48 fichiers **versionnés** (un seul jeu : la page les sert, le
   README les référence en chemin relatif `site/badges/<langue>/<id>.svg`, que GitHub affiche).
 - **Dessin** : 56 px de haut, largeur selon le texte, `rx` = 28 (pilule), fond `#DAE2FF` (conteneur primaire de l'océan, **tonal clair** : un fond discret, lisible sur fond clair comme sur le fond sombre
   de GitHub), texte et icône `#1C2F59` (ton 20 de la palette primaire océan) ; constantes `FILL` et `INK` du script ; avant le
   2026-10-27 : primaire plein du miel `#7F5610`, texte blanc ; à gauche une icône **Material Symbols** (Outlined 400, Apache 2.0, comme `make_icons.py`) générique par
-  bouton (`download`, `update`, `android`, `desktop_windows`, `terminal`, `laptop_mac`, `language`), jamais un logo de marque ; deux lignes
+  bouton (`download`, `update`, `android`, `storefront`, `desktop_windows`, `terminal`, `laptop_mac`, `language`), jamais un logo de marque ; deux lignes
   de texte (petite : « Get it on », « Download for »… ; grande : « F-Droid », « Windows »…). **Le texte est converti en tracés** avec les polices
   Roboto Regular et Medium du dépôt (`composeResources/font/`) : le rendu ne dépend d'aucune police du visiteur et n'embarque rien. Un
   `<title>` porte le texte alternatif.
 - **Textes** (petite ligne / grande ligne) : tableau `TEXTS` du script, les six langues ; les noms propres (F-Droid, Obtainium, GitHub,
-  Windows, Linux, macOS) ne se traduisent pas.
+  Microsoft Store, Windows, Linux, macOS) ne se traduisent pas.
 - **Régénération** : le script (`fontTools` pour les tracés, le paquet `@material-symbols/svg-400` comme `make_icons.py`) est lancé à la
   main quand un texte, une icône ou la couleur du thème change ; la CI ne le relance pas. Un test de CI (`kmp/tools/validate_badges.py`,
-  workflow `metadata.yml`, qui se déclenche sur `site/**` et les README) vérifie que les 42 fichiers existent, que chaque page porte une rangée des sept boutons dans sa langue et chaque README deux (en tête, puis dans « Install »), qu'aucun badge référencé n'est absent, et qu'aucun « bientôt sur F-Droid » ne reste.
+  workflow `metadata.yml`, qui se déclenche sur `site/**` et les README) vérifie que les 48 fichiers existent, que chaque page porte une rangée des huit boutons dans sa langue et chaque README deux (en tête, puis dans « Install »), qu'aucun badge référencé n'est absent, et qu'aucun « bientôt sur F-Droid » ne reste.
 - **Cibles** : F-Droid `https://f-droid.org/packages/com.skohscripts.kairos/` ; Obtainium `obtainium://add/https://github.com/SKOHscripts/Kairos`
   sur la page, `https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/SKOHscripts/Kairos` dans le README (GitHub retire
-  les liens aux schémas inconnus) ; APK, Windows, Linux, macOS : `@@DL@@/<fichier>` sur la page (release stable, ou dernière préversion), `…/releases/latest/download/<fichier>`
+  les liens aux schémas inconnus) ; Microsoft Store `https://apps.microsoft.com/detail/9MX45HFZ42TF` partout ; APK, Windows, Linux, macOS : `@@DL@@/<fichier>` sur la page (release stable, ou dernière préversion), `…/releases/latest/download/<fichier>`
   dans le README ; navigateur : `@@WEB@@` sur la page, `https://skohscripts.github.io/Kairos/app/` dans le README.
 - **Page** : une rangée `<p class="badges">` sous l'accroche de chaque `index.html` ; `style.css` : `.badges` en flex qui passe à la ligne, `img`
   de 56 px, anneau de focus visible ; textes alternatifs dans la langue de la page. Les cartes de téléchargement par système restent.
