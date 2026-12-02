@@ -641,7 +641,10 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
   `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Il télécharge l'artefact
   `store-windows-x64` du tag, installe le Microsoft Store Developer CLI (action `microsoft/microsoft-store-apppublisher`,
   version figée), puis `msstore reconfigure --tenantId … --sellerId … --clientId … --clientSecret …` et
-  `msstore publish <dossier> -i Kairos-windows-x64.msix -id 9MX45HFZ42TF`. Le CLI crée une soumission à partir de la
+  `msstore publish <chemin>\Kairos-windows-x64.msix -id 9MX45HFZ42TF`. Le premier argument est le **fichier** `.msix`
+  lui-même : c'est ce qui dit au CLI qu'il s'agit d'un paquet déjà construit (un dossier le ferait chercher un projet), et
+  `-i` désigne un **dossier**, pas le paquet (la `4.6.0` a échoué le 2026-12-02 sur « Input directory does not exist » avec
+  le `.msix` passé à `-i`). Le CLI crée une soumission à partir de la
   dernière publiée (fiche, captures, réponses, publication automatique), y remplace le paquet et la valide : la
   certification suit (jusqu'à trois jours ouvrés), puis la publication. Un brouillon en attente dans Partner Center est
   remplacé (il perd ses changements) ; une soumission déjà en certification fait échouer le job, à relancer une fois

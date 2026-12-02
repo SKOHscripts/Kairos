@@ -454,7 +454,9 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:SECRET
           # ID Store de « Kairos Planner » (Partner Center, Identité du produit) ; la fiche vient de la dernière soumission.
-          msstore publish "$PWD\store" -i "$PWD\store\Kairos-windows-x64.msix" -id 9MX45HFZ42TF
+          # Le chemin du .msix lui-même, pas son dossier : seul un fichier .msix désigne un paquet tout fait (sinon le CLI
+          # cherche un projet) ; -i serait un dossier, inutile ici (la 4.6.0 a échoué avec le .msix passé à -i).
+          msstore publish "$PWD\store\Kairos-windows-x64.msix" -id 9MX45HFZ42TF
 
   # Build de test (lancement manuel) : vérifie les clés du Microsoft Store sans rien soumettre — connexion, puis lecture de
   # l'état de la fiche (docs/spec/distribution.md § Microsoft Store, « Vérifier les clés »). Ne dépend d'aucune construction.
