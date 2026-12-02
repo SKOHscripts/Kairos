@@ -2,8 +2,8 @@
 
 Échoue (code 1) si :
 
-- un des 42 badges `site/badges/<langue>/<id>.svg` (6 langues × 7 boutons) manque ou n'est pas un SVG ;
-- une page (`site/index.html`, `site/<langue>/index.html`) ne porte pas une rangée des sept boutons dans sa langue, ou un README
+- un des 48 badges `site/badges/<langue>/<id>.svg` (6 langues × 8 boutons) manque ou n'est pas un SVG ;
+- une page (`site/index.html`, `site/<langue>/index.html`) ne porte pas une rangée des huit boutons dans sa langue, ou un README
   (`README.md`, `README.fr.md`) pas deux (en tête, puis dans « Install »), ou référence un badge qui n'existe pas ;
 - « bientôt sur F-Droid » (ou son équivalent) reste dans une page ou un README.
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LANGUAGES = ("en", "fr", "es", "de", "ru", "it")
-IDS = ("fdroid", "obtainium", "apk", "windows", "linux", "macos", "web")
+IDS = ("fdroid", "obtainium", "apk", "msstore", "windows", "linux", "macos", "web")
 PAGES = {"fr": "site/index.html", **{lang: f"site/{lang}/index.html" for lang in LANGUAGES if lang != "fr"}}
 READMES = {"en": "README.md", "fr": "README.fr.md"}
 SOON = ("coming soon to f-droid", "f-droid coming soon", "bientôt sur f-droid", "próximamente en f-droid",
@@ -42,7 +42,7 @@ def main() -> None:
         # Une rangée sur une page ; deux dans un README (en tête, puis dans « Install »).
         rows = 2 if lang.startswith("readme-") else 1
         if sorted(i for _, i in used) != sorted(IDS * rows):
-            errors.append(f"{name} : {rows} rangée(s) des sept boutons attendue(s) ({', '.join(IDS)}), trouvés : {[i for _, i in used]}")
+            errors.append(f"{name} : {rows} rangée(s) des huit boutons attendue(s) ({', '.join(IDS)}), trouvés : {[i for _, i in used]}")
         for found_lang, ident in used:
             if found_lang != code:
                 errors.append(f"{name} : badge dans la mauvaise langue ({found_lang}/{ident})")

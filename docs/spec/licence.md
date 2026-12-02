@@ -41,7 +41,7 @@ reste libre et qu'on le cite : un dérivé doit rester libre, y compris proposé
 
 - GitHub reconnaît la licence du dépôt (`LICENSE` est le texte officiel de la FSF, sans ajout) ; le badge du README la montre.
 - Aucune mention de « licence MIT » pour Kairos lui-même ne reste dans le dépôt, hors historique (`plan-v3-kotlin.md`,
-  `distribution.md` § SignPath) et hors la phrase historique sur l'ancienne licence (`NOTICE`, dernière ligne de la section
+  `distribution.md` § Décisions, SignPath) et hors la phrase historique sur l'ancienne licence (`NOTICE`, dernière ligne de la section
   Licence des README) ; les dépendances sous MIT gardent leur mention.
 - « À propos » affiche la mention d'auteur et la licence dans les six langues (`StringsParityTest`).
 - La recette F-Droid déclare `AGPL-3.0-or-later` (identifiant SPDX).

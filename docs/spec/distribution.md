@@ -127,15 +127,14 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   Apple Developer pour l'instant (§ Décisions). Gatekeeper affiche « développeur non identifié » au premier lancement ;
   le README et la page de téléchargement gardent la marche à suivre (Réglages Système → Confidentialité et sécurité →
   « Ouvrir quand même »).
-- Signature Authenticode Windows : **préparée le 2026-10-29** (issue #117, § Signature Windows) par SignPath
-  Foundation, active dès que le propriétaire a été accepté et a posé les secrets ; d'ici là, et pour les forks,
-  l'installeur reste non signé et SmartScreen affiche un avertissement.
+- Signature Authenticode du `.msi` et du zip portable : **abandonnée le 2026-12-01** (issue #117, § Signature Windows) ;
+  ils restent non signés et SmartScreen peut afficher un avertissement. Le Microsoft Store, qui signe son paquet, est la
+  voie sans avertissement (§ Microsoft Store).
 - Mise à jour intégrée : jamais sur Android ; sur le bureau, simple
   vérification (`mises-a-jour.md`).
 - F-Droid, fiches et page de téléchargement : `publication.md`.
-- Microsoft Store : soumission automatique depuis la CI (§ Microsoft Store, « Soumission automatique », différée) ; le
-  `.msix` hors du Store (il n'est pas signé : rien ne l'installe ailleurs) ; ARM64 ; le badge « Get it from Microsoft »
-  du README et de la page de téléchargement, posé quand la fiche est en ligne.
+- Microsoft Store : le `.msix` hors du Store (il n'est pas signé : rien ne l'installe ailleurs) ; ARM64 ; les textes et
+  captures de la fiche depuis le dépôt (Partner Center seulement).
 - Arch Linux : dépôts officiels (`extra`, il faudrait qu'un mainteneur de confiance d'Arch adopte le paquet), paquet
   compilé depuis les sources, préversions (`kairos-preview-bin`), ARM. Autres distributions (Flatpak, RPM) : non
   prévues.
@@ -507,44 +506,14 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
   - icônes `desktopApp/icons/kairos.{ico,png,icns}` (`tools/make_app_icons.py`) ;
   - ProGuard désactivé.
 
-### Signature Windows (SignPath Foundation, issue #117)
+### Signature Windows (abandonnée, issue #117)
 
-- **Quoi** : l'installeur `Kairos-windows-x64.msi` et le lanceur `Kairos.exe` (beta comprise depuis la 4.2.0 ;
-  « Kairos Preview.exe » avant) qu'il contient, ainsi que le lanceur du zip portable, reçoivent une signature Authenticode horodatée.
-  Le certificat est celui de **SignPath Foundation**, qui apparaît comme éditeur (offre gratuite des projets libres) ;
-  aucune clé n'est dans le dépôt ni sur le runner.
-- **Quand** : dans l'entrée `windows-x64` de la matrice `build` de `kmp-release.yml`, **sur un tag seulement** et seulement si
-  `SIGNPATH_READY` est vrai (secret `SIGNPATH_API_TOKEN` et variable `SIGNPATH_ORGANIZATION_ID` présents). Sinon les
-  trois étapes sont sautées et la construction reste celle d'avant, non signée (forks, contributeurs, lancement
-  manuel (build de test), préversions sans configuration).
-- **Comment** : après « Nommer les fichiers », `actions/upload-artifact` envoie le `.msi` et le zip portable comme
-  artefact `unsigned-windows-x64` (préfixe distinct de `dist-` : la release ne le reprend pas) ;
-  `signpath/github-action-submit-signing-request@v3` soumet la demande (projet `vars.SIGNPATH_PROJECT_SLUG`, `Kairos`
-  par défaut ; politique `vars.SIGNPATH_SIGNING_POLICY_SLUG`, `release-signing` par défaut), attend l'**approbation
-  manuelle** une heure au plus, et dépose les fichiers signés à la place des non signés dans `out`. Une étape PowerShell
-  vérifie ensuite (`Get-AuthenticodeSignature`) que le `.msi` et le lanceur du zip portable ont une signature valide :
-  sinon la release échoue. L'artefact `dist-windows-x64`, donc la release et `SHA256SUMS`, portent les fichiers
-  signés. Le job a `actions: read` (l'action lit l'artefact par l'API des Actions).
-- **Configuration d'artefact** : `.signpath/artifact-configuration.xml`, à recopier dans le projet SignPath (SignPath ne
-  la lit pas dans le dépôt) : racine `<zip-file>` (l'artefact téléversé), signature profonde du `.msi` (lanceur
-  `**/Kairos*.exe`, puis le `.msi` lui-même) et du lanceur du zip portable.
-- **À faire par le propriétaire** (rien de cela ne peut se faire depuis le dépôt) :
-  1. Déposer la candidature sur signpath.org (licence AGPL v3 ou ultérieure depuis le 2026-11-21, MIT avant, `licence.md` ; construction depuis ce dépôt public par GitHub Actions).
-  2. Une fois accepté, publier la **politique de signature** exigée par SignPath Foundation, sous le titre « Code
-     signing policy » dans le README et sur la page de téléchargement : « Free code signing provided by SignPath.io,
-     certificate by SignPath Foundation », les rôles (auteurs, relecteurs, approbateurs : le propriétaire), et la
-     déclaration de confidentialité (Kairos ne transmet rien sur le réseau sans demande de l'utilisateur,
-     `connexions-en-ligne.md`). Elle n'est pas publiée avant l'acceptation : elle affirmerait une signature qui
-     n'existe pas encore.
-  3. Dans SignPath : organisation, projet `Kairos`, configuration d'artefact ci-dessus, politique `release-signing`
-     (approbation manuelle), système de construction de confiance « GitHub.com » lié au projet, application GitHub
-     SignPath installée sur le dépôt ; authentification à deux facteurs pour tous les membres (SignPath et GitHub).
-  4. Dans le dépôt GitHub : secret `SIGNPATH_API_TOKEN`, variable `SIGNPATH_ORGANIZATION_ID` (et, si les noms
-     diffèrent, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_SIGNING_POLICY_SLUG`).
-  5. Au premier tag signé, approuver la demande dans SignPath, puis vérifier l'installeur publié ; alors seulement,
-     retirer du README et de `site/` la consigne SmartScreen (« Informations complémentaires » → « Exécuter quand
-     même »), dans une petite PR de suivi. La réputation SmartScreen d'un nouvel éditeur se construit aux
-     téléchargements : l'avertissement peut persister quelque temps.
+- Le `.msi` et le zip portable de Windows **ne sont pas signés**. La signature par SignPath Foundation, préparée le
+  2026-10-29 (étapes conditionnelles du job `build`, configuration d'artefact `.signpath/`), attendait l'acceptation du
+  projet ; SignPath Foundation l'a refusé le 2026-11-19. Les étapes, la variable `SIGNPATH_READY`, la permission
+  `actions: read` du job `build` et `.signpath/artifact-configuration.xml` sont **retirés le 2026-12-01** (décision du
+  propriétaire). La consigne SmartScreen reste dans le README et sur la page de téléchargement, qui proposent d'abord
+  le Microsoft Store (§ Microsoft Store), dont le paquet est signé par Microsoft.
 
 ### Paquet Arch Linux (AUR, `packaging/aur/`, 4.0.0)
 
@@ -584,7 +553,7 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
 - **Job `aur` de `kmp-release.yml`** : après `release` sur un tag (ou après `build` lors d'un build de test qui
   comprend le bureau), version stable seulement ; télécharge l'artefact `<préfixe>-linux-x64` (`dist-` sur un tag), lance `build.sh` dans le conteneur, téléverse
   l'artefact `aur-kairos-bin` (`PKGBUILD`, `.SRCINFO`, pour une poussée à la main), puis lance `publish.sh` **sur un
-  tag seulement et seulement si** le secret `AUR_SSH_PRIVATE_KEY` existe (`AUR_READY`, comme `SIGNPATH_READY`) :
+  tag seulement et seulement si** le secret `AUR_SSH_PRIVATE_KEY` existe (`AUR_READY`, comme `STORE_READY` du Microsoft Store) :
   forks et lancements manuels construisent et testent sans rien publier. Un échec du job n'annule pas la release
   GitHub, déjà publiée.
 - **Application** : `SystemPackage.detect()` (`desktopApp`) cherche le marqueur `kairos-managed` à côté des JAR de
@@ -603,8 +572,9 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
 
 ### Microsoft Store (MSIX, `packaging/msix/`, `kmp/tools/make_msix.py`, #215)
 
-État : spécifiée et implémentée le 2026-11-25 ; construite par la CI, **pas encore essayée sur un Windows réel** ni
-soumise (à faire par le propriétaire, ci-dessous).
+État : spécifiée et implémentée le 2026-11-25 ; première soumission à la main par le propriétaire, **en ligne depuis le
+2026-12-01** (ID Store `9MX45HFZ42TF`, publication automatique après certification). Soumission automatique depuis la CI
+implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets existent.
 
 - **Format** : un paquet **MSIX** non signé, que le Store signe à la publication. Compose Desktop n'a pas de cible MSIX :
   le paquet reprend l'**image jpackage** de `createDistributable` (celle du zip portable : `Kairos.exe` à la racine,
@@ -666,11 +636,73 @@ soumise (à faire par le propriétaire, ci-dessous).
      delete it. ») ; politique de confidentialité `https://skohscripts.github.io/Kairos/en/privacy/`
      (`publication.md`) ; fiches en anglais et en français, captures de bureau `packaging/msix/screenshots/<langue>/`
      (`publication.md` § Captures), classification par âge.
-- **Soumission automatique (différée)** : après la première soumission à la main, le job ferait `msstore publish
-  <.msix> -id 9MX45HFZ42TF` (Microsoft Store Developer CLI) sur un tag final, seulement si les secrets existent, comme
-  l'AUR. Il faut une application Microsoft Entra associée au compte Partner Center (rôle Manager) et quatre secrets :
-  identifiant du locataire, du vendeur, du client et secret du client. La soumission reprend la fiche de la précédente
-  et attend la certification (jusqu'à trois jours ouvrés).
+- **Soumission automatique** (job `store` de `kmp-release.yml`, 2026-12-01) : sur un **tag final** (jamais une beta), après
+  `release`, sur `windows-latest`, et **seulement si** les quatre secrets existent (`STORE_READY`, comme `AUR_READY`) :
+  `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Il télécharge l'artefact
+  `store-windows-x64` du tag, installe le Microsoft Store Developer CLI (action `microsoft/microsoft-store-apppublisher`,
+  version figée), puis `msstore reconfigure --tenantId … --sellerId … --clientId … --clientSecret …` et
+  `msstore publish <dossier> -i Kairos-windows-x64.msix -id 9MX45HFZ42TF`. Le CLI crée une soumission à partir de la
+  dernière publiée (fiche, captures, réponses, publication automatique), y remplace le paquet et la valide : la
+  certification suit (jusqu'à trois jours ouvrés), puis la publication. Un brouillon en attente dans Partner Center est
+  remplacé (il perd ses changements) ; une soumission déjà en certification fait échouer le job, à relancer une fois
+  publiée. Un échec du job n'annule jamais la release GitHub, déjà publiée. Sans secrets (forks, lancement manuel), le
+  job ne fait rien. La fiche (textes, captures, « Nouveautés ») reste à modifier dans Partner Center.
+- **Vérifier les clés** (job `store-check`, 2026-12-02) : un build de test lancé à la main (« Kairos release » sur une
+  branche, n'importe quelle plateforme cochée) lance aussi, sur `windows-latest` et sans attendre les constructions,
+  `msstore reconfigure` puis `msstore submission status 9MX45HFZ42TF` : la connexion et la lecture de l'état de la fiche,
+  **sans rien soumettre**. Rouge : une clé est fausse ou l'application Entra n'a pas accès ; sans secrets, il ne fait rien.
+- **Clés de l'API du Store** : voir la sous-section suivante.
+
+#### Clés de l'API du Store (Microsoft Entra, mise en place le 2026-12-02)
+
+Le job `store` parle à Partner Center par l'API de soumission, au nom d'une **application Microsoft Entra** (une identité
+technique, pas une personne) que le compte développeur autorise. Mise en place par le propriétaire le 2026-12-02, vérifiée
+le même jour par `store-check` (« It seems to be working », statut de la fiche lu). Ce qui suit est la marche à suivre telle
+qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout redécouvrir.
+
+- **Les quatre secrets** du dépôt GitHub (Settings → Secrets and variables → Actions → *Repository secrets*) :
+
+  | Secret | Valeur | Où la trouver |
+  |---|---|---|
+  | `MSSTORE_TENANT_ID` | identifiant du locataire Entra (un GUID) | page de l'application Entra dans Partner Center (*Tenant ID*) |
+  | `MSSTORE_CLIENT_ID` | identifiant de l'application Entra (un GUID) | même page (*Client ID*) |
+  | `MSSTORE_CLIENT_SECRET` | la clé de l'application | affichée **une seule fois** à sa création (« Ajouter une nouvelle clé ») |
+  | `MSSTORE_SELLER_ID` | identifiant du vendeur (un nombre) | Paramètres du compte → Informations légales → onglet Développeur (à confirmer : la documentation lue ne le dit pas) |
+
+  Aucun n'est dans le dépôt ni dans les journaux : le workflow les passe en variables d'environnement, que GitHub masque.
+- **Le piège rencontré** : le compte qui gère les applications Entra dans Partner Center doit être **à la fois Gestionnaire
+  dans Partner Center et administrateur général du locataire Entra**. Le compte personnel qui a ouvert le compte
+  développeur ne l'est pas du locataire ; il faut donc se connecter à Partner Center avec l'utilisateur
+  `…@<locataire>.onmicrosoft.com` créé avec le locataire. Avant cela, les menus semblent introuvables ou refusent l'ajout.
+- **Marche à suivre** (libellés de Partner Center en français ; tout part de la roue dentée en haut à droite →
+  **Paramètres du compte**) :
+  1. **Locataire** : menu **Locataires** → « Associer Microsoft Entra ID à votre compte Partner Center », se connecter avec
+     le compte `@onmicrosoft`, **Confirmer**. Un locataire peut se créer gratuitement depuis Partner Center s'il n'existe pas.
+  2. **Utilisateur** (connecté avec le compte habituel) : **Gestion des utilisateurs** → onglet **Utilisateurs** → ajouter
+     l'utilisateur `@onmicrosoft` avec le rôle **Gestionnaire**.
+  3. **Application** (connecté **avec le compte `@onmicrosoft`**) : **Gestion des utilisateurs** → onglet **Applications
+     Microsoft Entra** → « Ajouter une application Microsoft Entra » → « Créer une application Microsoft Entra » : un nom
+     (« Kairos CI »), une URL de réponse quelconque (`https://skohscripts.github.io/Kairos/`), rôle **Gestionnaire**
+     (section « Rôles applicables aux programmes de développement »), **Créer**.
+  4. **Clé** : cliquer sur le nom de l'application → noter *Tenant ID* et *Client ID* → « Ajouter une nouvelle clé » → copier
+     la clé tout de suite (elle ne se réaffiche plus).
+  5. **Secrets** : poser les quatre valeurs dans GitHub sous les noms du tableau.
+  6. **Vérifier** : Actions → « Kairos release » → *Run workflow* sur une branche, une seule plateforme cochée (le web,
+     le plus rapide) ; le job `store-check` doit être vert et son journal dire « Awesome! It seems to be working! » puis le
+     statut de la fiche. Rien n'est soumis.
+  - **Autre voie** pour l'étape 3 si Partner Center bloque : sur `entra.microsoft.com`, connecté avec le compte
+    `@onmicrosoft`, **Inscriptions d'applications** → **Nouvelle inscription**, puis **Certificats et secrets** → **Nouveau
+    secret client** (la clé) ; revenir dans Partner Center → onglet **Applications Microsoft Entra** → « Ajouter une
+    application Microsoft Entra » → la choisir, rôle **Gestionnaire**. Les étapes 1 et 2 restent nécessaires.
+- **La clé expire** (durée choisie à sa création, deux ans au plus) : le job `store` échoue alors à la connexion
+  (`msstore reconfigure`). Pour la renouveler **avant** : étape 4 (nouvelle clé), remplacer `MSSTORE_CLIENT_SECRET` dans
+  GitHub, étape 6 (vérifier), puis supprimer l'ancienne clé dans Partner Center. Les trois autres secrets ne changent pas.
+- **Soumission en attente** : `store-check` a trouvé le 2026-12-02 une soumission en attente (« Pending Submission »). Au
+  tag final suivant, `store` remplace un brouillon en attente (ses changements sont perdus) et échoue si une soumission
+  est encore en certification : publier ou supprimer le brouillon avant de taguer, ou relancer le job une fois la
+  certification finie.
+- **Révoquer l'accès** : supprimer l'application de l'onglet **Applications Microsoft Entra** (ou sa clé), puis les secrets
+  GitHub ; le job `store` cesse alors de soumettre (sans secrets il ne fait rien).
 
 ### Web (`kmp/webApp`)
 
@@ -745,8 +777,8 @@ soumise (à faire par le propriétaire, ci-dessous).
     `ubuntu-latest` → `linux-x64`, `windows-latest` → `windows-x64`, `macos-latest` → `macos-arm64`,
     `macos-15-intel` → `macos-x64` : `packageDistributionForCurrentOS` + `createDistributable` (`fakeroot` sous
     Linux), **auto-test de l'image empaquetée**, puis `Kairos-<id>.{deb,msi,dmg}` et
-    `Kairos-<id>-portable.{tar.gz,zip}`, ceux de Windows signés par SignPath Foundation sur un tag quand c'est
-    configuré (§ Signature Windows) ; captures en artefacts `screens-<id>`. Artefacts `dist-<cible>` sur un tag.
+    `Kairos-<id>-portable.{tar.gz,zip}` (ceux de Windows non signés, § Signature Windows), et le `.msix` du Microsoft
+    Store (§ Microsoft Store) ; captures en artefacts `screens-<id>`. Artefacts `dist-<cible>` sur un tag.
     `fail-fast: false`. La liste des cibles vient de `resolve` (`fromJSON`) : un build de test sans le web n'a pas
     d'entrée `web` ;
   - `release` (tag seulement, après `tests` et `build`) : `SHA256SUMS` de tous les `Kairos-*`, release
@@ -754,6 +786,8 @@ soumise (à faire par le propriétaire, ci-dessous).
     seul APK par release ;
   - `aur` (version stable) : paquet `kairos-bin` construit et testé dans un conteneur Arch, poussé sur l'AUR sur un
     tag quand `AUR_SSH_PRIVATE_KEY` existe (§ Paquet Arch Linux).
+  - `store` (version stable, tag, `windows-latest`) : soumission du `.msix` au Microsoft Store quand les secrets
+    `MSSTORE_*` existent (§ Microsoft Store, « Soumission automatique »).
 
 - `metadata.yml` (« Kairos checks », chaque PR sans filtre de chemins, push sur `main`, lancement manuel ; 2026-11-15,
   avant deux workflows « Metadata » et « Kairos version ») : deux jobs parallèles, `metadata` (fiches, page, README,
@@ -794,7 +828,7 @@ soumise (à faire par le propriétaire, ci-dessous).
   la version en place, même `versionCode` compris ; sans secrets, fork, APK non signé avec un avertissement),
   `Kairos-web-test-<court>.zip`, `Kairos-<id>-test-<court>.{deb,msi,dmg}` et
   `Kairos-<id>-test-<court>-portable.{tar.gz,zip}` (marqueur portable comme la release), après l'auto-test ; captures
-  en artefacts `screens-<id>`. Pas de SignPath : chaque demande attend une approbation manuelle, réservée aux releases.
+  en artefacts `screens-<id>`.
 - **Artefacts** `kairos-test-<court>-<cible>`, gardés **14 jours** (un build de test n'a pas à durer au-delà de la
   release qu'il prépare). Ni `release` ni `follow-up` ; `aur` construit et teste le paquet sans le publier si le bureau
   Linux est construit et la version finale.
@@ -814,8 +848,7 @@ soumise (à faire par le propriétaire, ci-dessous).
   étiquettes `autorelease: *` à faire dans « Kairos tag ».
 
 - **Microsoft Store en MSIX** (propriétaire, 2026-11-25, #215) : le Store accepte un `.msi` seulement signé Authenticode
-  par une autorité reconnue, et la signature SignPath (#117) attend toujours l'acceptation ; le MSIX est signé par le
-  Store. Contreparties : un nouvel artefact construit à la main (`makeappx`), et la vérification des mises à jour
+  par une autorité reconnue, et la signature SignPath (#117) était refusée ; le MSIX est signé par le Store. Contreparties : un nouvel artefact construit à la main (`makeappx`), et la vérification des mises à jour
   coupée (le Store s'en charge). Données non virtualisées (choix A) plutôt que le dossier privé du paquet (choix B,
   sans capacité restreinte, mais données effacées à la désinstallation et séparées du `.msi`). Nom « Kairos Planner »
   (« Kairos » était réservé par un autre éditeur). Le `.msix` reste un artefact du lancement, hors de la release : non
@@ -896,15 +929,18 @@ soumise (à faire par le propriétaire, ci-dessous).
   construit avec la clé de signature) ; un APK non signé par défaut (il faudrait désinstaller Kairos, et ses données,
   pour l'essayer).
 
-- **Windows : SignPath Foundation** (2026-10-29, issue #117, décision du propriétaire) : gratuit pour un projet libre
+- **Windows : SignPath Foundation, puis abandon** (2026-10-29, issue #117, décision du propriétaire ; refus de SignPath
+  Foundation le 2026-11-19, étapes retirées le 2026-12-01 : le Microsoft Store couvre le besoin, § Microsoft Store).
+  Choix initial : gratuit pour un projet libre
   construit depuis son dépôt public, ce que Kairos est (licence MIT à l'époque, AGPL v3 ou ultérieure depuis le 2026-11-21, release par GitHub Actions, APK reproductible).
   Prix accepté : l'éditeur affiché est « SignPath Foundation », pas le nom de l'auteur, chaque release attend une
   approbation manuelle, et une politique de signature doit être publiée. Écartés : Azure Artifact Signing (environ
   10 USD par mois, vérification d'identité restreinte pour les particuliers selon le pays) ; un certificat OV d'une
   autorité (200 à 400 € par an, clé sur jeton matériel ou HSM en ligne). Signature **sur tag seulement** : une demande
   par construction de PR noierait l'approbateur. **Conditionnelle** : sans configuration, le workflow construit
-  comme avant, pour que forks et contributeurs ne soient jamais bloqués. Le README garde la consigne SmartScreen
-  jusqu'à la vérification d'une release réellement signée (choix du propriétaire).
+  comme avant, pour que forks et contributeurs ne soient jamais bloqués. Après le refus, le retrait : garder des étapes
+  qui ne s'exécuteraient jamais laisserait croire à une signature possible. Écarté : payer Azure Artifact Signing ou un
+  certificat OV, le Store suffisant aux utilisateurs qui veulent éviter SmartScreen.
 - **macOS : ni signature Developer ID ni notarisation pour l'instant** (2026-10-29, issue #116, décision du
   propriétaire). Elles exigent l'Apple Developer Program, **99 USD par an**, au nom d'une personne ou d'une
   organisation ; aucune autre voie ne retire l'avertissement de Gatekeeper (une signature ad hoc ou un certificat

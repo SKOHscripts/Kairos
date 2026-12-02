@@ -34,6 +34,7 @@ ICONS = {
     "fdroid": "android",
     "obtainium": "update",
     "apk": "download",
+    "msstore": "storefront",
     "windows": "desktop_windows",
     "linux": "terminal",
     "macos": "laptop_mac",
@@ -51,6 +52,8 @@ TEXTS = {
     "fdroid": (GET_IT, {lang: "F-Droid" for lang in LANGUAGES}),
     "obtainium": (GET_IT, {lang: "Obtainium" for lang in LANGUAGES}),
     "apk": (APK, {lang: "GitHub" for lang in LANGUAGES}),
+    # Microsoft Store (docs/spec/distribution.md § Microsoft Store) : le nom du magasin ne se traduit pas.
+    "msstore": (GET_IT, {lang: "Microsoft Store" for lang in LANGUAGES}),
     "windows": (DOWNLOAD_FOR, {lang: "Windows" for lang in LANGUAGES}),
     "linux": (DOWNLOAD_FOR, {lang: "Linux" for lang in LANGUAGES}),
     "macos": (DOWNLOAD_FOR, {lang: "macOS" for lang in LANGUAGES}),

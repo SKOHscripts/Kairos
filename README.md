@@ -40,6 +40,7 @@ the desktop ([privacy policy](https://skohscripts.github.io/Kairos/en/privacy/))
   <a href="https://f-droid.org/packages/com.skohscripts.kairos/"><img src="site/badges/en/fdroid.svg" alt="Get it on F-Droid" height="56"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/SKOHscripts/Kairos"><img src="site/badges/en/obtainium.svg" alt="Get it on Obtainium" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-android.apk"><img src="site/badges/en/apk.svg" alt="Download the APK (GitHub)" height="56"></a>
+  <a href="https://apps.microsoft.com/detail/9MX45HFZ42TF"><img src="site/badges/en/msstore.svg" alt="Get it on Microsoft Store" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-windows-x64.msi"><img src="site/badges/en/windows.svg" alt="Download for Windows" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-linux-x64.deb"><img src="site/badges/en/linux.svg" alt="Download for Linux" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-macos-arm64.dmg"><img src="site/badges/en/macos.svg" alt="Download for macOS" height="56"></a>
@@ -231,6 +232,7 @@ in the [GitHub releases](https://github.com/SKOHscripts/Kairos/releases).
   <a href="https://f-droid.org/packages/com.skohscripts.kairos/"><img src="site/badges/en/fdroid.svg" alt="Get it on F-Droid" height="56"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/SKOHscripts/Kairos"><img src="site/badges/en/obtainium.svg" alt="Get it on Obtainium" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-android.apk"><img src="site/badges/en/apk.svg" alt="Download the APK (GitHub)" height="56"></a>
+  <a href="https://apps.microsoft.com/detail/9MX45HFZ42TF"><img src="site/badges/en/msstore.svg" alt="Get it on Microsoft Store" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-windows-x64.msi"><img src="site/badges/en/windows.svg" alt="Download for Windows" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-linux-x64.deb"><img src="site/badges/en/linux.svg" alt="Download for Linux" height="56"></a>
   <a href="https://github.com/SKOHscripts/Kairos/releases/latest/download/Kairos-macos-arm64.dmg"><img src="site/badges/en/macos.svg" alt="Download for macOS" height="56"></a>
@@ -240,6 +242,7 @@ in the [GitHub releases](https://github.com/SKOHscripts/Kairos/releases).
 | System | File | Note |
 |---|---|---|
 | Android 8 or later | `Kairos-android.apk`, or [F-Droid](https://f-droid.org/packages/com.skohscripts.kairos/) | The same signed APK as on F-Droid: you can switch from one to the other without uninstalling. |
+| Windows 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9MX45HFZ42TF) ("Kairos Planner") | Signed by Microsoft, no SmartScreen warning, updated by the Store. Same data as the `.msi`. |
 | Windows 10 or 11 | `Kairos-windows-x64.msi` | Per-user install, no administrator rights needed. |
 | Windows, locked-down PC | `Kairos-windows-x64-portable.zip` | Unzip, run `Kairos.exe`: nothing is installed. Kairos offers to add its shortcuts (Start menu, Desktop). |
 | Linux (x86-64) | `Kairos-linux-x64.deb`, or `Kairos-linux-x64-portable.tar.gz` | Portable version: Kairos offers to add itself to the applications menu, with its icon. |
@@ -253,8 +256,9 @@ in the [GitHub releases](https://github.com/SKOHscripts/Kairos/releases).
   launch. Open System Settings → Privacy & Security and click "Open Anyway"
   next to Kairos, then confirm (up to macOS 14, right-clicking Kairos and
   choosing "Open" also works).
-- **Windows**: SmartScreen may show "Windows protected your PC": click "More
-  info", then "Run anyway".
+- **Windows**: the Microsoft Store version installs without any warning and
+  updates itself. With the `.msi` or the zip, which are not signed, SmartScreen
+  may show "Windows protected your PC": click "More info", then "Run anyway".
 - **Android**: allow installation from the browser or the file manager when
   Android asks (not needed from F-Droid).
 

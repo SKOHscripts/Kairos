@@ -7,8 +7,11 @@ mises à jour ouvre seulement la page de la release sur GitHub. Fichiers existan
 Nouveaux fichiers (noms proposés) : `core/updates/ReleaseAssets.kt`, `desktopApp/.../UpdateInstaller.kt`, `desktopApp/.../UpdateVerifier.kt`.
 Tests : voir § Critères de succès ; tous les noms de tests de cette spec sont proposés._
 
-État : issue #249, proposée par @pyroMain404 (PR #250). **Spécifiée le 2026-11-19, non implémentée.** Elle reste désactivée tant
-que les releases Windows ne sont pas signées (#117, § Vérification).
+État : issue #249, proposée par @pyroMain404 (PR #250). Spécifiée le 2026-11-19, jamais implémentée. **Abandonnée le 2026-12-01**
+(décision du propriétaire) : elle exigeait des releases Windows signées (§ Vérification), et la signature SignPath (#117) a été
+refusée puis retirée (`distribution.md` § Signature Windows). Sous Windows, le Microsoft Store met Kairos à jour lui-même
+(`distribution.md` § Microsoft Store). Gardée comme trace de la conception ; rien de ce qu'elle décrit n'existe dans le code, et
+ses « Impacts » ne sont pas à reporter.
 Elle rouvre une décision de `mises-a-jour.md` : « Téléchargement, vérification de somme et remplacement automatiques » étaient hors
 périmètre.
 
