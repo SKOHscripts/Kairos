@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.6.0](https://github.com/SKOHscripts/Kairos/compare/v4.6.0-beta.3...v4.6.0) (2026-12-02)
+
+
+### Specs and documentation
+
+* **site:** offer Kairos from the Microsoft Store on the download pages and README [[#215](https://github.com/SKOHscripts/Kairos/issues/215)] ([dfd1633](https://github.com/SKOHscripts/Kairos/commit/dfd1633a1a40c69ee273b0accc264c174eccf875))
+* **spec:** record how the Microsoft Store API keys were set up and how to renew them [[#215](https://github.com/SKOHscripts/Kairos/issues/215)] ([ef10117](https://github.com/SKOHscripts/Kairos/commit/ef101179cbad1fdb9cc365ab96359fcdb45d3d50))
+
+
+### Build
+
+* **release:** align release-please with version 4.6.0-beta.3 ([d92266e](https://github.com/SKOHscripts/Kairos/commit/d92266eac67c3875c1bce029586a7b0ca20f038b))
+
+
+### CI
+
+* **release:** check the Microsoft Store keys on manual test builds [[#215](https://github.com/SKOHscripts/Kairos/issues/215)] ([dffac97](https://github.com/SKOHscripts/Kairos/commit/dffac97118d2676364887b3cf165a872e4cdb035))
+* **release:** submit final versions to the Microsoft Store and drop SignPath signing [[#215](https://github.com/SKOHscripts/Kairos/issues/215)] ([b10bdc0](https://github.com/SKOHscripts/Kairos/commit/b10bdc02f80e9e45c8b00ca9484bf33f8f893f94))
+
 ## [4.6.0-beta.3](https://github.com/SKOHscripts/Kairos/compare/v4.6.0-beta.2...v4.6.0-beta.3) (2026-11-30)
 
 
