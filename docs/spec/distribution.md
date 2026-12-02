@@ -651,11 +651,58 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
   branche, n'importe quelle plateforme cochée) lance aussi, sur `windows-latest` et sans attendre les constructions,
   `msstore reconfigure` puis `msstore submission status 9MX45HFZ42TF` : la connexion et la lecture de l'état de la fiche,
   **sans rien soumettre**. Rouge : une clé est fausse ou l'application Entra n'a pas accès ; sans secrets, il ne fait rien.
-- **À faire par le propriétaire pour l'activer** : Partner Center → Paramètres du compte → Gestion des utilisateurs →
-  Applications Microsoft Entra : créer (ou associer) une application, rôle **Gestionnaire** ; y créer une clé (le secret,
-  affiché une fois, qui expire : à renouveler avant sa date) ; noter l'ID du locataire et l'ID du client ; l'ID du
-  vendeur est dans Paramètres du compte → Profil de l'organisation → Informations légales. Les poser en secrets du dépôt
-  sous les quatre noms ci-dessus.
+- **Clés de l'API du Store** : voir la sous-section suivante.
+
+#### Clés de l'API du Store (Microsoft Entra, mise en place le 2026-12-02)
+
+Le job `store` parle à Partner Center par l'API de soumission, au nom d'une **application Microsoft Entra** (une identité
+technique, pas une personne) que le compte développeur autorise. Mise en place par le propriétaire le 2026-12-02, vérifiée
+le même jour par `store-check` (« It seems to be working », statut de la fiche lu). Ce qui suit est la marche à suivre telle
+qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout redécouvrir.
+
+- **Les quatre secrets** du dépôt GitHub (Settings → Secrets and variables → Actions → *Repository secrets*) :
+
+  | Secret | Valeur | Où la trouver |
+  |---|---|---|
+  | `MSSTORE_TENANT_ID` | identifiant du locataire Entra (un GUID) | page de l'application Entra dans Partner Center (*Tenant ID*) |
+  | `MSSTORE_CLIENT_ID` | identifiant de l'application Entra (un GUID) | même page (*Client ID*) |
+  | `MSSTORE_CLIENT_SECRET` | la clé de l'application | affichée **une seule fois** à sa création (« Ajouter une nouvelle clé ») |
+  | `MSSTORE_SELLER_ID` | identifiant du vendeur (un nombre) | Paramètres du compte → Informations légales → onglet Développeur (à confirmer : la documentation lue ne le dit pas) |
+
+  Aucun n'est dans le dépôt ni dans les journaux : le workflow les passe en variables d'environnement, que GitHub masque.
+- **Le piège rencontré** : le compte qui gère les applications Entra dans Partner Center doit être **à la fois Gestionnaire
+  dans Partner Center et administrateur général du locataire Entra**. Le compte personnel qui a ouvert le compte
+  développeur ne l'est pas du locataire ; il faut donc se connecter à Partner Center avec l'utilisateur
+  `…@<locataire>.onmicrosoft.com` créé avec le locataire. Avant cela, les menus semblent introuvables ou refusent l'ajout.
+- **Marche à suivre** (libellés de Partner Center en français ; tout part de la roue dentée en haut à droite →
+  **Paramètres du compte**) :
+  1. **Locataire** : menu **Locataires** → « Associer Microsoft Entra ID à votre compte Partner Center », se connecter avec
+     le compte `@onmicrosoft`, **Confirmer**. Un locataire peut se créer gratuitement depuis Partner Center s'il n'existe pas.
+  2. **Utilisateur** (connecté avec le compte habituel) : **Gestion des utilisateurs** → onglet **Utilisateurs** → ajouter
+     l'utilisateur `@onmicrosoft` avec le rôle **Gestionnaire**.
+  3. **Application** (connecté **avec le compte `@onmicrosoft`**) : **Gestion des utilisateurs** → onglet **Applications
+     Microsoft Entra** → « Ajouter une application Microsoft Entra » → « Créer une application Microsoft Entra » : un nom
+     (« Kairos CI »), une URL de réponse quelconque (`https://skohscripts.github.io/Kairos/`), rôle **Gestionnaire**
+     (section « Rôles applicables aux programmes de développement »), **Créer**.
+  4. **Clé** : cliquer sur le nom de l'application → noter *Tenant ID* et *Client ID* → « Ajouter une nouvelle clé » → copier
+     la clé tout de suite (elle ne se réaffiche plus).
+  5. **Secrets** : poser les quatre valeurs dans GitHub sous les noms du tableau.
+  6. **Vérifier** : Actions → « Kairos release » → *Run workflow* sur une branche, une seule plateforme cochée (le web,
+     le plus rapide) ; le job `store-check` doit être vert et son journal dire « Awesome! It seems to be working! » puis le
+     statut de la fiche. Rien n'est soumis.
+  - **Autre voie** pour l'étape 3 si Partner Center bloque : sur `entra.microsoft.com`, connecté avec le compte
+    `@onmicrosoft`, **Inscriptions d'applications** → **Nouvelle inscription**, puis **Certificats et secrets** → **Nouveau
+    secret client** (la clé) ; revenir dans Partner Center → onglet **Applications Microsoft Entra** → « Ajouter une
+    application Microsoft Entra » → la choisir, rôle **Gestionnaire**. Les étapes 1 et 2 restent nécessaires.
+- **La clé expire** (durée choisie à sa création, deux ans au plus) : le job `store` échoue alors à la connexion
+  (`msstore reconfigure`). Pour la renouveler **avant** : étape 4 (nouvelle clé), remplacer `MSSTORE_CLIENT_SECRET` dans
+  GitHub, étape 6 (vérifier), puis supprimer l'ancienne clé dans Partner Center. Les trois autres secrets ne changent pas.
+- **Soumission en attente** : `store-check` a trouvé le 2026-12-02 une soumission en attente (« Pending Submission »). Au
+  tag final suivant, `store` remplace un brouillon en attente (ses changements sont perdus) et échoue si une soumission
+  est encore en certification : publier ou supprimer le brouillon avant de taguer, ou relancer le job une fois la
+  certification finie.
+- **Révoquer l'accès** : supprimer l'application de l'onglet **Applications Microsoft Entra** (ou sa clé), puis les secrets
+  GitHub ; le job `store` cesse alors de soumettre (sans secrets il ne fait rien).
 
 ### Web (`kmp/webApp`)
 
