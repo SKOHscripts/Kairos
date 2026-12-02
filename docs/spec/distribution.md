@@ -647,6 +647,10 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
   remplacé (il perd ses changements) ; une soumission déjà en certification fait échouer le job, à relancer une fois
   publiée. Un échec du job n'annule jamais la release GitHub, déjà publiée. Sans secrets (forks, lancement manuel), le
   job ne fait rien. La fiche (textes, captures, « Nouveautés ») reste à modifier dans Partner Center.
+- **Vérifier les clés** (job `store-check`, 2026-12-02) : un build de test lancé à la main (« Kairos release » sur une
+  branche, n'importe quelle plateforme cochée) lance aussi, sur `windows-latest` et sans attendre les constructions,
+  `msstore reconfigure` puis `msstore submission status 9MX45HFZ42TF` : la connexion et la lecture de l'état de la fiche,
+  **sans rien soumettre**. Rouge : une clé est fausse ou l'application Entra n'a pas accès ; sans secrets, il ne fait rien.
 - **À faire par le propriétaire pour l'activer** : Partner Center → Paramètres du compte → Gestion des utilisateurs →
   Applications Microsoft Entra : créer (ou associer) une application, rôle **Gestionnaire** ; y créer une clé (le secret,
   affiché une fois, qui expire : à renouveler avant sa date) ; noter l'ID du locataire et l'ID du client ; l'ID du

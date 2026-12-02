@@ -456,6 +456,35 @@ jobs:
           # ID Store de « Kairos Planner » (Partner Center, Identité du produit) ; la fiche vient de la dernière soumission.
           msstore publish "$PWD\store" -i "$PWD\store\Kairos-windows-x64.msix" -id 9MX45HFZ42TF
 
+  # Build de test (lancement manuel) : vérifie les clés du Microsoft Store sans rien soumettre — connexion, puis lecture de
+  # l'état de la fiche (docs/spec/distribution.md § Microsoft Store, « Vérifier les clés »). Ne dépend d'aucune construction.
+  store-check:
+    needs: resolve
+    if: needs.resolve.outputs.release != 'true'
+    runs-on: windows-latest
+    env:
+      STORE_READY: ${{ secrets.MSSTORE_TENANT_ID != '' && secrets.MSSTORE_SELLER_ID != '' && secrets.MSSTORE_CLIENT_ID != '' && secrets.MSSTORE_CLIENT_SECRET != '' }}
+    steps:
+      - name: Secrets du Store absents
+        if: env.STORE_READY != 'true'
+        run: echo "Secrets MSSTORE_* absents, rien à vérifier."
+      - name: Microsoft Store Developer CLI
+        if: env.STORE_READY == 'true'
+        uses: microsoft/microsoft-store-apppublisher@v1.4
+      - name: Vérifier les clés du Store (lecture seule)
+        if: env.STORE_READY == 'true'
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.MSSTORE_TENANT_ID }}
+          SELLER: ${{ secrets.MSSTORE_SELLER_ID }}
+          CLIENT: ${{ secrets.MSSTORE_CLIENT_ID }}
+          SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER --clientId $env:CLIENT --clientSecret $env:SECRET
+          msstore submission status 9MX45HFZ42TF
+
   # Une release lancée par « Kairos tag » (kmp-tag.yml) l'est avec le jeton du workflow : la fin de cette release ne
   # déclenche pas de façon sûre les workflows qui la suivent (workflow_run). On les lance donc ici : la page de
   # téléchargement, et, pour une version finale, la comparaison F-Droid à l'APK publié.
