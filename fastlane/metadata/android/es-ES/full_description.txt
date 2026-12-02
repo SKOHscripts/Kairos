@@ -23,7 +23,7 @@ Convierta una tarea recurrente en hábito. Kairos propone la hora a la que ya la
 Un modelo entrenado en su dispositivo da a una tarea nueva una duración según sus tareas hechas que se le parecen, con un intervalo. Kairos solo lo aplica si mejora la duración por defecto en su historial. Ni chatbot ni nube.
 
 <b>Capturar sin fricción (GTD)</b>
-¿Una idea? Una nota. ¿Una tarea? Basta un título: espera en «Por procesar» una prioridad y un tamaño, un toque cada uno.
+¿Una idea? Una nota. ¿Una tarea? Basta un título: espera en «Por procesar» una prioridad y un tamaño, un toque cada uno. Una nota admite imágenes y notas de voz, grabadas en tu dispositivo; en Android, comparte un enlace o un texto con Kairos, o graba desde un icono de los ajustes rápidos.
 
 <b>El tiempo real</b>
 Un cronómetro por tarea con notificación; alertas de exceso, de cronómetro olvidado y de pausa, incluso con la aplicación cerrada. Al marcar una tarea, Kairos pregunta el tiempo dedicado; las interrupciones se anotan después.

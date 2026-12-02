@@ -23,7 +23,7 @@ Faites d’une tâche récurrente une habitude. Kairos propose l’heure où vou
 Un modèle entraîné sur votre appareil donne à une tâche nouvelle une durée d’après vos tâches faites qui lui ressemblent, avec une fourchette. Kairos ne l’applique que s’il bat la durée par défaut sur votre historique. Ni chatbot ni cloud.
 
 <b>Capturer sans friction (GTD)</b>
-Une idée ? Une note. Une tâche ? Un titre suffit : elle attend dans « À traiter » une priorité et une taille, d’un toucher chacune.
+Une idée ? Une note. Une tâche ? Un titre suffit : elle attend dans « À traiter » une priorité et une taille, d’un toucher chacune. Une note prend des images et des notes vocales, enregistrées sur ton appareil ; sur Android, partage un lien ou un texte vers Kairos, ou enregistre depuis une tuile des réglages rapides.
 
 <b>Le temps réel</b>
 Un chrono par tâche avec notification ; alertes de dépassement, de chrono oublié et de pause, même application fermée. À la coche, Kairos demande le temps passé ; les dérangements se signalent après coup.
