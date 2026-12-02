@@ -23,7 +23,7 @@ Trasformi un’attività ricorrente in abitudine. Kairos propone l’ora in cui 
 Un modello addestrato sul Suo dispositivo dà a un’attività nuova una durata in base alle attività svolte che le somigliano, con un intervallo. Kairos lo applica solo se batte la durata predefinita sul Suo storico. Né chatbot né cloud.
 
 <b>Catturare senza attrito (GTD)</b>
-Un’idea? Una nota. Un’attività? Basta un titolo: attende in «Da elaborare» una priorità e una dimensione, un tocco ciascuna.
+Un’idea? Una nota. Un’attività? Basta un titolo: attende in «Da elaborare» una priorità e una dimensione, un tocco ciascuna. Una nota accoglie immagini e note vocali, registrate sul tuo dispositivo; su Android, condividi un link o un testo con Kairos, o registra da un riquadro delle impostazioni rapide.
 
 <b>Il tempo reale</b>
 Un cronometro per attività con notifica; avvisi di superamento, di cronometro dimenticato e di pausa, anche ad app chiusa. Alla spunta, Kairos chiede il tempo speso; le interruzioni si segnalano dopo.

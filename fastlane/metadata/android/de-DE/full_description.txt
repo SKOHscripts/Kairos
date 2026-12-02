@@ -23,7 +23,7 @@ Machen Sie aus einer wiederkehrenden Aufgabe eine Gewohnheit. Kairos schlägt di
 Ein auf Ihrem Gerät trainiertes Modell gibt einer neuen Aufgabe eine Dauer nach Ihren erledigten, ähnlichen Aufgaben, mit einer Spanne. Kairos wendet es nur an, wenn es die Standarddauer auf Ihrem Verlauf schlägt. Kein Chatbot, keine Cloud.
 
 <b>Erfassen ohne Reibung (GTD)</b>
-Eine Idee? Eine Notiz. Eine Aufgabe? Ein Titel genügt: Sie wartet in „Zu bearbeiten“ auf Priorität und Größe, je ein Tippen.
+Eine Idee? Eine Notiz. Eine Aufgabe? Ein Titel genügt: Sie wartet in „Zu bearbeiten“ auf Priorität und Größe, je ein Tippen. Eine Notiz nimmt Bilder und auf deinem Gerät aufgenommene Sprachnotizen auf; unter Android teilst du einen Link oder Text mit Kairos oder nimmst über eine Kachel der Schnelleinstellungen auf.
 
 <b>Echtzeit</b>
 Eine Stoppuhr pro Aufgabe mit Benachrichtigung; Hinweise bei Überschreitung, vergessener Stoppuhr und Pause, auch bei geschlossener App. Beim Abhaken fragt Kairos nach der verbrachten Zeit; Unterbrechungen werden nachträglich gemeldet.
