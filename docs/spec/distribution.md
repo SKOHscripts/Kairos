@@ -217,7 +217,10 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   notes générées de la préversion GitHub). La CI ne les exige plus pour la version déclarée, puisque `main` porte la
   finale à venir pendant tout son développement (2026-11-15) : `ReleaseNotesTest` et `validate_fastlane.py` vérifient
   qu'une note commencée existe dans les six langues et la limite de 500 caractères ; une finale déclarée sans note est
-  un rappel (`validate_fastlane.py` l'affiche, le contrôle de la version attendue la liste), pas une erreur.
+  un rappel (`validate_fastlane.py` l'affiche, le contrôle de la version attendue la liste), pas une erreur. Un **correctif** sans
+  changement visible reprend la note de sa mineure à l'identique (`4050199` = `4050099`, `4060199` = `4060099`, décision
+  du propriétaire du 2026-12-03) : sur F-Droid, qui passe souvent de la mineure précédente directement au correctif, c'est
+  la seule note lue, et elle doit dire les nouveautés de la mineure.
 - **« Kairos tag »** (`.github/workflows/kmp-tag.yml`, lancement manuel sur `main`, champ `version` à recopier) : refuse
   une version qui n'est pas celle de `kmp/gradle.properties`, hors du cycle, un `versionCode` hors formule, un tag qui
   existe déjà, une finale sans ses six notes, et un commit dont la CI (`kmp.yml`) est rouge ou en cours ; une CI absente (commit qui ne touche que la documentation, hors
