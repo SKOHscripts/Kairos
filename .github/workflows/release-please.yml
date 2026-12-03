@@ -23,7 +23,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       # Juste après un tag, main porte encore la version publiée (avant la PR « chore(version) ») : rien à proposer.

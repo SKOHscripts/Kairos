@@ -806,6 +806,16 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   menu, identité de l'app, tests des scripts de `kmp/tools/`, `publication.md` § Vérification continue) et `version` (§ Version attendue).
   Quelques secondes chacun : sans filtre de chemins, rien ne leur échappe.
 - `pages.yml` : ne se déclenche plus pour `kmp/androidApp/**`, `kmp/desktopApp/**` ni `kmp/tools/**`, sans effet sur la page.
+- **Versions des actions** (2026-12-03) : GitHub fait tourner sous Node 24 les actions écrites pour Node 20, avec un
+  avertissement, avant de les retirer. Toutes passent à la **première version majeure sous Node 24**, la moins éloignée de
+  ce qui marchait : `actions/checkout@v5`, `actions/setup-java@v5`, `actions/upload-artifact@v6`,
+  `actions/download-artifact@v7` (téléchargements par nom, inchangés), `actions/setup-python@v6`,
+  `actions/upload-pages-artifact@v5` (composite, qui appelle un `upload-artifact` sous Node 24 ; fichiers cachés exclus,
+  le site n'en a pas), `actions/deploy-pages@v5`, `softprops/action-gh-release@v3` (mêmes entrées que la v2). Exception :
+  **`gradle/actions/setup-gradle@v5`**, pas la v6 : celle-ci met son cache dans `gradle-actions-caching`, composant
+  commercial hors licence MIT, utilisé par défaut, contraire au choix de dépendances libres (`architecture.md`) ;
+  alternative écartée : la v6 avec `cache-provider: basic`. Reste sous Node 20 : `googleapis/release-please-action`
+  (v4.4.1, épinglée par SHA, § Release Please), à suivre quand une version sous Node 24 paraîtra.
 
 ### Artefacts (2026-11-06)
 

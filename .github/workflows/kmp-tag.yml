@@ -30,7 +30,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Vérifier la version
@@ -99,7 +99,7 @@ jobs:
       # Fériés recalculés à chaque version (docs/spec/jours-feries.md § Recalcul à chaque version) : la table versionnée est
       # comparée à la dernière python-holidays ; périmée, le workflow ouvre la PR qui la met à jour et refuse le tag, à relancer
       # une fois la PR fusionnée (la table reste dans le dépôt : un build depuis le tag la retrouve telle quelle).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Fériés à jour

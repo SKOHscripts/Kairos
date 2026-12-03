@@ -64,14 +64,14 @@ jobs:
       run:
         working-directory: kmp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       # Compose 1.12 compile contre l'API 37 (docs/spec/architecture.md) : les tests JVM configurent le module Android.
       - name: Plateforme Android 37
@@ -104,7 +104,7 @@ jobs:
           name=$(basename "$app_dir")
           KAIROS_DATA_DIR="$RUNNER_TEMP/kairos-data" "$app_dir/bin/$name" --self-test="$RUNNER_TEMP/screens"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && matrix.selftest
         with:
           name: kmp-ci-screens
@@ -112,7 +112,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && matrix.lint
         with:
           name: kmp-ci-lint

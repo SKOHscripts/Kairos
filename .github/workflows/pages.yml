@@ -44,14 +44,14 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Version web (préversion, main)
         working-directory: kmp
         run: ./gradlew --no-daemon :webApp:wasmJsBrowserDistribution
@@ -127,7 +127,7 @@ jobs:
       # Page « Habitudes » (docs/spec/habitudes.md) : affirmations et références de HabitScience.kt, textes des six langues.
       - name: Page des habitudes
         run: python3 kmp/tools/make_habits_page.py "$RUNNER_TEMP/site"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
 
@@ -139,4 +139,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
