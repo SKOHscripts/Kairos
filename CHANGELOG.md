@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.1](https://github.com/SKOHscripts/Kairos/compare/v4.6.0...v4.6.1) (2026-12-03)
+
+
+### Bug fixes
+
+* **ci:** pass the .msix itself to msstore publish so the Store submission runs [[#215](https://github.com/SKOHscripts/Kairos/issues/215)] ([b287569](https://github.com/SKOHscripts/Kairos/commit/b28756915de1e88e2e307dda2a363464393cdbfb))
+
 ## [4.6.0](https://github.com/SKOHscripts/Kairos/compare/v4.6.0-beta.3...v4.6.0) (2026-12-02)
 
 
