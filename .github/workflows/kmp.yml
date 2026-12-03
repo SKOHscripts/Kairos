@@ -34,7 +34,9 @@ jobs:
           # L'estimateur par modèle doit rendre les mêmes valeurs au bit près sur wasm que sur la JVM, dans le budget de
           # temps (docs/spec/estimateur-modele.md § Déterminisme) : ses tests rapides tournent aussi dans Chrome
           # (Kotlin/wasm). De même l'horloge, les empreintes et le texte canonique de la synchronisation
-          # (docs/spec/synchronisation.md § Tests). Puis la version web.
+          # (docs/spec/synchronisation.md § Tests). Puis la version web : sur une PR, la construction de développement,
+          # sans l'optimisation binaryen de la production (7 min 30 sur les 11 min 30 du job, le 2026-12-03) ; sur main
+          # et à la main, la production, comme Pages et la release (docs/spec/distribution.md § CI).
           - name: Tests wasm et web
             report: true
             tasks: >-
@@ -49,7 +51,7 @@ jobs:
               --tests com.skohscripts.kairos.core.sync.SyncRepairTest
               --tests com.skohscripts.kairos.core.sync.SyncSummaryTest
               --tests com.skohscripts.kairos.core.sync.SyncOrderTest
-              :webApp:wasmJsBrowserDistribution
+              ${{ github.event_name == 'pull_request' && ':webApp:wasmJsBrowserDevelopmentExecutableDistribution' || ':webApp:wasmJsBrowserDistribution' }}
           - name: Bureau
             tasks: ":desktopApp:createDistributable"
             selftest: true

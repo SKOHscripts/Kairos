@@ -751,7 +751,13 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   - « Tests JVM » : plateforme Android 37, tests JVM (`core` dont les tests différentiels, `data`, `ui`, `desktopApp`
     dont les tests d'interface de la vue Jour) ;
   - « Tests wasm et web » : tests du modèle et de la synchronisation dans Chrome (`:core:wasmJsBrowserTest`, liste de
-    classes), puis version web (`:webApp:wasmJsBrowserDistribution`) ;
+    classes), puis version web : sur une **PR**, la construction de développement
+    (`:webApp:wasmJsBrowserDevelopmentExecutableDistribution`, 2026-12-03), qui compile et assemble tout sans
+    l'optimisation binaryen de la production (`compileProductionExecutableKotlinWasmJsOptimize`, 7 min 30 des 11 min 30 du
+    job) ; sur `main` et à la main, la production (`:webApp:wasmJsBrowserDistribution`), que Pages et la release
+    construisent aussi. Une erreur propre à l'optimisation se verrait donc sur `main`, pas sur la PR : accepté, le risque est faible
+    (alternative écartée : la production partout, la CI d'une PR attendait ce
+    job) ;
   - « Bureau » : image de bureau Linux (`createDistributable`) et son **auto-test** ; captures en artefact
     `kmp-ci-screens` (7 jours) ;
   - « Android Lint » : plateforme Android 37, `:androidApp:lintDebug` (échec sur une erreur, pas sur un avertissement ;
