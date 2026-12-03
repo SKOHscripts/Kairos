@@ -365,8 +365,11 @@ Et « Décaler » : repousser une tâche au prochain jour ouvré.
 - **Fichiers et tests du correctif #282** : `Recurrence.calendarSeries`, `calendarSeriesOf`, `occurrencePeriod`,
   `calendarSubtasks`, paramètre `dismissed` de `calendarOccurrences` ; `KairosRepository.insertOccurrence`, `skipCalendarMonth`,
   `stopCalendarSeries`, `deleteOccurrence` (l'occurrence et ses sous-tâches directes) ; `EditTaskDialog` (`CalendarSeriesDelete`,
-  textes `delete_series_*`), `DayScreen`. Tests : `data/.../CalendarSeriesTest` (le cas « PV EDF » : sous-tâches recréées sous la
-  mère, orphelines ignorées, « Seulement ce mois », « Arrêter la série »), `desktopApp/.../CalendarSeriesUiTest`.
+  textes `delete_series_*`), `DayScreen`. Tests : `core/.../RecurrenceTest` (`calendarSeriesOf` écarte une série dont un membre a une mère,
+  `occurrencePeriod` retombe sur le mois de l'échéance, `calendarSubtasks` recopie les enfants de la plus récente occurrence qui
+  en a), `data/.../CalendarSeriesTest` (une série le 23 à trois sous-tâches : sous-tâches recréées sous la mère, orphelines
+  ignorées, « Seulement ce mois » et son filigrane qui ne recule pas, « Arrêter la série », « Les recréer » avec les
+  sous-tâches), `desktopApp/.../CalendarSeriesUiTest`.
 
 - **Mensuelle ancrée sur le jour de son échéance** (propriétaire, 2026-11-06, issue #197, QA d'avant 4.0) : le jour est
   gardé dans `recurrenceDayOfMonth`, le champ de la série « le N du mois », que les deux règles ne lisent jamais l'une

@@ -52,7 +52,7 @@ class CalendarSeriesUiTest {
     fun restore() = Locale.setDefault(saved)
 
     private fun occurrence(id: Long, month: Int, status: TaskStatus) = Task(
-        id, "PV EDF", status = status, priority = 1, fibonacciPoints = 2, recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 2,
+        id, "Bilan mensuel", status = status, priority = 1, fibonacciPoints = 2, recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 2,
         recurrencePeriod = "2026-%02d".format(month), deadline = LocalDate(2026, month, 2), scheduledDate = LocalDate(2026, month, 2),
         createdAt = now, updatedAt = now,
     )
@@ -77,7 +77,7 @@ class CalendarSeriesUiTest {
         onAllNodesWithContentDescription("Edit").onFirst().performClick()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Delete").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Delete").performClick()
-        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Delete “PV EDF”?").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText("Delete “Bilan mensuel”?").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

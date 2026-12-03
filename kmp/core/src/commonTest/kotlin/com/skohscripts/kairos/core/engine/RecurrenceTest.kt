@@ -479,4 +479,56 @@ class RecurrenceTest {
         // Le calcul ne recrée rien de lui-même : `calendarOccurrences` ne regarde que le mois courant.
         assertEquals(listOf("2026-09"), Recurrence.calendarOccurrences(tasks, skipToday, holidays, skipNow).map { it.recurrencePeriod })
     }
+
+    // --- Séries et sous-tâches (docs/spec/recurrence.md, issue #282) -------------------------------------------------------------
+
+    private fun child(id: Long, title: String, parent: Long) = Task(id, title, parentId = parent, createdAt = skipNow, updatedAt = skipNow)
+
+    @Test
+    fun a_series_with_a_member_under_a_parent_is_no_series() {
+        val mother = monthly(1, "2026-08", title = "Bilan mensuel")
+        val attached = monthly(2, "2026-08", title = "Relire").copy(parentId = 1)
+        val orphan = monthly(3, "2026-09", title = "Relire")
+        val tasks = listOf(mother, attached, orphan)
+        assertEquals(listOf(1L), Recurrence.calendarSeriesOf(tasks, mother).map { it.id })
+        // L'orpheline partage la clé d'une sous-tâche : sa mère la recrée, elle ne forme pas une série à elle seule.
+        assertEquals(emptyList(), Recurrence.calendarSeriesOf(tasks, orphan))
+        assertEquals(emptyList(), Recurrence.calendarSeriesOf(tasks, mother.copy(recurrence = TaskRecurrence.WEEKLY)))
+        assertEquals(emptyList(), Recurrence.calendarSeriesOf(tasks, mother.copy(recurrenceDayOfMonth = null)))
+    }
+
+    @Test
+    fun the_occurrence_month_is_its_period_else_its_deadline_month() {
+        assertEquals("2026-08", Recurrence.occurrencePeriod(monthly(1, "2026-08", deadline = LocalDate(2026, 9, 1))))
+        assertEquals("2026-07", Recurrence.occurrencePeriod(monthly(1, "", deadline = LocalDate(2026, 7, 14))))
+        assertNull(Recurrence.occurrencePeriod(monthly(1, "")))
+    }
+
+    @Test
+    fun subtasks_are_copied_from_the_latest_occurrence_that_has_some() {
+        val tasks = listOf(
+            monthly(1, "2026-07", title = "Bilan mensuel"),
+            monthly(2, "2026-08", title = "Bilan mensuel"),
+            monthly(3, "2026-09", title = "Bilan mensuel"),
+            child(11, "Rassembler les relevés", parent = 1),
+            child(12, "Relire", parent = 1),
+            child(13, "Faire signer", parent = 1),
+            child(22, "Faire signer", parent = 2).copy(description = "Deux exemplaires", priority = 0, fibonacciPoints = 3, estimatedMinutes = 20, projectTag = "Admin"),
+            child(21, "Rassembler les relevés", parent = 2).copy(status = TaskStatus.DONE),
+        )
+        val october = LocalDate(2026, 10, 14)
+        val occurrence = monthly(0, "2026-10", title = "Bilan mensuel", deadline = october).copy(scheduledDate = october)
+        val made = Recurrence.calendarSubtasks(tasks, occurrence, skipNow)
+        // Août est la plus récente occurrence qui a des enfants (septembre n'en a pas), dans l'ordre de leurs identifiants.
+        assertEquals(listOf("Rassembler les relevés", "Faire signer"), made.map { it.title })
+        assertTrue(made.all { it.id == 0L && it.parentId == null && it.recurrence == TaskRecurrence.NONE && it.status == TaskStatus.TODO })
+        assertTrue(made.all { it.deadline == october && it.scheduledDate == october && it.createdAt == skipNow })
+        with(made[1]) {
+            assertEquals("Deux exemplaires", description)
+            assertEquals(listOf(0, 3, 20), listOf(priority, fibonacciPoints, estimatedMinutes))
+            assertEquals("Admin", projectTag)
+        }
+        assertEquals(emptyList(), Recurrence.calendarSubtasks(tasks.take(3), occurrence, skipNow))
+        assertEquals(emptyList(), Recurrence.calendarSubtasks(tasks, occurrence.copy(recurrenceDayOfMonth = null), skipNow))
+    }
 }
