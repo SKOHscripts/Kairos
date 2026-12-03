@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     container: registry.gitlab.com/fdroid/fdroidserver:buildserver
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
@@ -63,7 +63,7 @@ jobs:
           # finale (F-Droid ne distribue pas les préversions).
           BINARIES: ${{ (github.event_name == 'workflow_run' || inputs.after_release) && '--binaries' || '' }}
         run: bash kmp/tools/fdroid_check.sh $BINARIES
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: fdroid-unsigned-apk
           path: ${{ runner.temp }}/fdroid/*.apk
@@ -81,17 +81,17 @@ jobs:
       run:
         working-directory: kmp
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - name: Plateforme Android 37
         run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
       - name: APK non signé (comme la release)
         run: ./gradlew --no-daemon :androidApp:assembleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: runner-unsigned-apk
           path: kmp/androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
@@ -103,11 +103,11 @@ jobs:
     if: github.event_name != 'workflow_run' && !inputs.after_release
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: fdroid-unsigned-apk
           path: ${{ runner.temp }}/fdroid
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: runner-unsigned-apk
           path: ${{ runner.temp }}/runner

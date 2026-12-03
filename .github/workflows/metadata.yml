@@ -22,7 +22,7 @@ jobs:
   metadata:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 kmp/tools/validate_fastlane.py
       - run: python3 kmp/tools/validate_badges.py
       - run: python3 kmp/tools/validate_og.py
@@ -36,7 +36,7 @@ jobs:
   version:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           # Les tags (dernière finale) et l'historique depuis elle.
           fetch-depth: 0

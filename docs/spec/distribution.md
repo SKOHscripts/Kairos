@@ -217,7 +217,10 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   notes générées de la préversion GitHub). La CI ne les exige plus pour la version déclarée, puisque `main` porte la
   finale à venir pendant tout son développement (2026-11-15) : `ReleaseNotesTest` et `validate_fastlane.py` vérifient
   qu'une note commencée existe dans les six langues et la limite de 500 caractères ; une finale déclarée sans note est
-  un rappel (`validate_fastlane.py` l'affiche, le contrôle de la version attendue la liste), pas une erreur.
+  un rappel (`validate_fastlane.py` l'affiche, le contrôle de la version attendue la liste), pas une erreur. Un **correctif** sans
+  changement visible reprend la note de sa mineure à l'identique (`4050199` = `4050099`, `4060199` = `4060099`, décision
+  du propriétaire du 2026-12-03) : sur F-Droid, qui passe souvent de la mineure précédente directement au correctif, c'est
+  la seule note lue, et elle doit dire les nouveautés de la mineure.
 - **« Kairos tag »** (`.github/workflows/kmp-tag.yml`, lancement manuel sur `main`, champ `version` à recopier) : refuse
   une version qui n'est pas celle de `kmp/gradle.properties`, hors du cycle, un `versionCode` hors formule, un tag qui
   existe déjà, une finale sans ses six notes, et un commit dont la CI (`kmp.yml`) est rouge ou en cours ; une CI absente (commit qui ne touche que la documentation, hors
@@ -748,7 +751,13 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   - « Tests JVM » : plateforme Android 37, tests JVM (`core` dont les tests différentiels, `data`, `ui`, `desktopApp`
     dont les tests d'interface de la vue Jour) ;
   - « Tests wasm et web » : tests du modèle et de la synchronisation dans Chrome (`:core:wasmJsBrowserTest`, liste de
-    classes), puis version web (`:webApp:wasmJsBrowserDistribution`) ;
+    classes), puis version web : sur une **PR**, la construction de développement
+    (`:webApp:wasmJsBrowserDevelopmentExecutableDistribution`, 2026-12-03), qui compile et assemble tout sans
+    l'optimisation binaryen de la production (`compileProductionExecutableKotlinWasmJsOptimize`, 7 min 30 des 11 min 30 du
+    job) ; sur `main` et à la main, la production (`:webApp:wasmJsBrowserDistribution`), que Pages et la release
+    construisent aussi. Une erreur propre à l'optimisation se verrait donc sur `main`, pas sur la PR : accepté, le risque est faible
+    (alternative écartée : la production partout, la CI d'une PR attendait ce
+    job) ;
   - « Bureau » : image de bureau Linux (`createDistributable`) et son **auto-test** ; captures en artefact
     `kmp-ci-screens` (7 jours) ;
   - « Android Lint » : plateforme Android 37, `:androidApp:lintDebug` (échec sur une erreur, pas sur un avertissement ;
@@ -797,6 +806,16 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   menu, identité de l'app, tests des scripts de `kmp/tools/`, `publication.md` § Vérification continue) et `version` (§ Version attendue).
   Quelques secondes chacun : sans filtre de chemins, rien ne leur échappe.
 - `pages.yml` : ne se déclenche plus pour `kmp/androidApp/**`, `kmp/desktopApp/**` ni `kmp/tools/**`, sans effet sur la page.
+- **Versions des actions** (2026-12-03) : GitHub fait tourner sous Node 24 les actions écrites pour Node 20, avec un
+  avertissement, avant de les retirer. Toutes passent à la **première version majeure sous Node 24**, la moins éloignée de
+  ce qui marchait : `actions/checkout@v5`, `actions/setup-java@v5`, `actions/upload-artifact@v6`,
+  `actions/download-artifact@v7` (téléchargements par nom, inchangés), `actions/setup-python@v6`,
+  `actions/upload-pages-artifact@v5` (composite, qui appelle un `upload-artifact` sous Node 24 ; fichiers cachés exclus,
+  le site n'en a pas), `actions/deploy-pages@v5`, `softprops/action-gh-release@v3` (mêmes entrées que la v2). Exception :
+  **`gradle/actions/setup-gradle@v5`**, pas la v6 : celle-ci met son cache dans `gradle-actions-caching`, composant
+  commercial hors licence MIT, utilisé par défaut, contraire au choix de dépendances libres (`architecture.md`) ;
+  alternative écartée : la v6 avec `cache-provider: basic`. Reste sous Node 20 : `googleapis/release-please-action`
+  (v4.4.1, épinglée par SHA, § Release Please), à suivre quand une version sous Node 24 paraîtra.
 
 ### Artefacts (2026-11-06)
 
