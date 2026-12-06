@@ -94,6 +94,20 @@ class SitePagesTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, sp.main(["make_site_pages.py", "--check"]))
 
+    def test_readme_renvoie_au_site(self):
+        """Chaque README garde ses titres, renvoie à chaque page, et aucune de ses ancres `#…` n'est orpheline."""
+        pages = {"README.md": ["en/features/", "en/install/", "en/roadmap/", "en/machine-learning/", "en/settings/",
+                               "en/story/"],
+                 "README.fr.md": ["fonctionnalites/", "installer/", "feuille-de-route/", "apprentissage/", "reglages/",
+                                  "histoire/"]}
+        for name, targets in pages.items():
+            text = (vm.ROOT.parent / name).read_text(encoding="utf-8")
+            for target in targets:
+                self.assertTrue(f"https://skohscripts.github.io/Kairos/{target}" in text, f"{name} : pas de lien vers {target}")
+            anchors = sp.markdown("\n".join(l for l in text.splitlines() if l.startswith("#")))[1]
+            for anchor in re.findall(r"\]\(#([^)]+)\)", text):
+                self.assertIn(anchor, anchors, f"{name} : ancre orpheline #{anchor}")
+
 
 if __name__ == "__main__":
     unittest.main()

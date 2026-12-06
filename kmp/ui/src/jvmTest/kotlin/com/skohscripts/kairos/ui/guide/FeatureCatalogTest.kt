@@ -21,7 +21,9 @@ class FeatureCatalogTest {
         return requireNotNull(dir) { "README.md introuvable" }.resolve(path)
     }
 
-    private fun readme(): String = repoFile("README.md").readText()
+    // La page Fonctionnalités du site (docs/spec/site-utilisateur.md) : la liste a quitté le README le 2026-12-06. Le nom
+    // `readme` (et celui de README_FEATURES) reste, pour ne pas toucher aux autres tests.
+    private fun readme(): String = repoFile("site/pages/en/features.md").readText()
 
     /** Chaînes d'un dossier de ressources Compose (`values`, `values-fr`), entités XML décodées. */
     private fun strings(folder: String): Map<String, String> =
@@ -88,31 +90,31 @@ class FeatureCatalogTest {
 
     @Test
     fun readmeFeaturesAreCovered() {
-        val section = readme().substringAfter("\n## Features").substringBefore("\n## Settings")
+        val section = readme().substringAfter("\n## Features in detail").substringBefore("\n## Feature list")
         val listed = Regex("(?m)^- \\*\\*(.+?)\\*\\*").findAll(section).map { it.groupValues[1] }.toList()
-        assertTrue(listed.isNotEmpty(), "aucune fonctionnalité lue dans le README")
+        assertTrue(listed.isNotEmpty(), "aucune fonctionnalité lue dans la page Fonctionnalités")
         val known = FeatureCatalog.README_FEATURES
         // Chaque fonctionnalité du README a sa carte, et la table ne garde rien qui n'y soit plus.
-        assertEquals(emptyList(), listed.filter { it !in known }, "fonctionnalités du README sans carte : ajoute-les à FeatureCatalog.README_FEATURES")
-        assertEquals(emptyList(), known.keys.filter { it !in listed }, "entrées de README_FEATURES absentes du README")
+        assertEquals(emptyList(), listed.filter { it !in known }, "fonctionnalités de la page sans carte : ajoute-les à FeatureCatalog.README_FEATURES")
+        assertEquals(emptyList(), known.keys.filter { it !in listed }, "entrées de README_FEATURES absentes de la page Fonctionnalités")
         val ids = cards.map { it.id }.toSet()
         assertEquals(emptyList(), known.values.filter { it !in ids })
     }
 
     @Test
     fun oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard() {
-        // Liste des fonctionnalités (docs/spec/liste-fonctionnalites.md) : le README, le catalogue et la liste disent la même chose.
+        // Liste des fonctionnalités (docs/spec/liste-fonctionnalites.md) : la page du site, le catalogue et la liste disent la même chose.
         val known = FeatureCatalog.README_FEATURES
-        assertEquals(known.size, known.values.toSet().size, "deux fonctionnalités du README sur la même carte")
-        assertEquals(emptyList(), cards.map { it.id }.filter { it !in known.values }, "cartes sans fonctionnalité dans le README")
+        assertEquals(known.size, known.values.toSet().size, "deux fonctionnalités de la page sur la même carte")
+        assertEquals(emptyList(), cards.map { it.id }.filter { it !in known.values }, "cartes sans fonctionnalité dans la page Fonctionnalités")
     }
 
     @Test
     fun readmeTableMatchesCatalog() {
         val platforms = mapOf("values" to listOf("All", "Android", "Desktop", "Web"), "values-fr" to listOf("Toutes", "Android", "Bureau", "Web"))
         for ((file, section, folder) in listOf(
-            Triple("README.md", "## Feature list", "values"),
-            Triple("README.fr.md", "## Liste des fonctionnalités", "values-fr"),
+            Triple("site/pages/en/features.md", "## Feature list", "values"),
+            Triple("site/pages/fr/features.md", "## Liste des fonctionnalités", "values-fr"),
         )) {
             val strings = strings(folder)
             val names = platforms.getValue(folder)

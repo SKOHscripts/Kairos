@@ -219,7 +219,7 @@ data class FeatureCard(
     /** Plateformes où la fonctionnalité existe (docs/spec/liste-fonctionnalites.md) ; toutes par défaut, pastille sinon. */
     val platforms: Set<Platform> = ALL_PLATFORMS,
 ) {
-    /** La fonctionnalité n'existe pas partout : la liste et le README le disent. */
+    /** La fonctionnalité n'existe pas partout : la liste et la page Fonctionnalités du site le disent. */
     val limited: Boolean get() = platforms != ALL_PLATFORMS
 
     companion object {
@@ -227,11 +227,11 @@ data class FeatureCard(
     }
 }
 
-/** Le catalogue, ses sélections et le lien avec le README. */
+/** Le catalogue, ses sélections et le lien avec la page Fonctionnalités du site. */
 object FeatureCatalog {
     /**
      * Toutes les cartes, **dans l'ordre de la visite** : la visite initiale de l'espace Perso en est la sélection [FeatureCard.tour]
-     * hors Équipe, celle de l'espace Équipe la sélection [FeatureCard.tour] du chapitre [GuideChapter.TEAM]. Les ids sont stables (ils relient la liste du README).
+     * hors Équipe, celle de l'espace Équipe la sélection [FeatureCard.tour] du chapitre [GuideChapter.TEAM]. Les ids sont stables (ils relient la liste de la page Fonctionnalités du site).
      */
     val cards: List<FeatureCard> = listOf(
         // --- Premiers pas
@@ -382,9 +382,10 @@ object FeatureCatalog {
     }
 
     /**
-     * Les fonctionnalités en gras de la section « Features » du `README.md` (anglais), chacune avec la carte qui la décrit : le test
-     * `FeatureCatalogTest.readmeFeaturesAreCovered` compare cette table au README. Ajouter une fonctionnalité au README oblige donc à la
-     * relier à une carte (la créer au besoin), dans le même changement.
+     * Les fonctionnalités en gras de la page Fonctionnalités du site (`site/pages/en/features.md`, « Features in detail » ;
+     * elles étaient dans le `README.md` jusqu'au 2026-12-06, d'où le nom), chacune avec la carte qui la décrit : le test
+     * `FeatureCatalogTest.readmeFeaturesAreCovered` compare cette table à la page. Ajouter une fonctionnalité à la page oblige
+     * donc à la relier à une carte (la créer au besoin), dans le même changement.
      */
     val README_FEATURES: Map<String, String> = mapOf(
         "One-line capture" to "capture",
