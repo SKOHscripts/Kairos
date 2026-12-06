@@ -17,16 +17,22 @@ quatre étapes ci-dessous, dans cet ordre.
    re-trancher plus tard. Ces micro-décisions vivent souvent en commentaire de
    code (le commentaire porte le « pourquoi » local) ; la spec en est le
    registre consolidé au niveau conception.
-4. **Documenter dans le README si — et seulement si — c'est une feature.** Seules
-   les fonctionnalités pertinentes pour l'utilisateur entrent dans le README, **dans
-   les deux langues** : `README.md` (anglais, affiché par défaut sur GitHub) et
-   `README.fr.md` (français), qui se répondent section pour section. Une
-   fonctionnalité = **une carte** du catalogue (`FeatureCatalog` : `since` = la
-   version, `platforms`, textes dans les six langues), **une puce** en gras de la
-   section « Features » et **une ligne** du tableau « Feature list », en anglais et
-   en français (`docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue
-   sinon. Un correctif de bug, un refactor ou une décision technique interne n'y
-   vont **pas** (ils sont tracés en spec).
+4. **Documenter sur le site si — et seulement si — c'est une feature.** Depuis le
+   2026-12-06 (décision wip 0002, choix du propriétaire), tout ce qui sert à
+   l'utilisateur va **d'abord sur le site** (fonctionnalités, utilisation,
+   installation, réglages, feuille de route, histoire), en français et en anglais ;
+   les README (`README.md` anglais, `README.fr.md` français, section pour section)
+   n'en gardent que les titres, une phrase et un lien vers la page du site, plus les
+   boutons de téléchargement et les sections pour contributeurs (Traduire,
+   Développement, Licence). Migration en cours (`docs/spec/site-utilisateur.md`) :
+   tant qu'elle n'est pas faite, une fonctionnalité = **une carte** du catalogue
+   (`FeatureCatalog` : `since` = la version, `platforms`, textes dans les six langues),
+   **une puce** en gras de la section « Features » et **une ligne** du tableau
+   « Feature list » du README, en anglais et en français
+   (`docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue sinon ;
+   après, la puce et la ligne sont sur la page Fonctionnalités du site. Un correctif
+   de bug, un refactor ou une décision technique interne n'y vont **pas** (ils sont
+   tracés en spec).
 
 ## Pull requests
 
