@@ -1,6 +1,8 @@
 # GitHub Pages de Kairos (docs/spec/publication.md § Page de téléchargement).
 #
 # - /          : page de téléchargement, versionnée dans site/ (FR, et en/ es/ de/ ru/ it/) ;
+# - pages utilisateur (fonctionnalités, installation, apprentissage, réglages, feuille de route), en français et en
+#   anglais, générées depuis site/pages/ et les milestones (docs/spec/site-utilisateur.md) ;
 # - /preview/  : version web construite depuis main (préversion, change à chaque push) ;
 # - /app/      : version web de la dernière release stable v3 ou plus récente (Kairos-web.zip
 #                de la release), absente tant qu'aucune version finale n'est publiée.
@@ -18,7 +20,7 @@ on:
     branches: [main]
     # La page ne dépend que de la version web, du site et des captures : ni Android, ni bureau, ni scripts ; la carte du
     # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs et de son générateur, ré-inclus après « !kmp/tools/** ».
-    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/make_code_map.py", "kmp/tools/make_habits_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
+    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/make_code_map.py", "kmp/tools/make_habits_page.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   # La release créée par kmp-release.yml (jeton GITHUB_TOKEN) ne déclenche pas
@@ -27,9 +29,14 @@ on:
     workflows: ["Kairos release"]
     types: [completed]
   workflow_dispatch:
+  # La feuille de route suit les milestones et leurs issues : au moins une publication par jour
+  # (docs/spec/site-utilisateur.md).
+  schedule:
+    - cron: "41 4 * * *"
 
 permissions:
   contents: read
+  issues: read
   pages: write
   id-token: write
 
@@ -127,6 +134,14 @@ jobs:
       # Page « Habitudes » (docs/spec/habitudes.md) : affirmations et références de HabitScience.kt, textes des six langues.
       - name: Page des habitudes
         run: python3 kmp/tools/make_habits_page.py "$RUNNER_TEMP/site"
+      # Pages utilisateur (docs/spec/site-utilisateur.md) : sources Markdown de site/pages/, menu de la page de
+      # téléchargement de leur langue (d'où leur place après l'assemblage).
+      - name: Pages utilisateur
+        run: python3 kmp/tools/make_site_pages.py "$RUNNER_TEMP/site"
+      - name: Feuille de route
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 kmp/tools/make_roadmap_page.py "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site

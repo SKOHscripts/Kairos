@@ -111,8 +111,11 @@ fun StatsScreen() = Unit
     def test_page_carries_the_site_menu(self):
         packages, specs = cm.build(self.root)
         page = cm.page(cm.data(packages, specs, None), web="app/")
-        # Les six entrées du menu du site (publication.md § Menu du site), deux fois (rangée et bouton), « Code map » courant.
-        for label, href in [("Download", "../en/"), ("Story", "../en/story/"), ("Web version", "../app/"), ("Code map", "./")]:
+        # Les onze entrées du menu du site (publication.md § Menu du site), deux fois (rangée et bouton), « Code map » courant.
+        for label, href in [("Download", "../en/"), ("Features", "../en/features/"), ("Install", "../en/install/"),
+                            ("Roadmap", "../en/roadmap/"), ("Machine learning", "../en/machine-learning/"),
+                            ("Settings", "../en/settings/"), ("Story", "../en/story/"), ("Web version", "../app/"),
+                            ("Code map", "./")]:
             self.assertEqual(2, page.count(f'href="{href}"'), label)
         self.assertEqual(2, page.count('href="./" aria-current="page">Code map<'))
         self.assertIn("../fonts/roboto_regular.ttf", page)
