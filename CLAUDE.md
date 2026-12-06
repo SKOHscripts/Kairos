@@ -24,13 +24,13 @@ quatre étapes ci-dessous, dans cet ordre.
    les README (`README.md` anglais, `README.fr.md` français, section pour section)
    n'en gardent que les titres, une phrase et un lien vers la page du site, plus les
    boutons de téléchargement et les sections pour contributeurs (Traduire,
-   Développement, Licence). Migration en cours (`docs/spec/site-utilisateur.md`) :
-   tant qu'elle n'est pas faite, une fonctionnalité = **une carte** du catalogue
-   (`FeatureCatalog` : `since` = la version, `platforms`, textes dans les six langues),
-   **une puce** en gras de la section « Features » et **une ligne** du tableau
-   « Feature list » du README, en anglais et en français
-   (`docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue sinon ;
-   après, la puce et la ligne sont sur la page Fonctionnalités du site. Un correctif
+   Développement, Licence). Sources des pages : `site/pages/<fr|en>/*.md`
+   (`docs/spec/site-utilisateur.md`, `make_site_pages.py --check`). Une fonctionnalité =
+   **une carte** du catalogue (`FeatureCatalog` : `since` = la version, `platforms`,
+   textes dans les six langues), **une puce** en gras de « Features in detail » et
+   **une ligne** du tableau « Feature list » de la page Fonctionnalités, en anglais
+   (`site/pages/en/features.md`) et en français (`site/pages/fr/features.md`,
+   `docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue sinon. Un correctif
    de bug, un refactor ou une décision technique interne n'y vont **pas** (ils sont
    tracés en spec).
 

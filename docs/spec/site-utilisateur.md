@@ -7,7 +7,7 @@ Fichiers couverts : `site/pages/fr/*.md`, `site/pages/en/*.md`, `kmp/tools/make_
 « histoire » (`site/histoire/`, `site/en/story/`), `kmp/tools/validate_menu.py`, `kmp/tools/validate_badges.py`.
 Tests : `kmp/tools/test_make_site_pages.py`, `kmp/tools/test_make_roadmap_page.py`, `FeatureCatalogTest`._
 
-Statut : spécifié le 2026-12-06, non implémenté. Issue : #321. Décision : [wip 0002](https://github.com/SKOHscripts/wip/blob/main/docs/decisions/0002-sites-first.md),
+Statut : spécifié et **implémenté le 2026-12-06**. Issue : #321. Décision : [wip 0002](https://github.com/SKOHscripts/wip/blob/main/docs/decisions/0002-sites-first.md),
 les utilisateurs lisent les sites (choix du propriétaire du 2026-12-06).
 
 ## 1. Besoin métier (cahier des charges)
@@ -34,7 +34,9 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
   | Réglages | `reglages/` | `en/settings/` | « Réglages » |
   | Feuille de route | `feuille-de-route/` | `en/roadmap/` | les prochaines versions et leurs issues, puis les versions publiées |
 
-- **Histoire** : les pages existantes gagnent la section « Pourquoi j'ai construit Kairos » du README.
+- **Histoire** : la section « Pourquoi j'ai construit Kairos » du README y renvoie ; les pages existantes la
+  racontaient déjà (constat de l'implémentation), elles gagnent seulement l'ancre de « On en parle »
+  (`#on-en-parle`, `#mentioned-on`) que le README vise.
 - **Autres langues** (ES, DE, RU, IT) : le menu de leurs pages mène aux pages anglaises, marquées « (en anglais) » dans
   leur langue, comme l'histoire aujourd'hui. Leur traduction fait l'objet d'une issue à part.
 - **Feuille de route** : elle se régénère à chaque publication du site, depuis les milestones de version ouverts
@@ -43,7 +45,7 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 - **README** (anglais et français, section pour section) : gardent l'en-tête, les badges, le pitch et la rangée de
   boutons de téléchargement ; chaque section utilisateur devient son titre, une phrase au plus et un lien vers la page
   du site (« En bref », « Pourquoi j'ai construit Kairos », « Machine learning », « Installer », « Fonctionnalités »,
-  « Liste des fonctionnalités », « Réglages », « On en parle ») ; « Traduire Kairos », « Développement » et « Licence »
+  « Liste des fonctionnalités », « Réglages », « Feuille de route », « On en parle ») ; « Traduire Kairos », « Développement » et « Licence »
   restent entières. Les badges d'en-tête qui visaient une ancre du README visent la page du site.
 - **Liste des fonctionnalités** (décision rouverte, `liste-fonctionnalites.md`) : une fonctionnalité = une carte du
   catalogue, une puce en gras de la page Fonctionnalités et une ligne de son tableau, en anglais et en français ;
@@ -70,30 +72,79 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 
 ## 2. Solution technique
 
-### Sources et génération
+### Sources
 
-- **Sources** : `site/pages/<langue>/<page>.md` (`features`, `machine-learning`, `install`, `settings`), en Markdown,
-  dans le sous-ensemble que le README utilise déjà (titres, paragraphes, listes, tableaux, gras, italique, code, liens,
-  images). Le texte est **déplacé** du README, pas recopié : la source unique devient la page.
-- **`kmp/tools/make_site_pages.py <dossier du site assemblé>`** (bibliothèque standard seulement, comme
-  `make_habits_page.py`) : rend chaque source dans le gabarit des pages du site (en-tête, menu, pied de page), écrit
-  `fonctionnalites/index.html`, `en/features/index.html`, etc. `--check` vérifie sans écrire : source présente dans les
-  deux langues, liens relatifs valides, Markdown hors sous-ensemble signalé.
-- **`kmp/tools/make_roadmap_page.py <dossier du site assemblé>`** : lit les milestones et leurs issues par `gh api`
-  (jeton de `pages.yml`), écrit `feuille-de-route/index.html` et `en/roadmap/index.html`. Sans réseau (`--from FICHIER`),
-  il lit une réponse enregistrée : c'est ainsi que le testent ses tests.
-- **`pages.yml`** appelle les deux scripts après `make_habits_page.py`, et se déclenche aussi sur `site/pages/**`. La
-  feuille de route se met à jour à chaque publication et au moins une fois par jour (`schedule`).
+- `site/pages/<langue>/<page>.md`, `<langue>` ∈ {`fr`, `en`}, `<page>` ∈ {`features`, `machine-learning`, `install`,
+  `settings`} : le texte **déplacé** des README (pas recopié), seule source désormais. Plan de `features.md` :
+  `# Features`, `## In short`, `## Features in detail` (un `###` par chapitre), `## Feature list` ; en français
+  `# Fonctionnalités`, `## En bref`, `## Fonctionnalités en détail`, `## Liste des fonctionnalités`.
+- Liens entre sources : chemin relatif (`machine-learning.md`, `features.md#ancre`) ; vers un autre fichier du dépôt :
+  chemin relatif depuis la source, réécrit en adresse GitHub ; ce qui n'existe que dans le README (« Traduire Kairos »)
+  : son adresse GitHub écrite telle quelle.
 
-### Tests et vérifications modifiés
+### Génération des pages (`kmp/tools/make_site_pages.py`)
 
-- `FeatureCatalogTest` : `readme()` devient la lecture de `site/pages/en/features.md` ; `readmeTableMatchesCatalog` lit
-  `site/pages/en/features.md` (« ## Feature list ») et `site/pages/fr/features.md` (« ## Liste des fonctionnalités »).
-  `README_FEATURES` garde son nom (les fonctionnalités de la page), pour ne pas toucher aux autres tests.
-- `validate_menu.py` : les entrées du menu passent de six à onze (Télécharger, Fonctionnalités, Installer, Feuille de
-  route, Apprentissage, Réglages, Histoire, Version web, Carte du code, Code source, Soutenir), dans l'ordre.
-- `validate_badges.py` : une rangée de boutons par README (en tête) au lieu de deux.
-- `metadata.yml` : se déclenche aussi sur `site/pages/**`.
+- Bibliothèque standard seulement. `PATHS` associe chaque page à son dossier : `fonctionnalites/`, `installer/`,
+  `feuille-de-route/`, `apprentissage/`, `reglages/` en français (à la racine, comme la page de téléchargement), et
+  `en/features/`, `en/install/`, `en/roadmap/`, `en/machine-learning/`, `en/settings/` en anglais. `MARKDOWN_PAGES` :
+  les quatre pages écrites en Markdown ; `DESCRIPTIONS` : la `meta description` de chacune des cinq.
+- **Rendu** (`Renderer`, `markdown(text, href)` → HTML et ancres) : titres avec ancre à la GitHub (`slug`, doublons
+  suffixés `-1`, `-2`), paragraphes, listes imbriquées (puces et numérotées), tableaux, citations, blocs de code,
+  gras, italique, code, liens, images, `<https://…>`. Le même rendu existe dans wip (`tools/make_portal.py`) jusqu'au
+  générateur commun (wip #18).
+- **Liens** (`make_href`) : une autre source devient le lien relatif vers sa page (l'ancre est vérifiée contre les
+  titres de la page cible, d'où deux passages dans `build`) ; un autre fichier du dépôt devient son adresse GitHub
+  (`blob` ou `tree`, branche `main`) ; un fichier absent est une erreur ; une adresse externe ou une ancre restent.
+- **Gabarit** (`page`) : `<html lang>`, titre « Kairos · <titre> », description, favicon, `hreflang` vers l'autre
+  langue, en-tête avec l'icône, le **menu copié de la page de téléchargement de la langue** (`site_menu` : ses liens
+  relatifs recalculés depuis le dossier de la page, l'entrée courante en `aria-current`), lien vers l'autre langue,
+  `<main class="story doc">`, pied de page (licence, code source). Le menu n'existe que dans le site assemblé : d'où
+  l'appel des scripts **après** l'assemblage dans `pages.yml`, et un menu vide sous `--check`.
+- **Vérification** (`build`, lève `Errors` avec toutes les erreurs) : source absente dans une langue, lien cassé,
+  ancre inconnue, HTML brut ou bloc Mermaid (`outside_subset` : le site n'a pas de script). `--check` vérifie sans
+  écrire ; `<dossier>` écrit les huit pages.
+- **Styles** : `site/style.css` gagne la classe `.doc` (tableaux défilant horizontalement sous 360 dp, blocs de code,
+  listes, titres de chapitre) ; rien d'autre ne change (hors périmètre : refonte).
+
+### Feuille de route (`kmp/tools/make_roadmap_page.py`)
+
+- `fetch(api)` lit par `gh api` les milestones ouverts dont le titre est une version `X.Y.Z`, puis leurs issues
+  (`state=all`, pages de 100, pull requests écartées). `versions(data)` trie par version et écarte « Backlog » et tout
+  autre titre. `body(data, lang)` : un `h2` lié au milestone par version, « n issue(s) fermée(s) sur m », une liste
+  des issues par numéro, chacune liée, son titre en `lang="en"`, les fermées marquées « (fait) » / « (done) » ; puis
+  « Versions publiées » (liens vers `CHANGELOG.md` et les releases) et un lien pour ouvrir une issue. Même gabarit
+  (`make_site_pages.page`).
+- `python3 kmp/tools/make_roadmap_page.py <dossier>` lit GitHub ; `--from FICHIER` lit une réponse enregistrée (tests).
+
+### Publication et vérifications
+
+- **`pages.yml`** : après la page des habitudes, les étapes « Pages utilisateur » (`make_site_pages.py`) et « Feuille de
+  route » (`make_roadmap_page.py`, `GH_TOKEN`). Déclencheurs : les deux scripts s'ajoutent aux chemins (`site/**`
+  couvrait déjà les sources), et un `schedule` quotidien (`41 4 * * *`) tient la feuille de route à jour.
+  Permission ajoutée : `issues: read` (milestones et issues).
+- **`metadata.yml`** (sans filtre de chemins) : `make_site_pages.py --check` après `validate_menu.py`.
+- **Menu** (`validate_menu.py`, `publication.md` § Menu du site) : onze entrées dans l'ordre Télécharger,
+  Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du code, Code
+  source, Soutenir, sur les neuf pages versionnées ; en espagnol, allemand, russe et italien, les cinq entrées
+  nouvelles mènent aux pages anglaises (`hreflang="en"`), marquées « (en inglés) », « (auf Englisch) »,
+  « (на английском) », « (in inglese) ». La carte du code (`make_code_map.py`, `menu()`) suit, en anglais.
+- **README** : `validate_badges.py` attend une rangée de boutons par README (l'en-tête) ;
+  `test_make_site_pages.py::test_readme_renvoie_au_site` vérifie que chaque README garde ses titres, renvoie à chaque
+  page et n'a aucune ancre `#…` orpheline.
+- **`FeatureCatalogTest`** : `readme()` lit `site/pages/en/features.md`, entre « ## Features in detail » et
+  « ## Feature list » ; `readmeTableMatchesCatalog` lit `site/pages/en/features.md` (« ## Feature list ») et
+  `site/pages/fr/features.md` (« ## Liste des fonctionnalités »). `README_FEATURES` garde son nom.
+
+### Traçabilité
+
+| Exigence | Code | Test |
+|---|---|---|
+| Cinq pages FR/EN, menu complet | `make_site_pages.build`, `page`, `site_menu` ; `make_roadmap_page.build` ; `validate_menu.py` | `test_make_site_pages.py::test_pages_et_menu`, `validate_menu.py` |
+| Rendu sans perte | `Renderer`, `markdown`, `inline` | `test_make_site_pages.py::test_rendu_markdown` |
+| Liens, ancres, sous-ensemble | `make_href`, `outside_subset` | `test_make_site_pages.py::test_check_signale_les_erreurs`, `test_sources_du_depot` |
+| Feuille de route | `fetch`, `versions`, `body` | `test_make_roadmap_page.py` (trois tests) |
+| Une carte, une puce, une ligne | `FeatureCatalog.README_FEATURES`, `site/pages/*/features.md` | `FeatureCatalogTest` |
+| README : titres et liens, boutons | `README.md`, `README.fr.md`, `validate_badges.py` | `test_readme_renvoie_au_site`, `validate_badges.py` |
 
 ### Décisions et pièges tracés
 
@@ -102,17 +153,30 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 - **Liste des fonctionnalités sur le site** (propriétaire, 2026-12-06) : rouvre la décision « une puce et une ligne du
   README » de `liste-fonctionnalites.md` ; le test suit la page. Écarté : garder la liste aussi au README.
 - **Français et anglais d'abord** (propriétaire, 2026-12-06) : les quatre autres langues mènent aux pages anglaises.
-  Écarté : tout traduire d'emblée.
+  Écarté : tout traduire d'emblée. Traduction : issue #323.
 - **Markdown plutôt que HTML écrit à la main** (2026-12-06) : environ 900 lignes par langue, qu'on enrichit à chaque
   version ; le Markdown se relit et se modifie comme le README d'aujourd'hui. Écarté : HTML à la main comme l'histoire.
 - **Bibliothèque standard** (2026-12-06), comme les autres scripts de `kmp/tools/`. Écarté : `markdown-it-py`.
 - **Feuille de route générée depuis GitHub** (2026-12-06) : les milestones sont la source de la planification ;
-  `docs/ROADMAP.md` reste le document interne du circuit. Écarté : une page tenue à la main.
+  `docs/ROADMAP.md` reste le document interne du circuit. Écarté : une page tenue à la main. Le README gagne une
+  section « Roadmap » / « Feuille de route » (titre, phrase, lien) pour que la page ait son entrée.
+- **Le schéma Mermaid devient une liste numérotée** (2026-12-06) : le site n'a pas de script et n'en aura pas pour un
+  schéma ; les étapes de l'estimation se lisent aussi bien en liste. Le contrôle refuse tout bloc Mermaid.
+- **Pas de rangée de badges sur la page Installer** (2026-12-06) : le bloc `<p>` de badges du README était du HTML brut ;
+  la page de téléchargement porte déjà les boutons. Le README garde sa rangée d'en-tête.
+- **Le menu est copié de la page de téléchargement** (2026-12-06) plutôt que redéfini en Python : une seule source pour
+  ses libellés (les pages versionnées, vérifiées par `validate_menu.py`). Piège : sans site assemblé, pas de menu.
+- **Les ancres suivent GitHub** (2026-12-06) : un lien `features.md#ancre` écrit pour GitHub marche sur le site.
+- **Mentions historiques du README** : les specs écrites avant le 2026-12-06 qui parlent de « la section X du README »
+  désignent désormais la page du site qui a reçu la section (Fonctionnalités, Installer, Apprentissage, Réglages) ;
+  elles ne sont réécrites que lorsqu'on y touche, sauf les règles en vigueur (`liste-fonctionnalites.md`,
+  `publication.md`, `conseils.md`), mises à jour ici.
 
-### Impacts sur les autres specs (à reporter à l'implémentation)
+### Impacts reportés sur les autres specs
 
 - `liste-fonctionnalites.md` : README → page Fonctionnalités du site (besoin, critères, solution, décisions).
-- `publication.md` : § Page de téléchargement (nouvelles pages, menu à onze entrées), § Boutons de téléchargement (une
-  rangée par README), § Badges d'état du README (cibles).
+- `publication.md` : § Menu du site (onze entrées), § Boutons de téléchargement (une rangée par README).
 - `conseils.md` : la concordance avec « le README » devient la concordance avec la page Fonctionnalités.
-- `CLAUDE.md` : étape 4 « Documenter sur le site » ; la règle d'une fonctionnalité (carte, puce, ligne) vise le site.
+- `estimateur-modele.md` : le schéma de l'estimation est une liste sur la page Apprentissage.
+- `carte-du-code.md` : le menu de la carte du code a onze entrées.
+- `CLAUDE.md` et la skill `kairos-spec` : étape 4, une fonctionnalité = carte, puce et ligne de la page Fonctionnalités.

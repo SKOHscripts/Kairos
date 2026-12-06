@@ -1,6 +1,6 @@
 ---
 name: kairos-spec
-description: Applique le workflow « spécification d'abord » du dépôt Kairos à tout changement (feature, correctif, refactor) - rédiger ou compléter la spec de domaine dans docs/spec/ avant de coder, puis la remettre bijective avec le code, consigner les micro-décisions, et décider si le README est concerné. À utiliser avant d'implémenter quoi que ce soit dans kmp/, quand on écrit ou relit une spec, ou quand on vérifie qu'une spec et le code disent la même chose.
+description: Applique le workflow « spécification d'abord » du dépôt Kairos à tout changement (feature, correctif, refactor) - rédiger ou compléter la spec de domaine dans docs/spec/ avant de coder, puis la remettre bijective avec le code, consigner les micro-décisions, et décider si le site (et donc le lien du README) est concerné. À utiliser avant d'implémenter quoi que ce soit dans kmp/, quand on écrit ou relit une spec, ou quand on vérifie qu'une spec et le code disent la même chose.
 ---
 
 # Workflow spécification d'abord (Kairos)
@@ -81,16 +81,20 @@ Checklist avant de pousser :
       changement (spec ou code, selon ce qui fait foi : le code fait foi
       pour un comportement voulu et testé).
 
-## 4. README : seulement si c'est une feature
+## 4. Site : seulement si c'est une feature
 
-- Fonctionnalité visible par l'utilisateur → `README.md` (EN) **et** `README.fr.md` (FR), en termes
-  d'usage, **et une carte du catalogue** (`kmp/ui/.../ui/guide/FeatureCatalog.kt` : carte, `README_FEATURES`, `since` =
+- Depuis le 2026-12-06 (décision wip 0002, `docs/spec/site-utilisateur.md`), ce qui sert à l'utilisateur va sur le
+  site ; le README n'en garde que les titres et un lien.
+- Fonctionnalité visible par l'utilisateur → page Fonctionnalités du site, `site/pages/en/features.md` (EN) **et**
+  `site/pages/fr/features.md` (FR), une puce en gras en termes d'usage, **et une carte du catalogue** (`kmp/ui/.../ui/guide/FeatureCatalog.kt` : carte, `README_FEATURES`, `since` =
   version de livraison, `platforms` si elle n'existe pas partout, textes dans les six langues), **une seule** : une fonctionnalité
   par carte, une carte par fonctionnalité. Plus **une ligne du tableau** « Feature list » / « Liste des fonctionnalités » des deux
-  README (chapitre, titre de la carte, version, plateformes, dans l'ordre du catalogue). `FeatureCatalogTest`
+  pages (chapitre, titre de la carte, version, plateformes, dans l'ordre du catalogue). `FeatureCatalogTest`
   (`readmeFeaturesAreCovered`, `oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`, `readmeTableMatchesCatalog`) casse sinon
   (`docs/spec/liste-fonctionnalites.md`).
-- Correctif, refactor, décision technique → **pas** de README, seulement la
+- Une autre page du site change (installation, réglages, apprentissage) → sa source dans `site/pages/`, dans
+  les deux langues ; `python3 kmp/tools/make_site_pages.py --check`.
+- Correctif, refactor, décision technique → **ni** site **ni** README, seulement la
   spec.
 - Version publiée → notes Fastlane FR et EN
   (`fastlane/metadata/android/*/changelogs/<versionCode>.txt`).

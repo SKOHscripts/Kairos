@@ -226,10 +226,12 @@ interface DurationEstimator {
   spreads)` ;
   `withLearnedEstimates` en est la projection `snapshot`. Voir « Prévisions ».
 
-### Chemin d'estimation (référence des schémas des README)
+### Chemin d'estimation (référence des schémas de la page Apprentissage)
 
-Les README (`README.md` § « How the estimate is chosen », `README.fr.md` § « Comment l’estimation est choisie ») donnent le
-chemin sous forme d'organigramme Mermaid et de tableau de leviers. Cette spec en est la référence : **les deux schémas se
+La page Apprentissage du site (`site/pages/en/machine-learning.md` § « How the estimate is chosen »,
+`site/pages/fr/machine-learning.md` § « Comment l’estimation est choisie » ; dans les README jusqu'au 2026-12-06,
+`site-utilisateur.md`) donne le chemin sous forme de liste numérotée (organigramme Mermaid dans les README avant) et de
+tableau de leviers. Cette spec en est la référence : **les deux schémas se
 relisent à chaque changement d'une constante ou de l'ordre des niveaux** (aucun test ne les compare au code).
 
 | Étape | Condition pour répondre | Fiable si | Constantes et réglages | Code |
@@ -627,6 +629,9 @@ texte modifiable à la main). Écartés : des images SVG EN + FR (deux fichiers 
 rééditer quand un seuil change), un simple tableau (moins parlant pour un chemin à embranchements). Les décisions du
 schéma sont rectangulaires et arrondies, non en losange : les losanges de Mermaid rendent l'organigramme trois fois plus
 haut. Les seuils sont ceux du code (tableau ci-dessus) ; la page des leviers ne promet rien que le code ne fasse.
+**Rouvert le 2026-12-06** (`site-utilisateur.md`) : la section passe sur la page Apprentissage du site, qui n'exécute
+aucun script ; l'organigramme y devient une **liste numérotée** des étapes (mêmes niveaux, mêmes seuils), et le
+contrôle des pages refuse tout bloc Mermaid. Écarté : une image SVG du schéma (les raisons ci-dessus valent toujours).
 
 **Vocabulaire « machine learning » (demande du propriétaire du 2026-11-03)** : la fonctionnalité se présente comme du
 **machine learning sur l'appareil**, plus parlant et plus accrocheur que « modèle ». Partout où l'utilisateur lit « le

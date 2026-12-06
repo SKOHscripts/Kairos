@@ -58,7 +58,8 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
 - **Un jeu de boutons** (badges SVG aux couleurs du thème « océan » en tonal clair, fond `#DAE2FF`, texte et icône `#1C2F59`, forme de pilule ; changé le
   2026-10-27 : primaire plein miel, texte blanc, avant) aux deux
   endroits où l'utilisateur vient télécharger : **la page GitHub Pages** (les six langues, sous l'accroche) et **le README**
-  (`README.md` en anglais, `README.fr.md` en français : en tête, à la place du lien « Download », et dans « Install »).
+  (`README.md` en anglais, `README.fr.md` en français : en tête, à la place du lien « Download » ; aussi dans « Install »
+  jusqu'au 2026-12-06, date où cette section est partie sur la page Installer du site, `site-utilisateur.md`).
 - Huit boutons, dans cet ordre : **F-Droid** (« Get it on F-Droid », le paquet est publié), **Obtainium** (ajoute Kairos à
   Obtainium, qui suit les releases GitHub), **APK** (le fichier `Kairos-android.apk` de la dernière version), **Microsoft
   Store** (« Get it on Microsoft Store », la fiche « Kairos Planner », en ligne depuis le 2026-12-01, ajouté le même jour,
@@ -389,10 +390,14 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `kmp/tools/make_habits_page.py` depuis `HabitScience.kt` et les `strings.xml`, en six langues (`habitudes/`,
   `<langue>/habits/`), avec le menu de la page de téléchargement de sa langue (liens relatifs un niveau plus bas, aucune
   entrée courante) ; elle n'est pas une entrée du menu.
-- **Menu du site (2026-11-15, demande du propriétaire)** : toutes les pages du site (les six pages de téléchargement, les
-  deux pages « histoire », la carte du code `code/`, les pages « Habitudes » et la politique de confidentialité) portent dans leur en-tête le même menu, dans la langue de la page,
-  à côté du sélecteur de langue qui ne change pas. Six entrées, dans cet ordre : **Télécharger** (la page de
-  téléchargement de la langue), **Histoire** (la page « histoire » de la langue ; en espagnol, allemand, russe et italien,
+- **Menu du site (2026-11-15, demande du propriétaire ; onze entrées depuis le 2026-12-06, `site-utilisateur.md`)** :
+  toutes les pages du site (les six pages de téléchargement, les deux pages « histoire », la carte du code `code/`, les
+  pages « Habitudes », la politique de confidentialité et les pages utilisateur de `site-utilisateur.md`) portent dans
+  leur en-tête le même menu, dans la langue de la page, à côté du sélecteur de langue qui ne change pas. Onze entrées,
+  dans cet ordre : **Télécharger** (la page de téléchargement de la langue), **Fonctionnalités**, **Installer**,
+  **Feuille de route**, **Apprentissage**, **Réglages** (les pages utilisateur de la langue, `fonctionnalites/`…
+  en français, `en/features/`… en anglais ; en espagnol, allemand, russe et italien, les pages anglaises, libellé
+  suivi de la langue, `hreflang="en"`, jusqu'à leur traduction, #323), **Histoire** (la page « histoire » de la langue ; en espagnol, allemand, russe et italien,
   la page anglaise, libellé suivi de la langue, `hreflang="en"`), **Version web** (`app/`, ou `preview/` tant qu'aucune
   version stable n'existe : le marqueur `@@WEB@@` que `pages.yml` remplace, aussi dans les pages « histoire » ; la carte
   du code le reçoit par `--web`), **Carte du code** (`code/`), **Code source** (le dépôt GitHub), **Soutenir** (la page de
@@ -400,12 +405,18 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   - Forme : à 720 px et plus, une rangée de liens dans l'en-tête ; en dessous, un **bouton « Menu »** (icône Material
     Symbols `menu`, SVG en ligne) qui déplie la liste (`<details>` / `<summary>`), sans JavaScript, comme le reste du
     site. Les deux formes sont dans la page, l'une cachée par CSS selon la largeur ; cibles de 48 px.
-  - Libellés : FR Télécharger, Histoire, Version web, Carte du code, Code source, Soutenir ; EN Download, Story, Web
-    version, Code map, Source code, Support ; ES Descargar, Historia (en inglés), Versión web, Mapa del código, Código
-    fuente, Apoyar ; DE Herunterladen, Geschichte (auf Englisch), Webversion, Code-Karte, Quellcode, Unterstützen ; RU
-    Скачать, История (на английском), Веб-версия, Карта кода, Исходный код, Поддержать ; IT Scarica, Storia (in
-    inglese), Versione web, Mappa del codice, Codice sorgente, Sostieni. La carte du code est en anglais.
-  - `kmp/tools/validate_menu.py` (lancé par `metadata.yml`) vérifie que chaque page versionnée porte les six entrées, dans
+  - Libellés (les cinq pages utilisateur entre Télécharger et Histoire, `LABELS` de `validate_menu.py`) : FR
+    Télécharger, Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du
+    code, Code source, Soutenir ; EN Download, Features, Install, Roadmap, Machine learning, Settings, Story, Web
+    version, Code map, Source code, Support ; ES Descargar, Funciones, Instalar, Hoja de ruta, Aprendizaje
+    automático, Ajustes, Historia, Versión web, Mapa del código, Código fuente, Apoyar ; DE Herunterladen, Funktionen,
+    Installieren, Fahrplan, Maschinelles Lernen, Einstellungen, Geschichte, Webversion, Code-Karte, Quellcode,
+    Unterstützen ; RU Скачать, Возможности, Установка, Дорожная карта, Машинное обучение, Настройки, История,
+    Веб-версия, Карта кода, Исходный код, Поддержать ; IT Scarica, Funzionalità, Installare, Tabella di marcia,
+    Apprendimento automatico, Impostazioni, Storia, Versione web, Mappa del codice, Codice sorgente, Sostieni. Dans ces
+    quatre langues, les six entrées qui mènent à une page anglaise (Fonctionnalités à Histoire) sont suivies de
+    « (en inglés) », « (auf Englisch) », « (на английском) », « (in inglese) ». La carte du code est en anglais.
+  - `kmp/tools/validate_menu.py` (lancé par `metadata.yml`) vérifie que chaque page versionnée porte les onze entrées, dans
     l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes ; `test_make_code_map.py` vérifie le
     menu de la carte du code.
 - `site/index.html` (français), `site/en/`, `site/es/`, `site/de/`, `site/ru/` et `site/it/` (`index.html` chacun, 3.11.0),
@@ -521,7 +532,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   Microsoft Store, Windows, Linux, macOS) ne se traduisent pas.
 - **Régénération** : le script (`fontTools` pour les tracés, le paquet `@material-symbols/svg-400` comme `make_icons.py`) est lancé à la
   main quand un texte, une icône ou la couleur du thème change ; la CI ne le relance pas. Un test de CI (`kmp/tools/validate_badges.py`,
-  workflow `metadata.yml`, qui se déclenche sur `site/**` et les README) vérifie que les 48 fichiers existent, que chaque page porte une rangée des huit boutons dans sa langue et chaque README deux (en tête, puis dans « Install »), qu'aucun badge référencé n'est absent, et qu'aucun « bientôt sur F-Droid » ne reste.
+  workflow `metadata.yml`, qui se déclenche sur `site/**` et les README) vérifie que les 48 fichiers existent, que chaque page porte une rangée des huit boutons dans sa langue et chaque README une (en tête ; deux jusqu'au 2026-12-06, `site-utilisateur.md`), qu'aucun badge référencé n'est absent, et qu'aucun « bientôt sur F-Droid » ne reste.
 - **Cibles** : F-Droid `https://f-droid.org/packages/com.skohscripts.kairos/` ; Obtainium `obtainium://add/https://github.com/SKOHscripts/Kairos`
   sur la page, `https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/SKOHscripts/Kairos` dans le README (GitHub retire
   les liens aux schémas inconnus) ; Microsoft Store `https://apps.microsoft.com/detail/9MX45HFZ42TF` partout ; APK, Windows, Linux, macOS : `@@DL@@/<fichier>` sur la page (release stable, ou dernière préversion), `…/releases/latest/download/<fichier>`

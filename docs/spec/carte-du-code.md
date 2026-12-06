@@ -85,7 +85,8 @@ Python 3, bibliothèque standard seulement, comme les autres outils de `kmp/tool
   polices Roboto servies par le site (`../fonts/roboto_regular.ttf`, `roboto_medium.ttf`, `roboto_bold.ttf`, les noms de
   `composeResources/font/` copiés par `pages.yml` ; corrigé le 2026-11-15, la première version cherchait
   `Roboto-Regular.ttf` et se rabattait sur la police du système) avec repli sur la police du système.
-- En-tête du site : logo (`../icon.png`), nom, et le **menu du site** en anglais, entrée « Code map » courante
+- En-tête du site : logo (`../icon.png`), nom, et le **menu du site** en anglais (onze entrées depuis le
+  2026-12-06, `site-utilisateur.md`), entrée « Code map » courante
   (`publication.md` § Menu du site ; `menu()`, `test_page_carries_the_site_menu`).
 - **Graphe en SVG**, calculé par le script (pas de mise en page au navigateur) : une colonne par module dans l'ordre des
   dépendances (`core`, `data`, `ui`, puis les trois applications), une boîte par paquet triée par nom, des courbes de
