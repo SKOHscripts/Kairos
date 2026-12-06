@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.7.0](https://github.com/SKOHscripts/Kairos/compare/v4.6.1...v4.7.0) (2026-12-06)
+
+
+### Features
+
+* **site:** add a Roadmap page built from the version milestones [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([7aad07e](https://github.com/SKOHscripts/Kairos/commit/7aad07e0cc5f2d6468325fb637ff86569f760980))
+* **site:** add Features, Install, Machine learning and Settings pages [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([38369ff](https://github.com/SKOHscripts/Kairos/commit/38369fff71cb17cf52ce5edc06a3ed051ebbc8a6))
+* **site:** publish the user pages and add them to the site menu [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([16ec261](https://github.com/SKOHscripts/Kairos/commit/16ec26129785002f18c3a46b14a11738430920e2))
+
+
+### Specs and documentation
+
+* **claude:** document user content on the site first [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([bf262fe](https://github.com/SKOHscripts/Kairos/commit/bf262feaf4cf8600ce20db73274b9ea35846c901))
+* **readme:** link each user section to its page on the site [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([c13c107](https://github.com/SKOHscripts/Kairos/commit/c13c10745f030b7043c7ae8b29449fb8add32487))
+* **roadmap:** plan the [wip] suite issues in 4.7.0 to 4.10.0 [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([05cf906](https://github.com/SKOHscripts/Kairos/commit/05cf906d470878986b35f9e51e2d975ebc208cc1))
+* **spec:** specify the user site in French and English [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([48c8cf9](https://github.com/SKOHscripts/Kairos/commit/48c8cf9883524a68fd21303a0bd15be066b7e437))
+* **spec:** trace the user site and move the feature list rule to it [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([a648ff8](https://github.com/SKOHscripts/Kairos/commit/a648ff88608f2e9a34080cf50287c4eb9d835a93))
+
 ## [4.6.1](https://github.com/SKOHscripts/Kairos/compare/v4.6.0...v4.6.1) (2026-12-03)
 
 
