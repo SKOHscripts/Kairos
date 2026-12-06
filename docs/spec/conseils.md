@@ -135,7 +135,7 @@ Exemples ; les textes définitifs, avec leurs nombres, vivent dans les ressource
   l'Accueil, interrupteur coupé ou pour des services sans conseils ; l'interrupteur de « À propos » écrit et efface
   `tipsOff` aussitôt. La démonstration n'en a pas (`DemoStepsTest` : `widgets` et `tips` vides).
 - Concordance : chaque conseil désigne une carte du catalogue qui existe, dont les plateformes couvrent les siennes et
-  qui mène au même écran (`TipsCatalogTest`) ; la carte `tips` est reliée au README comme toute fonctionnalité
+  qui mène au même écran (`TipsCatalogTest`) ; la carte `tips` est reliée à la page Fonctionnalités du site comme toute fonctionnalité
   (`FeatureCatalogTest`).
 - Textes dans les six langues (`StringsParityTest`), cibles de 48 dp, 360 dp sans débordement, captures `--self-test`
   (`desktop-tip.png` en 900 px et `desktop-tip-narrow.png` en 360 px : le conseil `stats_correct`, au plus long texte ;
@@ -276,9 +276,10 @@ rien n'est retenu) ; `guide` est déjà dans `SyncScope.LOCAL_SETTINGS` (propre 
 - **Bandeau du stockage du navigateur ignoré** : il vit dans la vue Jour et les Réglages, pas dans la coquille, et le
   conseil n'apparaît que sur l'Accueil.
 
-### Concordance avec le catalogue et le README
+### Concordance avec le catalogue et la page Fonctionnalités
 
-Demande du propriétaire (2026-11-15) : les cartes du catalogue, le README et les conseils restent synchronisés.
+Demande du propriétaire (2026-11-15) : les cartes du catalogue, le README (la page Fonctionnalités du site depuis le
+2026-12-06, `site-utilisateur.md`) et les conseils restent synchronisés.
 
 - Chaque `TipId` porte la carte qu'il fait découvrir (`card`), par exemple `stats_calibration` → `stats`,
   `stats_correct` → `stats_correct`, `timer` → `time`, `recurrence` → `recurrence`, `widgets` → `widgets`,
@@ -289,7 +290,7 @@ Demande du propriétaire (2026-11-15) : les cartes du catalogue, le README et le
   chaque conseil d'équipe désigne une carte du chapitre `TEAM`. Supprimer ou déplacer une carte casse donc le test du
   conseil qui la cite.
 - Les conseils eux-mêmes sont une fonctionnalité : carte `tips` (chapitre « Premiers pas », `since` 4.2.0, icône
-  `Lightbulb`), puce de la section Features et ligne du tableau des deux README, reliées par `README_FEATURES`
+  `Lightbulb`), puce de « Features in detail » et ligne du tableau de la page Fonctionnalités (anglais et français), reliées par `README_FEATURES`
   (`FeatureCatalogTest`, règle de livraison de `visite-guidee.md`).
 
 ### Décisions validées (propriétaire, 2026-11-15)

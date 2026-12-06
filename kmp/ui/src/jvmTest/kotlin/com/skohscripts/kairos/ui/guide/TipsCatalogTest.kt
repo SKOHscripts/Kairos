@@ -11,10 +11,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Concordance des conseils avec le catalogue et le README (docs/spec/conseils.md § Concordance, demande du propriétaire du
- * 2026-11-15) : chaque conseil désigne une carte qui existe, dont les plateformes couvrent les siennes et qui mène au même
+ * Concordance des conseils avec le catalogue et la page Fonctionnalités du site (docs/spec/conseils.md § Concordance,
+ * demande du propriétaire du 2026-11-15) : chaque conseil désigne une carte qui existe, dont les plateformes couvrent les siennes et qui mène au même
  * écran. Supprimer ou déplacer une carte casse donc ce test pour le conseil qui la cite ; la carte `tips` elle-même est reliée
- * au README par `FeatureCatalogTest`.
+ * à la page Fonctionnalités par `FeatureCatalogTest`.
  */
 class TipsCatalogTest {
     private val cards = FeatureCatalog.cards.associateBy { it.id }

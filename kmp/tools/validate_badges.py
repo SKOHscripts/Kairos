@@ -3,8 +3,9 @@
 Échoue (code 1) si :
 
 - un des 48 badges `site/badges/<langue>/<id>.svg` (6 langues × 8 boutons) manque ou n'est pas un SVG ;
-- une page (`site/index.html`, `site/<langue>/index.html`) ne porte pas une rangée des huit boutons dans sa langue, ou un README
-  (`README.md`, `README.fr.md`) pas deux (en tête, puis dans « Install »), ou référence un badge qui n'existe pas ;
+- une page (`site/index.html`, `site/<langue>/index.html`) ou un README (`README.md`, `README.fr.md`, en tête) ne porte pas
+  une rangée des huit boutons dans sa langue, ou référence un badge qui n'existe pas (la seconde rangée des README, dans
+  « Install », a quitté le README avec cette section le 2026-12-06 : docs/spec/site-utilisateur.md) ;
 - « bientôt sur F-Droid » (ou son équivalent) reste dans une page ou un README.
 
 Sans dépendance :
@@ -39,8 +40,8 @@ def main() -> None:
         text = (ROOT / name).read_text(encoding="utf-8")
         code = lang.removeprefix("readme-")
         used = re.findall(r"badges/([a-z]{2})/([a-z]+)\.svg", text)
-        # Une rangée sur une page ; deux dans un README (en tête, puis dans « Install »).
-        rows = 2 if lang.startswith("readme-") else 1
+        # Une rangée par page et par README (en tête).
+        rows = 1
         if sorted(i for _, i in used) != sorted(IDS * rows):
             errors.append(f"{name} : {rows} rangée(s) des huit boutons attendue(s) ({', '.join(IDS)}), trouvés : {[i for _, i in used]}")
         for found_lang, ident in used:

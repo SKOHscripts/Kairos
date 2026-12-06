@@ -402,7 +402,9 @@ MENU_ICON = ('<svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960
 
 def menu(web: str) -> str:
     """Le menu du site (docs/spec/publication.md § Menu du site), en anglais, « Code map » courant ; [web] : `app/` ou `preview/`."""
-    entries = [("Download", "../en/"), ("Story", "../en/story/"), ("Web version", "../" + web), ("Code map", "./"),
+    entries = [("Download", "../en/"), ("Features", "../en/features/"), ("Install", "../en/install/"),
+               ("Roadmap", "../en/roadmap/"), ("Machine learning", "../en/machine-learning/"), ("Settings", "../en/settings/"),
+               ("Story", "../en/story/"), ("Web version", "../" + web), ("Code map", "./"),
                ("Source code", "https://github.com/SKOHscripts/Kairos"), ("Support", "https://skohscripts.github.io/donate.github.io/")]
     links = "".join(f'<a href="{html.escape(href)}"' + (' aria-current="page"' if label == "Code map" else "") + f">{label}</a>"
                     for label, href in entries)

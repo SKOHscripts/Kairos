@@ -1,16 +1,19 @@
 # Liste complète des fonctionnalités
 
 _Rôle : un écran « Liste de fonctionnalités », accessible depuis l'Accueil, qui montre **toutes** les fonctionnalités de Kairos
-(et grossit à chaque version), et un tableau récapitulatif du README, tenus en phase avec le catalogue par des tests. Fichiers
+(et grossit à chaque version), et un tableau récapitulatif de la page Fonctionnalités du site (dans le README jusqu'au
+2026-12-06), tenus en phase avec le catalogue par des tests. Fichiers
 couverts (3.13.0) : `kmp/ui/.../guide/FeatureCatalog.kt` (cartes, `README_FEATURES`), `kmp/ui/.../screens/FeatureListScreen.kt`
 (nouveau), `ui/screens/HomeScreen.kt` (le bouton), `ui/navigation/Secondary.kt` et `AppShell.kt` (écran secondaire),
 `kmp/core/.../text/SearchFold.kt` (recherche, pur), `kmp/tools/make_icons.py` et `KairosIcons` (icônes), `values*/strings.xml`
-(cartes et écran), `README.md` et `README.fr.md` (section « Feature list » / « Liste des fonctionnalités »). Tests :
+(cartes et écran), `site/pages/en/features.md` et `site/pages/fr/features.md` (section « Feature list » / « Liste des
+fonctionnalités », dans `README.md` et `README.fr.md` jusqu'au 2026-12-06, `site-utilisateur.md`). Tests :
 `FeatureCatalogTest`, `SearchFoldTest` (core), `FeatureListUiTest` (desktopApp), `GuideSpotUiTest` (positions lues dans le catalogue),
 captures `desktop-features.png` et `desktop-features-narrow.png` de l'auto-test._
 
 État : demandée le 2026-10-26 (issue #153), spécifiée le même jour, **implémentée le 2026-10-28** (sortira en 3.13.0) ; inventaire
-fait le même jour (§ Inventaire).
+fait le même jour (§ Inventaire). Puces et tableau **déplacés du README vers la page Fonctionnalités du site** le
+2026-12-06 (`site-utilisateur.md`, décision wip 0002).
 
 ## 1. Besoin métier (cahier des charges)
 
@@ -43,15 +46,17 @@ d'ensemble dans le README. On veut une liste unique, complète, qui s'enrichit �
   migration).
 - **Hub « Découvrir Kairos » conservé** : il reste le parcours guidé par chapitre (première tâche, visites, démonstration) ; la liste est
   la vue à plat, avec recherche. Les deux lisent **le même catalogue** : une fonctionnalité n'est décrite qu'une fois.
-- **README** (anglais et français) : la section « Features » / « Fonctionnalités » est **conservée** ; une section **« Feature list » /
-  « Liste des fonctionnalités »** la complète par un **tableau récapitulatif** : chapitre, fonctionnalité, depuis, plateformes. Le
-  tableau dit la même chose que la liste de l'application.
+- **Page Fonctionnalités du site** (anglais et français ; le README jusqu'au 2026-12-06) : les fonctionnalités en gras de
+  « Features in detail » / « Fonctionnalités en détail », puis une section **« Feature list » / « Liste des fonctionnalités »**,
+  un **tableau récapitulatif** : chapitre, fonctionnalité, depuis, plateformes. Le tableau dit la même chose que la liste de
+  l'application. Le README n'en garde que les titres et un lien vers la page.
 
 ### Critères de succès
 
-- Chaque fonctionnalité en gras de la section « Features » du README a **sa propre carte** (plus de carte partagée) et chaque carte a
-  une entrée dans le README : le catalogue, la liste de l'application et le README ont **le même ensemble** (`FeatureCatalogTest`).
-- Le tableau récapitulatif du README (anglais, puis français) porte exactement les cartes du catalogue, dans l'ordre, avec leur
+- Chaque fonctionnalité en gras de la page Fonctionnalités (`site/pages/en/features.md`) a **sa propre carte** (plus de carte
+  partagée) et chaque carte y a une entrée : le catalogue, la liste de l'application et la page ont **le même ensemble**
+  (`FeatureCatalogTest`).
+- Le tableau récapitulatif de la page (anglais, puis français) porte exactement les cartes du catalogue, dans l'ordre, avec leur
   chapitre, leur version et leurs plateformes (`FeatureCatalogTest.readmeTableMatchesCatalog`).
 - Aucune carte n'a une version postérieure à la mineure suivante de l'application, ou à sa majeure suivante (`X+1.0.0`), celle en préparation
   (`FeatureCatalogTest.noCardIsNewerThanTheApp`) ; toute fonctionnalité nouvelle a une carte et une ligne du tableau
@@ -67,7 +72,7 @@ d'ensemble dans le README. On veut une liste unique, complète, qui s'enrichit �
 
 - Filtre par plateforme (la pastille suffit), tri alphabétique, favoris, mémoire de la recherche.
 - Une fiche détaillée par fonctionnalité (la carte renvoie à l'écran ou au guide, qui l'expliquent déjà).
-- Un tableau du README **généré** par un script (choix du propriétaire : tenu à la main, vérifié par un test).
+- Un tableau **généré** par un script (choix du propriétaire : tenu à la main, vérifié par un test).
 - Le contenu des fiches du magasin et de la page web : ils ne reprennent pas la liste.
 
 ## 2. Solution technique
@@ -160,19 +165,22 @@ Résultat : **61 cartes pour 61 fonctionnalités du README**, une à une.
   la seule couleur. Écarté : une description d'ensemble posée sur la carte en effaçant ses textes (`clearAndSetSemantics`), qui les
   rendait introuvables aux tests et doublait la lecture.
 
-### README
+### Page Fonctionnalités du site
 
-- Section **« Feature list »** (`README.md`) et **« Liste des fonctionnalités »** (`README.fr.md`), après la section « Features » et avant
-  « Settings » (resp. « Fonctionnalités » et « Réglages ») : une phrase d'introduction, puis un tableau
+- Depuis le 2026-12-06 (`site-utilisateur.md`), la section **« Feature list »** est dans `site/pages/en/features.md` et
+  **« Liste des fonctionnalités »** dans `site/pages/fr/features.md`, après « Features in detail » (resp. « Fonctionnalités en
+  détail »), où sont les puces en gras ; elles étaient avant dans `README.md` et `README.fr.md`, après « Features » et avant
+  « Settings ». La section : une phrase d'introduction, puis un tableau
   `| Chapter | Feature | Since | Platforms |` (`| Chapitre | Fonctionnalité | Depuis | Plateformes |`), une ligne par carte, **dans l'ordre du
-  catalogue**, titre = le titre de la carte dans la langue du README (`values/strings.xml`, `values-fr/strings.xml`), plateformes « All » /
+  catalogue**, titre = le titre de la carte dans la langue de la page (`values/strings.xml`, `values-fr/strings.xml`), plateformes « All » /
   « Toutes » ou la liste. `FeatureCatalogTest.readmeTableMatchesCatalog` lit la section jusqu'au prochain `\n## ` et compare ligne à ligne
   (sans tenir compte des accents ni de la casse).
-- La section « Features » garde ses puces en gras (`readmeFeaturesAreCovered`) ; le tableau n'en change pas la lecture (le test ne lit
+- « Features in detail » garde ses puces en gras (`readmeFeaturesAreCovered` lit la page entre « ## Features in detail » et
+  « ## Feature list ») ; le tableau n'en change pas la lecture (le test ne lit
   que les lignes qui commencent par `- **`).
 - **Procédure à chaque version** (consignée dans `CLAUDE.md`, étape 4, et la skill `kairos-spec`, § 4) : une fonctionnalité visible de
-  l'utilisateur = une carte (`since` = la version, `platforms`), ses textes dans les six langues, une puce du README (EN et FR), une ligne
-  du tableau (EN et FR). Le test échoue sinon.
+  l'utilisateur = une carte (`since` = la version, `platforms`), ses textes dans les six langues, une puce de la page Fonctionnalités (EN et
+  FR), une ligne du tableau (EN et FR). Le test échoue sinon.
 
 ### Textes
 
@@ -187,9 +195,10 @@ Résultat : **61 cartes pour 61 fonctionnalités du README**, une à une.
 - **Hub conservé, liste à plat** (choix du propriétaire) : le hub est un parcours guidé, la liste un catalogue consultable ; une seule source
   (`FeatureCatalog`).
 - **Un écran secondaire**, pas un dialogue : plus de cinquante entrées avec recherche tiennent mal dans une fenêtre étroite.
-- **Une carte par fonctionnalité du README** (choix du propriétaire) : le README, le catalogue et la liste disent exactement la même chose ;
+- **Une carte par fonctionnalité du README** (choix du propriétaire), devenue « de la page Fonctionnalités » le 2026-12-06 : la page,
+  le catalogue et la liste disent exactement la même chose ;
   coût : une dizaine de textes et d'icônes de plus dans six langues, une fois.
-- **Tableau du README tenu à la main**, vérifié par un test (choix du propriétaire) plutôt que généré : un script de plus à maintenir pour
+- **Tableau tenu à la main**, vérifié par un test (choix du propriétaire) plutôt que généré : un script de plus à maintenir pour
   un fichier qu'on relit de toute façon ; le test garantit l'absence de divergence.
 - **Pas de filtre par plateforme** (choix du propriétaire) : la pastille suffit, la recherche et le filtre de version couvrent le reste.
 - **Équipe masqué sans l'espace Équipe** : l'invariant d'isolation du mode solo vaut pour cette liste comme pour le hub.
@@ -200,6 +209,9 @@ Résultat : **61 cartes pour 61 fonctionnalités du README**, une à une.
   2026-11-03** (première carte 4.0.0, estimateur par modèle, #99) : la majeure suivante (`X+1.0.0`) est admise aussi, le cycle
   préparant une version majeure après la dernière mineure. Écarté : bumper
   la version dans la première PR du cycle (une version « 3.13.0 » construite sans ses fonctionnalités).
+- **La liste quitte le README pour le site** (propriétaire, 2026-12-06, décision wip 0002, `site-utilisateur.md`) : les
+  utilisateurs lisent le site ; puces et tableau vivent dans `site/pages/*/features.md`, le README n'en garde qu'un lien.
+  Écarté : garder la liste aux deux endroits (deux copies qui divergent).
 
 ### Impacts sur les specs existantes
 
