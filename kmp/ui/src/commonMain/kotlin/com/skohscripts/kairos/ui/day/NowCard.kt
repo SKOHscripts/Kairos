@@ -53,6 +53,7 @@ import com.skohscripts.kairos.ui.generated.resources.alerts_hint_battery_action
 import com.skohscripts.kairos.ui.generated.resources.alerts_hint_exact
 import com.skohscripts.kairos.ui.generated.resources.alerts_hint_exact_action
 import com.skohscripts.kairos.ui.generated.resources.alerts_unavailable
+import com.skohscripts.kairos.ui.generated.resources.now_mini_timer
 import com.skohscripts.kairos.ui.generated.resources.now_running_empty
 import com.skohscripts.kairos.ui.generated.resources.now_running_remaining
 import com.skohscripts.kairos.ui.generated.resources.now_running_estimate
@@ -100,8 +101,9 @@ private fun AlertsOptIn(state: NotifyState, onEnable: () -> Unit, hints: Set<Not
 
 /**
  * « En ce moment » (surface inverse, seul élément sombre posé dans la page) :
- * la tâche du chrono, son minuteur vivant, l'estimé, « Arrêter le chrono ».
+ * la tâche du chrono, son minuteur vivant, l'estimé, « Arrêter le chrono » et, sur le bureau, « Mini-fenêtre ».
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RunningCard(
     view: DayView,
@@ -111,6 +113,8 @@ internal fun RunningCard(
     /** Occurrences passées et réglages, pour dire ce qui reste quand la tâche dérape (docs/spec/previsions-taches.md § Étape D). */
     history: List<DurationEstimator.Sample> = emptyList(),
     settings: Settings? = null,
+    /** « Mini-fenêtre » (bureau, docs/spec/chrono-visible.md) ; `null` : pas de bouton (Android, web, démonstration). */
+    onMiniTimer: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Card(
@@ -144,14 +148,28 @@ internal fun RunningCard(
                     )
                 }
             }
-            DemoMark(DemoSpot.TIMER_STOP) {
-                KairosButton(
-                    onClick = onStop,
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.inversePrimary, contentColor = scheme.onPrimaryContainer),
-                    contentPadding = KairosButtonIconPadding,
-                ) {
-                    Icon(KairosIcons.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(Res.string.action_timer_stop), modifier = Modifier.padding(start = 6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DemoMark(DemoSpot.TIMER_STOP) {
+                    KairosButton(
+                        onClick = onStop,
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.inversePrimary, contentColor = scheme.onPrimaryContainer),
+                        contentPadding = KairosButtonIconPadding,
+                    ) {
+                        Icon(KairosIcons.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.action_timer_stop), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+                // Mini-fenêtre (docs/spec/chrono-visible.md) : bouton de texte, l'action secondaire de la carte, à la couleur
+                // d'accent de la surface inverse.
+                onMiniTimer?.let { open ->
+                    KairosTextButton(
+                        onClick = open,
+                        colors = ButtonDefaults.textButtonColors(contentColor = scheme.inversePrimary),
+                        contentPadding = KairosButtonIconPadding,
+                    ) {
+                        Icon(KairosIcons.PictureInPictureAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.now_mini_timer), modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }

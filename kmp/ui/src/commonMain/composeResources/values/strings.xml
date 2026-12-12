@@ -376,6 +376,11 @@
     <string name="settings_pomodoro_help">One bell. 0 = no break suggested.</string>
     <string name="settings_sound">Bells with alerts</string>
     <string name="settings_sound_help">One bell for a break, the estimate or the automatic stop; two for a forgotten timer.</string>
+    <string name="settings_mini_timer">Mini window when Kairos is minimized</string>
+    <string name="settings_mini_timer_help">While a timer runs: the time and its buttons, always on top.</string>
+    <string name="now_mini_timer">Mini window</string>
+    <string name="mini_timer_back">Back to Kairos</string>
+    <string name="mini_timer_close">Close the mini window</string>
     <string name="settings_saved">Settings saved.</string>
     <string name="notif_channel_chrono">Running timer</string>
     <string name="notif_channel_alerts">Timer alerts</string>
@@ -2245,6 +2250,8 @@
     <string name="recap_interruptions_afternoon">mostly on %1$s afternoons</string>
     <string name="card_interruptions_title">Interruptions</string>
     <string name="card_interruptions_body">Just interrupted? Say so in one gesture, after the fact: roughly how long and, if you like, by what. The timer is paused retroactively. The statistics show how many, the time lost, when and where from, and the usual interruptions are taken off your available time.</string>
+    <string name="card_mini_timer_title">Timer mini window</string>
+    <string name="card_mini_timer_body">On desktop, while Kairos is minimized, a small window stays on top of the others with the running timer: its time, its estimate, and Stop, Interrupted and Back to Kairos. “Mini window” on the “Right now” card opens it; Settings → Timer and statistics turns off the automatic opening.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Your day</string>
     <string name="day_brief_title_rest">The rest of your day</string>

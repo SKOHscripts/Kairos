@@ -53,6 +53,8 @@ import com.skohscripts.kairos.ui.settings.SettingsCategory
 import com.skohscripts.kairos.ui.settings.SettingsNav
 import com.skohscripts.kairos.ui.settings.SettingsScreen
 import kotlinx.coroutines.runBlocking
+import com.skohscripts.kairos.ui.chrono.MiniTimer
+import com.skohscripts.kairos.ui.chrono.rememberMiniTimerTask
 import com.skohscripts.kairos.ui.theme.KairosTheme
 import androidx.compose.ui.unit.Density
 import com.skohscripts.kairos.core.AppVersion
@@ -152,6 +154,17 @@ object SelfTest {
             }
         }
         val chrono: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.DAY) { timed } }
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : la carte seule, dans les deux thèmes et les deux styles, avec un
+        // temps au-delà de l'estimation (la pastille d'erreur) et sans estimation.
+        fun miniTimer(dark: Boolean, style: KairosStyle, over: Boolean): @Composable () -> Unit = {
+            KairosTheme(ThemeColors.schemeFor(Settings.DEFAULT_THEME_COLOR, null, dark), dark, style = style, accent = 0x2F6FED) {
+                val task = rememberMiniTimerTask(timed)
+                if (task != null) {
+                    val shown = if (over) task.copy(baseMinutes = 95, expectedMinutes = 90) else task.copy(expectedMinutes = null)
+                    MiniTimer(shown, timed.clock, {}, {}, {}, {})
+                }
+            }
+        }
         // Images des notes (docs/spec/notes-images.md) : une note à texte et deux images, une note faite d'une image seule.
         val imaged = runBlocking {
             DesktopServices.open(dataDir, inMemory = true).also { s ->
@@ -460,6 +473,10 @@ object SelfTest {
             // Ouverture réelle : l'Accueil, première destination ; Réglages dans la barre du haut (docs/spec/navigation-theme.md).
             Shot("launch", 1200, 1000, launch),
             Shot("launch-narrow", 360, 800, launch),
+            Shot("mini-timer", 320, 140, miniTimer(dark = false, KairosStyle.MATERIAL, over = false)),
+            Shot("mini-timer-over-dark", 320, 140, miniTimer(dark = true, KairosStyle.MATERIAL, over = true)),
+            Shot("mini-timer-cadran-over", 320, 140, miniTimer(dark = false, KairosStyle.CADRAN, over = true)),
+            Shot("mini-timer-cadran-dark", 320, 140, miniTimer(dark = true, KairosStyle.CADRAN, over = false)),
             // Réglages par catégories : deux volets (« Général » d'office), la liste seule à 360 dp, puis une catégorie par capture.
             Shot("settings", 900, 1000, settings),
             Shot("settings-narrow", 360, 1000, settings),

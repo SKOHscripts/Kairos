@@ -322,6 +322,14 @@ order (critical path). Cycles are refused.
   stretch and the deep-work slots interrupted; the Recap adds one line. Once there
   is enough history, the usual interruptions are taken off the available time, the
   timeline and the forecast by task; deep-work slots are assumed uninterrupted.
+- **Timer mini window** (desktop): while Kairos is minimized, a small window
+  stays on top of the others with the running timer, its time and its estimate (the
+  time turns red past the estimate), and four buttons: Stop, Interrupted (brings
+  Kairos back with the interruption panel open), Back to Kairos, Close. "Mini
+  window" on the "Right now" card opens it; it opens by itself when Kairos is
+  minimized during a timer, unless turned off in Settings → Timer and statistics.
+  It can be dragged anywhere and never takes the keyboard from the app you work in.
+  On Android, the timer notification offers "Interrupted" next to "Stop".
 - **Your day**: a card at the top of the Day view presents your day in the
   morning, then the rest of it: tasks left and their estimate, what is done and
   the time worked, deadlines today and this week, the time available, the share
@@ -590,6 +598,7 @@ version that brought it and the platforms it exists on.
 | Follow | Pomodoro bells | 4.1.0 | All |
 | Follow | Time spent in one tap | 4.5.0 | All |
 | Follow | Interruptions | 4.5.0 | All |
+| Follow | Timer mini window | 4.7.0 | Desktop |
 | Follow | Your day | 4.5.0 | All |
 | Follow | Learned durations | 3.4.0 | All |
 | Follow | Machine-learning estimates | 4.0.0 | All |

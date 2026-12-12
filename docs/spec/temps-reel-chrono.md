@@ -12,7 +12,8 @@ la section « Alertes du chrono » des Réglages (`reglages.md`), et par platefo
 `KairosProcess.kt`, `MainActivity.kt`, manifeste),
 `desktopApp/.../DesktopNotifier.kt` et `Main.kt`,
 `webApp/.../WebNotifier.kt` et `kairos-web.js` ; cloches : `kmp/core/.../alerts/Bell.kt`, `kmp/tools/make_bells.py`,
-`kmp/ui/.../composeResources/files/bell_*.wav`, `kmp/androidApp/src/main/res/raw/bell_*.wav`, `kmp/ui/.../chrono/Bells.kt`. Tests : `TimeTrackingTest`,
+`kmp/ui/.../composeResources/files/bell_*.wav`, `kmp/androidApp/src/main/res/raw/bell_*.wav`, `kmp/ui/.../chrono/Bells.kt` ;
+mini-fenêtre du bureau et « Dérangé » de la notification : `chrono-visible.md` (4.7.0). Tests : `TimeTrackingTest`,
 `ChronoAlertsTest`, `KairosRepositoryTest`, `DayScreenUiTest`
 (`timerRunsAlertsAndStops`), `ChronoGuardUiTest`, `ChronoNotifyUiTest`, `NotifyPromptTest`, `DesktopNotifierTest`, `SettingsFormTest`, `BellTest`, `BellFilesTest`._
 
@@ -77,6 +78,9 @@ l'application est en arrière-plan : Kairos les confie au système.
 - Un chrono survit à la fermeture de l'application, au rechargement de la
   page web et au redémarrage du téléphone : c'est un instant de départ en
   base.
+- **Chrono visible hors de Kairos** (issue #324, 4.7.0, `chrono-visible.md`) : sur le bureau, une mini-fenêtre toujours au
+  premier plan montre le chrono quand Kairos est réduit (bouton « Mini-fenêtre » de « En ce moment », ou d'elle-même à la
+  réduction) ; sur Android, la notification du chrono porte « Dérangé » à côté d'« Arrêter ».
 - **Le temps passé est le temps réellement couvert** (#195) : deux sessions
   d'une même tâche qui se chevauchent ne comptent qu'une fois le temps
   commun (10:00–11:00 et 10:30–11:30 font 90 min, pas 120). Un seul chrono
@@ -143,6 +147,9 @@ oublié » ne sonne qu'une fois.
   pause (« Pomodoro : pause après (min de concentration) », aide « Une cloche. 0 = pas de pause suggérée. »), puis le chrono
   oublié (aide « Deux cloches. »), puis l'arrêt automatique, puis l'interrupteur des cloches avec son aide. Le texte
   d'introduction de la carte parle de concentration et de pause.
+- **Textes du pomodoro réécrits** (issue #324, 4.7.0, `chrono-visible.md` § Réglages du pomodoro clarifiés) : le seuil devient
+  un « rappel de pause », une fois par chrono ; arrêter puis relancer le chrono fait repartir le compte. Pas de minuteur de
+  pause (décision du propriétaire, sources citées là-bas).
 
 ### Critères de succès
 
@@ -188,7 +195,8 @@ oublié » ne sonne qu'une fois.
 
 - Temps de la **semaine** par type : calculé ici (`TimeTracking`), affiché
   par la vue Semaine (`vue-semaine.md`).
-- Mode focus plein écran, notification vers un autre appareil. Les rappels hors d'un chrono en cours (tâche à heure fixe,
+- Mode focus plein écran, notification vers un autre appareil. Minuteur de pause (compte à rebours, cycle pomodoro) : non
+  retenu, `chrono-visible.md` § Hors périmètre. Les rappels hors d'un chrono en cours (tâche à heure fixe,
   tâche suivante) ont leur spec, `rappels.md` (3.8.0) : ils réutilisent le notificateur, les bandeaux et, sur Android, les
   alarmes inexactes et `ChronoReceiver` (`ACTION_REMINDER`).
 - Alarmes exactes (voir Décisions).
@@ -347,7 +355,8 @@ compterait sans fin et ferait sonner les alertes (QA du 2026-11-04,
   `chrono-alerts` (haute) ; sans session : notification permanente retirée et
   alarmes annulées ; avec session : notification permanente (catégorie
   chronomètre, `setUsesChronometer`, départ `début − base` pour afficher le
-  total, action « Arrêter », ouverture de l'application au toucher), et une
+  total, actions « Arrêter » puis « Dérangé » — qui ouvre l'application avec le dialogue des dérangements,
+  `chrono-visible.md` § Android —, ouverture de l'application au toucher), et une
   alarme par seuil à venir, titre et corps déjà rédigés dans ses extras : `setExactAndAllowWhileIdle` si
   `canExact` (Android 11 et moins, ou `AlarmManager.canScheduleExactAlarms()`), sinon `setAndAllowWhileIdle` (#219,
   `ChronoSync.schedule`). Les rappels gardent leurs alarmes inexactes (`rappels.md`, hors de #219).
@@ -387,7 +396,7 @@ notification native du bureau (GNOME, KDE…), avec ou sans zone de notification
 l'icône du plateau (`Tray` de Compose Desktop, si le bureau en a un). État `ACTIVE` si l'une des deux voies existe,
 sinon `UNAVAILABLE`. Le titre de la fenêtre lit `titlePrefix` ; cloches § Cloches. Toucher l'icône du plateau ramène
 la fenêtre. Windows et macOS : la voie du plateau donne la notification du système (centre de notifications) ; à
-vérifier sur machine.
+vérifier sur machine. Mini-fenêtre du chrono (`MiniTimerWindow.kt`) : `chrono-visible.md` § Mini-fenêtre.
 
 ### Web
 

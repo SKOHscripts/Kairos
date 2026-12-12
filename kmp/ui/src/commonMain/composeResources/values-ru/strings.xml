@@ -375,6 +375,11 @@
     <string name="settings_pomodoro_help">Один колокольчик. 0 = без перерыва.</string>
     <string name="settings_sound">Колокольчики с оповещениями</string>
     <string name="settings_sound_help">Один колокольчик для перерыва, превышения оценки или автоостановки; два для забытого таймера.</string>
+    <string name="settings_mini_timer">Мини-окно, когда Kairos свёрнут</string>
+    <string name="settings_mini_timer_help">Пока работает таймер: время и его кнопки, всегда поверх других окон.</string>
+    <string name="now_mini_timer">Мини-окно</string>
+    <string name="mini_timer_back">Вернуться в Kairos</string>
+    <string name="mini_timer_close">Закрыть мини-окно</string>
     <string name="settings_saved">Настройки сохранены.</string>
     <string name="notif_channel_chrono">Таймер запущен</string>
     <string name="notif_channel_alerts">Оповещения таймера</string>
@@ -2244,6 +2249,8 @@
     <string name="recap_interruptions_afternoon">чаще всего: %1$s, после обеда</string>
     <string name="card_interruptions_title">Отвлечения</string>
     <string name="card_interruptions_body">Вас только что отвлекли? Отметьте это одним жестом, задним числом: примерно на сколько и, если хотите, чем. Таймер приостанавливается задним числом. Статистика показывает, сколько раз, потерянное время, когда и откуда, а обычные отвлечения вычитаются из доступного времени.</string>
+    <string name="card_mini_timer_title">Мини-окно таймера</string>
+    <string name="card_mini_timer_body">На компьютере, когда Kairos свёрнут, маленькое окно с текущим таймером остаётся поверх остальных: его время, оценка и кнопки «Остановить», «Отвлекли» и «Вернуться в Kairos». Кнопка «Мини-окно» на карточке «Прямо сейчас» открывает его; Настройки → Таймер и статистика отключает автоматическое открытие.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Ваш день</string>
     <string name="day_brief_title_rest">Остаток дня</string>

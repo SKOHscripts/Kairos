@@ -1,6 +1,7 @@
 package com.skohscripts.kairos.desktop
 
 import com.skohscripts.kairos.ui.app.DemoSource
+import com.skohscripts.kairos.ui.app.MiniTimerService
 import com.skohscripts.kairos.ui.app.openDemo
 import com.skohscripts.kairos.ui.app.ConnectionWatcher
 import com.skohscripts.kairos.ui.app.DefaultOnlineConnections
@@ -53,6 +54,8 @@ object DesktopServices {
         diagnostics: FileDiagnostics? = null,
         /** Installé par un gestionnaire de paquets (`SystemPackage`) : pas de vérification des mises à jour. */
         managed: Boolean = false,
+        /** Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : posée par la fenêtre principale ; `null` pour l'auto-test. */
+        miniTimer: MiniTimerService? = null,
     ): AppServices = withContext(Dispatchers.IO) {
         dataDir.mkdirs()
         val url = if (inMemory) JdbcSqliteDriver.IN_MEMORY else "jdbc:sqlite:${File(dataDir, DATABASE_FILE).absolutePath}"
@@ -123,6 +126,7 @@ object DesktopServices {
             // Notes vocales (docs/spec/notes-vocales.md) : pas dans l'auto-test, dont les captures ne doivent pas dépendre du micro
             // de la machine qui les rend.
             voice = if (inMemory) null else DesktopVoice,
+            miniTimer = miniTimer,
         )
     }
 

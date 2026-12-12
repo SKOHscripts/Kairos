@@ -223,6 +223,9 @@ fun DayScreen(
     /** Fiche à ouvrir sur sa section « Habitude » (conseil « En faire une habitude ? ») ; [onHabitRequestHandled] l'acquitte. */
     habitRequest: Long? = null,
     onHabitRequestHandled: () -> Unit = {},
+    /** « Dérangé » demandé hors de la fenêtre (docs/spec/chrono-visible.md) : le dialogue s'ouvre, [onInterruptionRequestHandled] l'acquitte. */
+    interruptionRequest: Boolean = false,
+    onInterruptionRequestHandled: () -> Unit = {},
     /** « Découvrir Kairos » depuis les félicitations : le hub appartient à la coquille. */
     onDiscover: () -> Unit = {},
 ) {
@@ -326,6 +329,15 @@ fun DayScreen(
     var askAlerts by remember { mutableStateOf(false) }
     // Dérangements (docs/spec/derangements.md, issue #272) : le panneau, ouvert par « Dérangé » ou la touche `D`.
     var interrupting by remember { mutableStateOf(false) }
+    // Mini-fenêtre du chrono (bureau, docs/spec/chrono-visible.md) : jamais dans la démonstration (`forDemo` n'a pas le service).
+    val miniTimer: (() -> Unit)? = services.miniTimer?.let { mini -> { mini.open() } }
+    LaunchedEffect(interruptionRequest) {
+        if (interruptionRequest) {
+            // Jamais dans la démonstration : elle a sa propre `NavState`, et la coquille la quitte avant de poser la demande.
+            interrupting = true
+            onInterruptionRequestHandled()
+        }
+    }
     val startTimer: suspend (Long) -> Unit = { id ->
         repository.startTimer(id)
         if (services.notifyPrompt.claim(services.notifier.state.value)) askAlerts = true
@@ -751,7 +763,7 @@ fun DayScreen(
                     rows("backlog", view.backlog) { TaskRow(it, ctx) }
                 }
                 if (!twoColumns) {
-                    block("running") { RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings) }
+                    block("running") { RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings, onMiniTimer = miniTimer) }
                     block("timeline") { TimelineCard(view, language) }
                 }
             }
@@ -761,7 +773,7 @@ fun DayScreen(
                     verticalArrangement = Arrangement.spacedBy(KairosSpacing.m),
                 ) {
                     if (day == today) briefCard()
-                    RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings)
+                    RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings, onMiniTimer = miniTimer)
                     TimelineCard(view, language)
                 }
             }

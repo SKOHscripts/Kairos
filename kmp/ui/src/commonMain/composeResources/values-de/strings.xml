@@ -375,6 +375,11 @@
     <string name="settings_pomodoro_help">Eine Glocke. 0 = keine Pause vorgeschlagen.</string>
     <string name="settings_sound">Glocken bei Hinweisen</string>
     <string name="settings_sound_help">Eine Glocke für eine Pause, die überschrittene Schätzung oder den automatischen Stopp; zwei für einen vergessenen Timer.</string>
+    <string name="settings_mini_timer">Mini-Fenster, wenn Kairos minimiert ist</string>
+    <string name="settings_mini_timer_help">Während ein Timer läuft: die Zeit und ihre Schaltflächen, immer im Vordergrund.</string>
+    <string name="now_mini_timer">Mini-Fenster</string>
+    <string name="mini_timer_back">Zurück zu Kairos</string>
+    <string name="mini_timer_close">Mini-Fenster schließen</string>
     <string name="settings_saved">Einstellungen gespeichert.</string>
     <string name="notif_channel_chrono">Laufender Timer</string>
     <string name="notif_channel_alerts">Timer-Hinweise</string>
@@ -2244,6 +2249,8 @@
     <string name="recap_interruptions_afternoon">meist %1$s nachmittags</string>
     <string name="card_interruptions_title">Störungen</string>
     <string name="card_interruptions_body">Gerade gestört worden? Sag es nachträglich mit einer Geste: ungefähr wie lange und, wenn du willst, wodurch. Der Timer wird rückwirkend pausiert. Die Statistik zeigt, wie oft, die verlorene Zeit, wann und woher, und die üblichen Störungen werden von deiner verfügbaren Zeit abgezogen.</string>
+    <string name="card_mini_timer_title">Mini-Fenster des Timers</string>
+    <string name="card_mini_timer_body">Auf dem Desktop bleibt, wenn Kairos minimiert ist, ein kleines Fenster mit dem laufenden Timer im Vordergrund: seine Zeit, seine Schätzung sowie Stoppen, Gestört und Zurück zu Kairos. „Mini-Fenster“ auf der Karte „Gerade jetzt“ öffnet es; Einstellungen → Timer und Statistiken schaltet das automatische Öffnen ab.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Dein Tag</string>
     <string name="day_brief_title_rest">Der Rest deines Tages</string>

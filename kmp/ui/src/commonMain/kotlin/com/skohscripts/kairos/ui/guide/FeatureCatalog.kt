@@ -37,6 +37,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_chrono_bells_body
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_title
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_body
 import com.skohscripts.kairos.ui.generated.resources.card_interruptions_title
+import com.skohscripts.kairos.ui.generated.resources.card_mini_timer_body
+import com.skohscripts.kairos.ui.generated.resources.card_mini_timer_title
 import com.skohscripts.kairos.ui.generated.resources.card_interruptions_body
 import com.skohscripts.kairos.ui.generated.resources.card_day_brief_title
 import com.skohscripts.kairos.ui.generated.resources.card_day_brief_body
@@ -277,6 +279,8 @@ object FeatureCatalog {
         FeatureCard("time_spent", GuideChapter.FOLLOW, { KairosIcons.Schedule }, Res.string.card_time_spent_title, Res.string.card_time_spent_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         // Dérangements (docs/spec/derangements.md, issue #272) : le bouton « Dérangé » de la vue Jour.
         FeatureCard("interruptions", GuideChapter.FOLLOW, { KairosIcons.FrontHand }, Res.string.card_interruptions_title, Res.string.card_interruptions_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
+        // Chrono visible (docs/spec/chrono-visible.md, issue #324) : la mini-fenêtre du bureau, ouverte depuis « En ce moment ».
+        FeatureCard("mini_timer", GuideChapter.FOLLOW, { KairosIcons.PictureInPictureAlt }, Res.string.card_mini_timer_title, Res.string.card_mini_timer_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_NOW), since = "4.7.0", platforms = setOf(Platform.DESKTOP)),
         // « Ta journée » (docs/spec/ta-journee.md, issue #274) : la carte en tête de la vue Jour.
         FeatureCard("day_brief", GuideChapter.FOLLOW, { KairosIcons.Today }, Res.string.card_day_brief_title, Res.string.card_day_brief_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         FeatureCard("learned", GuideChapter.FOLLOW, { KairosIcons.TrendingUp }, Res.string.card_learned_title, Res.string.card_learned_body, GuideTarget.Settings(GuideSection.SETTINGS_LEARNED), since = "3.4.0"),
@@ -434,6 +438,7 @@ object FeatureCatalog {
         "Pomodoro bells" to "chrono_bells",
         "Time spent in one tap" to "time_spent",
         "Interruptions" to "interruptions",
+        "Timer mini window" to "mini_timer",
         "Habits" to "habits",
         "Your day" to "day_brief",
         "Reminders" to "reminders",

@@ -35,6 +35,12 @@ class NavState {
     /** Ouvrir la fiche de cette tâche sur sa section « Habitude » (conseil « En faire une habitude ? ») ; la vue Jour l'acquitte. */
     var habitRequest by mutableStateOf<Long?>(null)
 
+    /**
+     * « Dérangé » demandé hors de la fenêtre (mini-fenêtre du bureau, notification Android ; docs/spec/chrono-visible.md) : la vue
+     * Jour ouvre le dialogue « Dérangé » et l'acquitte.
+     */
+    var interruptionRequest by mutableStateOf(false)
+
     /** Catégorie ouverte dans les Réglages (docs/spec/reglages.md) : la coquille en tire le titre et la flèche retour. */
     val settings = SettingsNav()
 

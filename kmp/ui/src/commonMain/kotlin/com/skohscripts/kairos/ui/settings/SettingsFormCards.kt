@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
 import com.skohscripts.kairos.ui.app.expandedState
+import com.skohscripts.kairos.ui.generated.resources.settings_mini_timer
+import com.skohscripts.kairos.ui.generated.resources.settings_mini_timer_help
 import com.skohscripts.kairos.ui.generated.resources.setting_learning_enabled
 import com.skohscripts.kairos.ui.generated.resources.setting_learning_enabled_help
 import com.skohscripts.kairos.ui.generated.resources.setting_learning_history
@@ -214,6 +216,7 @@ private val TEXTS: Map<String, FieldText> = mapOf(
     "timerAutoStopMinutes" to FieldText(Res.string.settings_auto_stop, Res.string.settings_auto_stop_help),
     "pomodoroFocusMinutes" to FieldText(Res.string.settings_pomodoro, Res.string.settings_pomodoro_help),
     "timerAlertSound" to FieldText(Res.string.settings_sound, Res.string.settings_sound_help),
+    "miniTimerOnMinimize" to FieldText(Res.string.settings_mini_timer, Res.string.settings_mini_timer_help),
     "askSpentOnDone" to FieldText(Res.string.settings_ask_spent, Res.string.settings_ask_spent_help),
     "habitsEnabled" to FieldText(Res.string.setting_habits_enabled, Res.string.setting_habits_enabled_help),
     "reminders.enabled" to FieldText(Res.string.setting_reminders_enabled),
@@ -269,7 +272,8 @@ private val CHRONO = Section(
     Res.string.settings_chrono_title, Res.string.settings_chrono_body, KairosIcons.NotificationsActive,
     // Pomodoro d'abord, un réglage sous l'autre (issue #234).
     // « Temps passé ? » à la coche (docs/spec/durees-reelles.md) : en dernier, ce n'est pas une alerte du chrono.
-    listOf("pomodoroFocusMinutes", "timerIdleAlertMinutes", "timerAutoStopMinutes", "timerAlertSound", "askSpentOnDone"),
+    // Mini-fenêtre (docs/spec/chrono-visible.md) : sous les cloches, bureau seulement (`hidden` ailleurs).
+    listOf("pomodoroFocusMinutes", "timerIdleAlertMinutes", "timerAutoStopMinutes", "timerAlertSound", "miniTimerOnMinimize", "askSpentOnDone"),
 )
 private val REMINDERS = Section(
     Res.string.settings_reminders_title, Res.string.settings_reminders_body, KairosIcons.Alarm,
@@ -360,6 +364,8 @@ internal fun SettingsFormCards(
     lingerStatus: @Composable (manual: Boolean) -> Unit = {},
     /** « Sources scientifiques » de la carte Habitudes (docs/spec/habitudes.md § Réglages). */
     onHabitSources: () -> Unit = {},
+    /** Champs absents de cette plateforme : la mini-fenêtre du chrono n'existe que sur le bureau (docs/spec/chrono-visible.md). */
+    hidden: Set<String> = emptySet(),
 ) {
     when (category) {
         SettingsCategory.DAY -> {
@@ -392,7 +398,7 @@ internal fun SettingsFormCards(
             }
         }
         SettingsCategory.TRACKING -> {
-            GuideSpot(GuideSection.SETTINGS_CHRONO) { SectionCard(CHRONO, values, errors, onChange) }
+            GuideSpot(GuideSection.SETTINGS_CHRONO) { SectionCard(CHRONO, values, errors, onChange, hidden = hidden) }
             GuideSpot(GuideSection.SETTINGS_REMINDERS) { SectionCard(REMINDERS, values, errors, onChange) }
             SectionCard(STATS, values, errors, onChange)
         }
@@ -406,13 +412,14 @@ private fun SectionCard(
     values: Map<String, String>,
     errors: Map<String, FieldError>,
     onChange: (String, String) -> Unit,
+    hidden: Set<String> = emptySet(),
     after: @Composable () -> Unit = {},
 ) {
     SettingsCard {
         SettingsCardHeader(section.icon, stringResource(section.title), section.body?.let { stringResource(it) })
         section.keys
             // Un champ qui ne sert qu'avec son interrupteur n'apparaît qu'avec lui (sauf s'il est en erreur).
-            .filter { key -> shown(key, values) || key in errors }
+            .filter { key -> key !in hidden && (shown(key, values) || key in errors) }
             .forEach { key -> SettingInput(key, values[key].orEmpty(), errors[key]) { onChange(key, it) } }
         after()
     }

@@ -104,6 +104,12 @@ fun KairosApp(
     externalDestination: Destination? = null,
     onExternalDestinationHandled: () -> Unit = {},
     /**
+     * Action demandée de l'extérieur (« Dérangé » de la mini-fenêtre du bureau ou de la notification Android,
+     * docs/spec/chrono-visible.md) : faite dès qu'elle change, puis rendue par [onExternalActionHandled].
+     */
+    externalAction: ExternalAction? = null,
+    onExternalActionHandled: () -> Unit = {},
+    /**
      * Captures des magasins seulement : la tâche dont la vue Jour ouvre la fiche d'emblée, « Tâches proches » dépliée
      * ([LocalShowcaseTask], docs/spec/publication.md § Captures). `null` ailleurs.
      */
@@ -167,7 +173,7 @@ fun KairosApp(
                                 KairosTheme(scheme, dark, light, style, accent) {
                                     RealOrDemoShell(
                                         platform, ready, language, initialDestination, initialTeamDestination, initialSecondary,
-                                        externalDestination, onExternalDestinationHandled,
+                                        externalDestination, onExternalDestinationHandled, externalAction, onExternalActionHandled,
                                     )
                                 }
                             }
@@ -181,6 +187,41 @@ fun KairosApp(
                 if (!splashDone) StartupSplash(ready = ready != null || failure != null, onFinished = { splashDone = true })
             }
         }
+    }
+}
+
+/**
+ * Action demandée hors de la fenêtre principale (docs/spec/chrono-visible.md) : un enum plutôt qu'un booléen, pour qu'une seconde
+ * action (un widget) n'ajoute pas de paramètre à [KairosApp].
+ */
+enum class ExternalAction {
+    /** « Dérangé » : la vue Jour de l'espace Perso, dialogue « Dérangé » ouvert (docs/spec/derangements.md). */
+    INTERRUPTION,
+}
+
+/**
+ * Thème, style, langue et zoom des réglages de [services] pour une fenêtre hors de [KairosApp] (mini-fenêtre du chrono du bureau,
+ * docs/spec/chrono-visible.md) : les mêmes calculs que l'application, sans les couleurs du système (Android seulement).
+ */
+@Composable
+fun KairosSettingsTheme(services: AppServices, platform: Platform, content: @Composable () -> Unit) {
+    val settings = services.repository.snapshot.collectAsState().value.settings
+    val systemIsDark = isSystemInDarkTheme()
+    val dark = ThemeMode.isDark(settings.themeMode, systemIsDark)
+    val themeColor = settings.themeColor
+    val scheme = remember(themeColor, dark) { ThemeColors.schemeFor(themeColor, null, dark) }
+    val light = remember(themeColor) { ThemeColors.schemeFor(themeColor, null, dark = false) }
+    val system = remember(services) { services.systemLanguage ?: Locale.current.language }
+    val language = UiLanguage.resolve(settings.language, system)
+    val density = LocalDensity.current
+    val zoomed = remember(density, settings.textZoom) { Density(density.density, density.fontScale * TextZoom.factor(settings.textZoom)) }
+    CompositionLocalProvider(
+        LocalPlatform provides platform,
+        LocalDensity provides zoomed,
+        LocalUiLanguage provides language,
+        LocalLevelNames provides (settings.levelNames ?: LevelNames()),
+    ) {
+        KairosTheme(scheme, dark, light, KairosStyle.of(settings.uiStyle), ThemeColors.accentFor(themeColor, false), content)
     }
 }
 
@@ -204,6 +245,8 @@ private fun RealOrDemoShell(
     initialSecondary: Secondary?,
     externalDestination: Destination?,
     onExternalDestinationHandled: () -> Unit,
+    externalAction: ExternalAction?,
+    onExternalActionHandled: () -> Unit,
 ) {
     val holder = rememberSaveableStateHolder()
     val nav = remember { NavState() }
@@ -225,12 +268,15 @@ private fun RealOrDemoShell(
     }
     // Un widget touché pendant la démonstration : on la quitte, la coquille réelle ouvre la destination demandée.
     LaunchedEffect(externalDestination) { if (externalDestination != null) exitDemo() }
+    // « Dérangé » venu de l'extérieur : jamais dans la démonstration, la coquille réelle ouvre le dialogue.
+    LaunchedEffect(externalAction) { if (externalAction != null) exitDemo() }
     val run = demo
     if (run == null) {
         holder.SaveableStateProvider(APP_KEY) {
             KairosShell(
                 platform, ready, language, initialDestination, initialTeamDestination, initialSecondary,
                 externalDestination, onExternalDestinationHandled, nav, onStartDemo = ::startDemo,
+                externalAction = externalAction, onExternalActionHandled = onExternalActionHandled,
             )
         }
     } else {
@@ -266,6 +312,8 @@ private fun KairosShell(
     onStartDemo: () -> Unit = {},
     onExitDemo: () -> Unit = {},
     onRestartDemo: () -> Unit = {},
+    externalAction: ExternalAction? = null,
+    onExternalActionHandled: () -> Unit = {},
 ) {
     val repository = services.repository
     // Seul le sous-objet d'équipe intéresse la coquille : un changement d'un autre réglage ne la recompose pas.
@@ -309,9 +357,7 @@ private fun KairosShell(
     }
 
     // Destination demandée par un widget : les widgets montrent l'espace Perso, on y revient (vue du jour, rien d'ouvert par-dessus).
-    val handled by rememberUpdatedState(onExternalDestinationHandled)
-    LaunchedEffect(externalDestination) {
-        val target = externalDestination ?: return@LaunchedEffect
+    fun openPersonal(target: Destination) {
         nav.guideSpot.pending = null
         nav.day = null
         nav.week = null
@@ -323,7 +369,23 @@ private fun KairosShell(
         destination = target
         secondary = null
         secondaryParent = null
+    }
+    val handled by rememberUpdatedState(onExternalDestinationHandled)
+    LaunchedEffect(externalDestination) {
+        val target = externalDestination ?: return@LaunchedEffect
+        openPersonal(target)
         handled()
+    }
+    // « Dérangé » hors de la fenêtre (docs/spec/chrono-visible.md) : la vue Jour de l'espace Perso, dialogue ouvert.
+    val actionHandled by rememberUpdatedState(onExternalActionHandled)
+    LaunchedEffect(externalAction) {
+        when (externalAction ?: return@LaunchedEffect) {
+            ExternalAction.INTERRUPTION -> {
+                openPersonal(Destination.DAY)
+                nav.interruptionRequest = true
+            }
+        }
+        actionHandled()
     }
 
     BoxWithConstraints {

@@ -40,6 +40,7 @@ fun DestinationScreen(
             firstTaskRequest = nav.firstTaskRequest, firstTaskRecurring = nav.firstTaskRecurring, firstTaskHabit = nav.firstTaskHabit,
             onFirstTaskHandled = { nav.firstTaskRequest = false; nav.firstTaskRecurring = false; nav.firstTaskHabit = false }, onDiscover = onDiscover,
             habitRequest = nav.habitRequest, onHabitRequestHandled = { nav.habitRequest = null },
+            interruptionRequest = nav.interruptionRequest, onInterruptionRequestHandled = { nav.interruptionRequest = false },
         )
         Destination.WEEK -> {
             // Première ouverture du Bilan retenue (conseil « Le Bilan de la semaine et du mois », docs/spec/conseils.md).

@@ -5,14 +5,21 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.skohscripts.kairos.ui.ExternalAction
 import com.skohscripts.kairos.ui.KairosApp
+import com.skohscripts.kairos.ui.app.AppServices
+import com.skohscripts.kairos.ui.app.MiniTimerService
 import com.skohscripts.kairos.ui.Platform
 import com.skohscripts.kairos.ui.icons.KairosLogo
 import java.awt.Frame
@@ -65,6 +72,20 @@ fun main(args: Array<String>) {
         // Plateau système : voie des notifications du chrono, quand le bureau en a un.
         val tray = if (isTraySupported) rememberTrayState() else null
         val notifier = remember { DesktopNotifier(tray) }
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : elle lit les services ouverts par la fenêtre principale.
+        val mini = remember { MiniTimerWindowState() }
+        var services by remember { mutableStateOf<AppServices?>(null) }
+        var mainWindow by remember { mutableStateOf<AwtWindow?>(null) }
+        var externalAction by remember { mutableStateOf<ExternalAction?>(null) }
+        // Ramène la fenêtre principale au premier plan (second lancement, mini-fenêtre).
+        fun restore() {
+            if (state.isMinimized) state.isMinimized = false
+            val window = mainWindow ?: return
+            (window as? Frame)?.state = Frame.NORMAL
+            window.toFront()
+            window.requestFocus()
+        }
+        LaunchedEffect(state.isMinimized) { if (state.isMinimized) mini.minimized() else mini.restored() }
         if (tray != null) {
             Tray(icon = icon, state = tray, tooltip = appName, onAction = {
                 state.isMinimized = false
@@ -84,6 +105,7 @@ fun main(args: Array<String>) {
         ) {
             window.minimumSize = java.awt.Dimension(360, 480)
             val awtWindow: AwtWindow = window
+            mainWindow = awtWindow
             // Fichier lié (docs/spec/synchronisation.md § Fichier lié : cycle) : relu au retour du focus, et toutes les minutes
             // tant que la fenêtre n'est pas réduite.
             DisposableEffect(awtWindow) {
@@ -98,17 +120,30 @@ fun main(args: Array<String>) {
                 awtWindow.addWindowListener(listener)
                 onDispose { awtWindow.removeWindowListener(listener) }
             }
-            instance.watchActivations {
-                SwingUtilities.invokeLater {
-                    if (state.isMinimized) state.isMinimized = false
-                    (awtWindow as? Frame)?.state = Frame.NORMAL
-                    awtWindow.toFront()
-                    awtWindow.requestFocus()
+            instance.watchActivations { SwingUtilities.invokeLater { restore() } }
+            KairosApp(
+                Platform.DESKTOP, splash = true,
+                externalAction = externalAction, onExternalActionHandled = { externalAction = null },
+            ) {
+                // « Mini-fenêtre » de « En ce moment » : Kairos se réduit, la mini-fenêtre s'ouvre même sans ouverture automatique.
+                val miniTimer = MiniTimerService {
+                    mini.requested = true
+                    state.isMinimized = true
                 }
+                DesktopServices.open(dataDir, notifier = notifier, portable = portable, folder = folder, diagnostics = diagnostics, managed = managed, miniTimer = miniTimer)
+                    .also { services = it }
             }
-            KairosApp(Platform.DESKTOP, splash = true) {
-                DesktopServices.open(dataDir, notifier = notifier, portable = portable, folder = folder, diagnostics = diagnostics, managed = managed)
-            }
+        }
+        services?.let { opened ->
+            MiniTimerWindow(
+                opened, mini, minimized = state.isMinimized, icon = icon,
+                // « Dérangé » : la fenêtre principale revient, vue Jour, dialogue « Dérangé » ouvert (docs/spec/derangements.md).
+                onInterruption = {
+                    externalAction = ExternalAction.INTERRUPTION
+                    restore()
+                },
+                onBack = ::restore,
+            )
         }
     }
 }

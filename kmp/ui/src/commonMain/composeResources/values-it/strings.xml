@@ -375,6 +375,11 @@
     <string name="settings_pomodoro_help">Una campana. 0 = nessuna pausa suggerita.</string>
     <string name="settings_sound">Campane con gli avvisi</string>
     <string name="settings_sound_help">Una campana per una pausa, la stima superata o l’arresto automatico; due per un timer dimenticato.</string>
+    <string name="settings_mini_timer">Mini finestra quando Kairos è ridotto a icona</string>
+    <string name="settings_mini_timer_help">Durante un timer: il tempo e i suoi pulsanti, sempre in primo piano.</string>
+    <string name="now_mini_timer">Mini finestra</string>
+    <string name="mini_timer_back">Torna a Kairos</string>
+    <string name="mini_timer_close">Chiudi la mini finestra</string>
     <string name="settings_saved">Impostazioni salvate.</string>
     <string name="notif_channel_chrono">Timer in corso</string>
     <string name="notif_channel_alerts">Avvisi del timer</string>
@@ -2244,6 +2249,8 @@
     <string name="recap_interruptions_afternoon">soprattutto il %1$s pomeriggio</string>
     <string name="card_interruptions_title">Interruzioni</string>
     <string name="card_interruptions_body">Appena interrotto? Dillo con un gesto, a posteriori: più o meno quanto tempo e, se vuoi, da cosa. Il timer viene messo in pausa retroattivamente. Le statistiche mostrano quante, il tempo perso, quando e da dove, e le interruzioni abituali sono tolte dal tuo tempo disponibile.</string>
+    <string name="card_mini_timer_title">Mini finestra del timer</string>
+    <string name="card_mini_timer_body">Sul desktop, quando Kairos è ridotto a icona, una piccola finestra resta in primo piano con il timer in corso: il suo tempo, la sua stima e Ferma, Interrotto e Torna a Kairos. «Mini finestra» sulla scheda «In questo momento» la apre; Impostazioni → Timer e statistiche disattiva l’apertura automatica.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">La tua giornata</string>
     <string name="day_brief_title_rest">Il resto della tua giornata</string>

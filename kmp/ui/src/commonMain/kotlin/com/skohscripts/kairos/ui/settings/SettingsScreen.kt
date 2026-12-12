@@ -273,7 +273,7 @@ fun SettingsScreen(services: AppServices, nav: SettingsNav = remember { Settings
                         services.shortcuts?.let { ShortcutCard(it) }
                         services.quickTile?.let { VoiceTileCard(it) }
                     }
-                    SettingsCategory.DAY, SettingsCategory.PLANNING, SettingsCategory.TRACKING -> SettingsFormCards(category, values, errors, onChange, learningStatus = { ModelStatusLine(services) }, lingerStatus = { manual -> LingerStatusLine(services, manual) }, onHabitSources = { habitSources = true })
+                    SettingsCategory.DAY, SettingsCategory.PLANNING, SettingsCategory.TRACKING -> SettingsFormCards(category, values, errors, onChange, learningStatus = { ModelStatusLine(services) }, lingerStatus = { manual -> LingerStatusLine(services, manual) }, onHabitSources = { habitSources = true }, hidden = if (services.miniTimer == null) setOf("miniTimerOnMinimize") else emptySet())
                     SettingsCategory.TEAM -> TeamSettingsCard(values, errors, savedEnabled = current.teamModeEnabled, services = services, onChange = onChange)
                     SettingsCategory.DATA -> {
                         GuideSpot(GuideSection.SETTINGS_DATA) { DataCard(services) }

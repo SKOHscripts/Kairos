@@ -375,6 +375,11 @@
     <string name="settings_pomodoro_help">Una campana. 0 = sin pausa sugerida.</string>
     <string name="settings_sound">Campanas con las alertas</string>
     <string name="settings_sound_help">Una campana para una pausa, la estimación superada o la parada automática; dos para un cronómetro olvidado.</string>
+    <string name="settings_mini_timer">Miniventana cuando Kairos está minimizado</string>
+    <string name="settings_mini_timer_help">Durante un cronómetro: el tiempo y sus botones, siempre visibles encima.</string>
+    <string name="now_mini_timer">Miniventana</string>
+    <string name="mini_timer_back">Volver a Kairos</string>
+    <string name="mini_timer_close">Cerrar la miniventana</string>
     <string name="settings_saved">Ajustes guardados.</string>
     <string name="notif_channel_chrono">Cronómetro en marcha</string>
     <string name="notif_channel_alerts">Alertas del cronómetro</string>
@@ -2244,6 +2249,8 @@
     <string name="recap_interruptions_afternoon">sobre todo el %1$s por la tarde</string>
     <string name="card_interruptions_title">Interrupciones</string>
     <string name="card_interruptions_body">¿Te acaban de interrumpir? Dilo en un gesto, después: más o menos cuánto tiempo y, si quieres, por qué. El cronómetro se pausa con efecto retroactivo. Las estadísticas muestran cuántas, el tiempo perdido, cuándo y de dónde, y las interrupciones habituales se descuentan de tu tiempo disponible.</string>
+    <string name="card_mini_timer_title">Miniventana del cronómetro</string>
+    <string name="card_mini_timer_body">En el escritorio, cuando Kairos está minimizado, una pequeña ventana queda por encima de las demás con el cronómetro en curso: su tiempo, su estimación y Detener, Interrumpido y Volver a Kairos. «Miniventana» en la tarjeta «En este momento» la abre; Ajustes → Cronómetro y estadísticas desactiva la apertura automática.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Tu día</string>
     <string name="day_brief_title_rest">El resto de tu día</string>

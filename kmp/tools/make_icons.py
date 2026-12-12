@@ -40,6 +40,9 @@ ICONS = {
     "ArrowBack": ("arrow_back", False),
     "ChevronRight": ("chevron_right", False),
     "OpenInNew": ("open_in_new", False),
+    # Mini-fenêtre du chrono (docs/spec/chrono-visible.md, issue #324) : l'ouvrir, puis revenir à Kairos.
+    "PictureInPictureAlt": ("picture_in_picture_alt", False),
+    "OpenInFull": ("open_in_full", False),
     "CheckCircle": ("check_circle", True),
     "RadioUnchecked": ("radio_button_unchecked", False),
     "Edit": ("edit", False),

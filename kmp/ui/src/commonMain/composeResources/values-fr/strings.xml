@@ -377,6 +377,11 @@
     <string name="settings_pomodoro_help">Une cloche. 0 = pas de pause suggérée.</string>
     <string name="settings_sound">Cloches avec les alertes</string>
     <string name="settings_sound_help">Une cloche pour une pause, l’estimation dépassée ou l’arrêt automatique ; deux pour un chrono oublié.</string>
+    <string name="settings_mini_timer">Mini-fenêtre quand Kairos est réduit</string>
+    <string name="settings_mini_timer_help">Pendant un chrono : le temps et ses boutons, toujours au premier plan.</string>
+    <string name="now_mini_timer">Mini-fenêtre</string>
+    <string name="mini_timer_back">Revenir à Kairos</string>
+    <string name="mini_timer_close">Fermer la mini-fenêtre</string>
     <string name="settings_saved">Réglages enregistrés.</string>
     <string name="notif_channel_chrono">Chrono en cours</string>
     <string name="notif_channel_alerts">Alertes du chrono</string>
@@ -2247,6 +2252,8 @@
     <string name="recap_interruptions_afternoon">surtout le %1$s après-midi</string>
     <string name="card_interruptions_title">Dérangements</string>
     <string name="card_interruptions_body">Tu viens d’être dérangé ? Dis-le en un geste, après coup : à peu près combien de temps et, si tu veux, par quoi. Le chrono est mis en pause après coup. Les statistiques montrent combien, le temps perdu, quand et d’où, et les dérangements habituels sont retranchés de ton temps disponible.</string>
+    <string name="card_mini_timer_title">Mini-fenêtre du chrono</string>
+    <string name="card_mini_timer_body">Sur le bureau, quand Kairos est réduit, une petite fenêtre reste au premier plan avec le chrono en cours : son temps, son estimation, et Arrêter, Dérangé, Revenir à Kairos. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; Réglages → Chrono et statistiques coupe l’ouverture automatique.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Ta journée</string>
     <string name="day_brief_title_rest">Le reste de ta journée</string>

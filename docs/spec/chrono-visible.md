@@ -2,15 +2,17 @@
 
 _Rôle : garder le chrono sous les yeux quand Kairos n'est pas au premier plan (mini-fenêtre du bureau, toujours au premier
 plan ; notification Android avec « Dérangé ») et dire clairement ce que fait le réglage du pomodoro, sources à l'appui.
-Fichiers couverts (à l'implémentation) : `desktopApp/.../Main.kt`, `desktopApp/.../MiniTimerWindow.kt`,
-`ui/chrono/MiniTimer.kt`, `ui/app/AppServices.kt` (`MiniTimerService`), `ui/KairosApp.kt` (`ExternalAction`),
-`ui/day/NowCard.kt` (`RunningCard`), `ui/day/DayScreen.kt`, `ui/settings/` (carte « Alertes du chrono »),
-`core/model/Settings.kt` (`miniTimerOnMinimize`, `miniTimerOn`), `core/sync/SyncScope.kt`, `androidApp/.../ChronoSync.kt`,
-`androidApp/.../MainActivity.kt`, `KairosIcons` (`make_icons.py`), `FeatureCatalog` (carte `miniTimer`). Tests :
-`MiniTimerUiTest`, `ExternalInterruptionUiTest`, `SettingsFormTest`, `SyncScopeTest`, `FeatureCatalogTest`._
+Fichiers couverts : `desktopApp/.../Main.kt`, `desktopApp/.../MiniTimerWindow.kt`, `desktopApp/.../DesktopServices.kt`,
+`desktopApp/.../SelfTest.kt` (captures `mini-timer*`), `ui/chrono/MiniTimer.kt`, `ui/chrono/ChronoTexts.kt` (`interrupted`),
+`ui/app/AppServices.kt` (`MiniTimerService`), `ui/KairosApp.kt` (`ExternalAction`, `KairosSettingsTheme`),
+`ui/navigation/NavState.kt` (`interruptionRequest`), `ui/screens/DestinationScreen.kt`, `ui/day/NowCard.kt` (`RunningCard`),
+`ui/day/DayScreen.kt`, `ui/settings/` (carte « Alertes du chrono »), `core/model/Settings.kt` (`miniTimerOnMinimize`,
+`miniTimerOn`), `core/settings/SettingsForm.kt`, `core/sync/SyncScope.kt`, `androidApp/.../ChronoSync.kt`,
+`androidApp/.../MainActivity.kt`, `KairosIcons` (`make_icons.py`), `FeatureCatalog` (carte `mini_timer`). Tests :
+`MiniTimerUiTest`, `SettingsFormTest`, `SyncScopeTest`, `SettingsCategoryTest`, `FeatureCatalogTest`, `StringsParityTest`._
 
-État : issue [#324](https://github.com/SKOHscripts/Kairos/issues/324) (retour d'un utilisateur), jalon 4.7.0. **Spécifiée le
-2026-12-12, non implémentée** ; périmètre décidé par le propriétaire le même jour : pas de minuteur de pause, mini-fenêtre
+État : issue [#324](https://github.com/SKOHscripts/Kairos/issues/324) (retour d'un utilisateur), jalon 4.7.0. **Spécifiée et
+implémentée le 2026-12-12** ; périmètre décidé par le propriétaire le même jour : pas de minuteur de pause, mini-fenêtre
 ouverte par un bouton et à la réduction, « Dérangé » de la notification qui ouvre le dialogue habituel.
 
 ## 1. Besoin métier (cahier des charges)
@@ -33,8 +35,9 @@ les réglages du pomodoro doivent dire ce fonctionnement sans ambiguïté, et s'
 
 - Une **petite fenêtre toujours au premier plan** montre, pendant qu'un chrono tourne :
   - le titre de la tâche (une ligne, coupé par « … ») ;
-  - le temps passé sur la tâche, qui avance chaque seconde comme dans « En ce moment » (« 0:42 », « 1:05 ») et, s'il y a une
-    estimation, « / 1 h 30 » ; au-delà de l'estimation, le temps passe en rouge (couleur réservée aux dépassements) ;
+  - le temps passé sur la tâche, écrit comme dans « En ce moment » (« 42 min », « 1 h 05 ») et relu chaque seconde, puis, s'il y a
+    une estimation (saisie, sinon la durée apprise fiable), « estimé 1 h 30 » ; au-delà de l'estimation, le temps passe dans une
+    pastille rouge (le conteneur d'erreur, réservé aux dépassements) ;
   - quatre boutons à icône, chacun avec son infobulle : « Arrêter le chrono », « Dérangé », « Revenir à Kairos » et « Fermer
     la mini-fenêtre ».
 - Elle a l'aspect de la carte « En ce moment » (c'est la même carte, posée dans sa fenêtre) et se déplace en la faisant
@@ -44,7 +47,8 @@ les réglages du pomodoro doivent dire ce fonctionnement sans ambiguïté, et s'
     s'ouvre ;
   - **automatiquement** quand on réduit Kairos pendant qu'un chrono tourne, si le réglage « Mini-fenêtre quand Kairos est
     réduit » est activé (il l'est par défaut) ;
-  - jamais sans chrono en cours ; jamais dans la démonstration (visite guidée).
+  - jamais sans chrono en cours. Dans la démonstration (visite guidée), le bouton est absent ; la mini-fenêtre ne montre que le
+    chrono réel, jamais celui de la démonstration.
 - **Fermeture** : la mini-fenêtre disparaît quand Kairos revient au premier plan (par « Revenir à Kairos », la barre des tâches,
   l'icône du plateau ou un second lancement), quand le chrono s'arrête (bouton « Arrêter », tâche finie ailleurs, garde-fou,
   synchronisation) et par « Fermer la mini-fenêtre » (Kairos reste réduit ; elle reviendra à la prochaine réduction).
@@ -104,17 +108,17 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
 ### Critères de succès
 
 - Mini-fenêtre (`MiniTimerUiTest`, bureau, horloge simulée) : avec un chrono, elle montre le titre, le temps vivant et l'estimé ;
-  au-delà de l'estimé, le temps prend la couleur d'erreur ; « Arrêter » ferme la session ; « Dérangé » demande le retour de la
-  fenêtre principale avec le dialogue ouvert ; « Revenir à Kairos » et « Fermer » font ce qu'ils disent ; sans chrono, rien
-  n'est rendu. Les quatre boutons font au moins 48 dp et portent une description.
-- Ouverture et fermeture (`MiniTimerUiTest`, par l'état de `MiniTimerWindowState`) : réduction avec chrono et réglage activé →
-  ouverte ; réglage coupé → fermée ; sans chrono → fermée ; retour au premier plan, arrêt du chrono → fermée ; bouton
-  « Mini-fenêtre » → Kairos réduit et mini-fenêtre ouverte même réglage coupé.
-- Le bouton « Mini-fenêtre » de « En ce moment » n'existe que sur le bureau (absent sur Android, le web et dans la
-  démonstration).
-- « Dérangé » venu de l'extérieur (`ExternalInterruptionUiTest`) : une demande `ExternalAction.INTERRUPTION` ouvre la vue Jour et
-  le dialogue, une seule fois (rendue par `onExternalActionHandled`), y compris depuis un autre écran ou l'espace Équipe ;
-  dans la démonstration, elle en sort d'abord, comme une destination extérieure.
+  au-delà de l'estimé, le temps passe dans la pastille d'erreur ; « Arrêter » ferme la session et la carte disparaît ;
+  « Dérangé », « Revenir à Kairos » et « Fermer » appellent chacun leur action. Les quatre boutons ont une aire de 48 dp et
+  portent une description.
+- Ouverture et fermeture (`MiniTimerUiTest`, règle pure `MiniTimerWindowState.visible` et ses transitions) : réduction avec chrono
+  et réglage activé → ouverte ; réglage coupé → fermée sauf demande du bouton ; sans chrono ou Kairos au premier plan → fermée ;
+  fermée par son bouton → jusqu'à la prochaine réduction ; retour au premier plan → demande consommée.
+- Le bouton « Mini-fenêtre » de « En ce moment » n'existe qu'avec un `MiniTimerService` (bureau) et l'appelle
+  (`MiniTimerUiTest`) ; sans lui (Android, web, démonstration), ni bouton ni interrupteur dans les réglages.
+- « Dérangé » venu de l'extérieur (`MiniTimerUiTest`) : une demande `ExternalAction.INTERRUPTION`, depuis un autre écran, ouvre
+  la vue Jour et le dialogue, une seule fois (rendue par `onExternalActionHandled`) ; dans la démonstration, elle en sort
+  d'abord, comme une destination extérieure.
 - Android (sur appareil, pas d'émulateur dans l'environnement de développement) : la notification porte « Arrêter » et
   « Dérangé » ; « Dérangé » ouvre le dialogue, application fermée ou en mémoire.
 - Réglage `miniTimerOnMinimize` : activé par défaut (nul), propre à l'appareil (`SyncScopeTest.everySettingIsClassified`), jamais écrit
@@ -122,7 +126,8 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
 - Textes : les trois textes réécrits et les nouveaux dans les six langues (`StringsParityTest`).
 - Catalogue : une carte « Mini-fenêtre du chrono », `since` 4.7.0, bureau seulement ; puce et ligne des pages
   Fonctionnalités du site en anglais et en français (`FeatureCatalogTest`).
-- Rendu : capture hors écran de la mini-fenêtre, en clair et en sombre, styles Material et Cadran (`--self-test`).
+- Rendu : captures hors écran de la mini-fenêtre, en clair et en sombre, styles Material et Cadran, avec et sans dépassement
+  (`--self-test`, `desktop-mini-timer*.png`).
 
 ### Hors périmètre / différé
 
@@ -145,49 +150,67 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   `SyncScope.LOCAL_SETTINGS` (une préférence d'affichage de cet appareil, comme `dayBriefFolded`). `SettingsForm` :
   `bool("miniTimerOnMinimize", { it.miniTimerOn }) { s, v -> s.copy(miniTimerOnMinimize = if (v) null else false) }`, après
   `timerAlertSound`. La carte « Alertes du chrono » ne montre l'interrupteur que si `services.miniTimer` est non nul (bureau),
-  comme `UpdatesCard` ne paraît qu'avec `services.updates`.
+  comme `UpdatesCard` ne paraît qu'avec `services.updates` : `SettingsFormCards(hidden = setOf("miniTimerOnMinimize"))` sinon,
+  `SectionCard` écartant les clés cachées (une erreur de champ n'y ramène pas une clé cachée). Rangé dans `TRACKING_KEYS`
+  (catégorie « Suivi », `SettingsCategory`).
 - Rien dans `ChronoAlerts` : le pomodoro garde son seuil par session (`début + pomodoroFocusMinutes`, une fois). Relancer le chrono
   ouvre une nouvelle session, donc un nouveau rappel : c'est le « le compte repart de zéro » des textes.
 
 ### Demande extérieure « Dérangé » (`ui`)
 
 - `enum class ExternalAction { INTERRUPTION }` (`ui/KairosApp.kt`) ; `KairosApp(externalAction: ExternalAction? = null,
-  onExternalActionHandled: () -> Unit = {})`, sur le modèle de `externalDestination` : sortie de la démonstration, navigation vers
-  `Destination.DAY` dans l'espace Perso, puis `DayScreen(openInterruption = true)` met `interrupting = true` et rend la demande.
+  onExternalActionHandled: () -> Unit = {})`, sur le modèle de `externalDestination` : `RealOrDemoShell` sort de la
+  démonstration, puis `KairosShell` ouvre `Destination.DAY` dans l'espace Perso (`openPersonal`, partagé avec la destination
+  extérieure), pose `NavState.interruptionRequest = true` et rend l'action. `DayScreen(interruptionRequest,
+  onInterruptionRequestHandled)` met `interrupting = true` et remet la demande à faux : le drapeau survit au changement d'écran,
+  là où un paramètre lu une fois par la vue Jour arriverait avant qu'elle soit composée.
   Un enum plutôt qu'un booléen : une seconde action extérieure (widget) n'ajoutera pas de paramètre.
 
 ### Mini-fenêtre (`ui`, `desktopApp`)
 
-- `ui/chrono/MiniTimer.kt` : `MiniTimer(task, running, base, expected, clock, onStop, onInterruption, onBack, onClose)`, la carte
-  « En ce moment » réduite : `inverseSurface` / `inverseOnSurface`, forme `large`, sans ombre ; titre `titleSmall` sur une ligne,
-  temps `titleLarge` par `rememberLiveMinutes`, « / 1 h 30 » `bodySmall` par `duration(…)` ; temps en `colorScheme.error` au-delà
-  de l'estimé (dans la surface inverse : `inversePrimary` n'est pas une couleur d'alerte ; la couleur d'erreur reste lisible sur la
-  surface inverse des deux thèmes, à vérifier sur les captures). Quatre `KairosRowIconButton` (aire de 48 dp), chacun dans un `TooltipBox` / `PlainTooltip` de Material 3 (comme
-  `StatsExport`), sa description servant d'infobulle : `KairosIcons.Stop`,
-  `FrontHand`, `OpenInFull` (nouvelle, `open_in_full`), `Close`. Largeur fixe 320 dp, hauteur au contenu (environ 120 dp).
-- `ui/app/AppServices.kt` : `val miniTimer: MiniTimerService? = null`, `interface MiniTimerService { fun open() }`. `RunningCard`
-  montre « Mini-fenêtre » (bouton texte, icône `PictureInPictureAlt`, nouvelle, `picture_in_picture_alt`) quand il est non nul et
-  hors démonstration.
-- `desktopApp/.../MiniTimerWindow.kt` : `MiniTimerWindowState` (`requested`, `position`) et la règle d'affichage, pure et testée :
-  `visible = running ≠ null ∧ mainMinimized ∧ ¬closed ∧ (requested ∨ settings.miniTimerOn) ∧ ¬demo`. `closed` est remis à
-  faux à chaque nouvelle réduction ; `requested` à chaque retour au premier plan.
-- `desktopApp/.../Main.kt` : second `Window` dans `application {}`, présent quand `visible` : `undecorated = true`,
-  `transparent = true` (coins arrondis de la carte), `resizable = false`, `alwaysOnTop = true`, `focusable = false` (ne vole pas
-  le clavier), titre « Kairos », même icône ; `WindowState(position = WindowPosition(Alignment.BottomEnd))` au premier affichage,
-  puis la dernière position (mémoire du processus) ; contenu dans `WindowDraggableArea`. Le thème est celui de l'application
-  (`KairosTheme` avec les réglages courants). L'état de la réduction vient de `state.isMinimized` (déjà suivi par
-  `windowIconified` / `windowDeiconified`). « Revenir à Kairos » et « Dérangé » font ce que fait `watchActivations`
-  (`isMinimized = false`, `toFront`, `requestFocus`) ; « Dérangé » pose en plus `externalAction = INTERRUPTION`.
-- Les données viennent de `DesktopServices.current` (`repository.personalSnapshot`, comme `ChronoWatcher`) : la mini-fenêtre ne
-  lit que la vue Perso.
+- `ui/chrono/MiniTimer.kt` : `rememberMiniTimerTask(services)` lit `repository.personalSnapshot` (la vue Perso seulement, comme
+  `ChronoWatcher`) et rend un `MiniTimerTask(title, startedAt, baseMinutes, expectedMinutes)` ou `null` sans chrono ; l'attendu est
+  `DurationEstimator.effectiveMinutes` (saisie, sinon durée apprise fiable), comme l'alerte de dépassement. `MiniTimer(task,
+  clock, onStop, onInterruption, onBack, onClose)`, la carte « En ce moment » réduite : `inverseSurface` / `inverseOnSurface`,
+  forme `large`, sans ombre ; titre `titleSmall` sur une ligne, temps `titleLarge` par `rememberLiveMinutes` et `duration(…)`
+  (la même écriture que « En ce moment »), « estimé 1 h 30 » (`now_running_estimate`) `bodySmall`. Au-delà de l'estimé, le
+  temps passe dans une `Surface` `errorContainer` / `onErrorContainer` (forme `small`, étiquette `MiniTimerTags.OVER`) : la
+  couleur d'erreur seule se lit mal sur la surface inverse du thème sombre, la pastille reste lisible dans les deux thèmes
+  (captures `mini-timer-over-dark`, `mini-timer-cadran-over`). Quatre `KairosRowIconButton` (aire de 48 dp), chacun dans un
+  `TooltipBox` / `PlainTooltip` de Material 3, sa description servant d'infobulle : `KairosIcons.Stop`, `FrontHand`,
+  `OpenInFull` (nouvelle, `open_in_full`), `Close`. Largeur fixe `MiniTimerWidth` = 320 dp, hauteur au contenu.
+- `ui/app/AppServices.kt` : `val miniTimer: MiniTimerService? = null`, `fun interface MiniTimerService { fun open() }` ;
+  `AppServices.forDemo` le laisse nul. `RunningCard(onMiniTimer)` montre « Mini-fenêtre » (`KairosTextButton` en
+  `inversePrimary`, icône `PictureInPictureAlt`, nouvelle, `picture_in_picture_alt`) à côté de « Arrêter », dans un `FlowRow`,
+  quand `DayScreen` lui passe `services.miniTimer?.open`.
+- `ui/KairosApp.kt` : `KairosSettingsTheme(services, platform, content)`, le thème de l'application tiré des réglages (graine,
+  clair ou sombre, style, langue, zoom du texte, noms des niveaux), sans les couleurs du système : une seconde fenêtre n'est pas
+  sous `KairosApp`.
+- `desktopApp/.../MiniTimerWindow.kt` : `MiniTimerWindowState` (`requested`, `closed`, `window`, un `WindowState` posé en
+  `WindowPosition(Alignment.BottomEnd)` au premier affichage, de taille `MiniTimerWidth` × hauteur au contenu, gardé en mémoire
+  du processus) et la règle d'affichage, pure et testée : `visible(running, minimized, closed, requested, auto) = running ∧
+  minimized ∧ ¬closed ∧ (requested ∨ auto)`, `auto = settings.miniTimerOn`. `minimized()` remet `closed` à faux à chaque nouvelle
+  réduction ; `restored()` remet `requested` et `closed` à faux au retour au premier plan. La démonstration n'y entre pas : elle a
+  sa propre base, que la mini-fenêtre ne lit pas. `MiniTimerWindow(services, state, minimized, icon, onInterruption, onBack)` :
+  `Window` `undecorated = true`, `transparent = true` (coins arrondis de la carte), `resizable = false`, `alwaysOnTop = true`,
+  `focusable = false` (ne vole pas le clavier), titre « Kairos », même icône, `onCloseRequest` = fermée ; contenu
+  `KairosSettingsTheme` + `WindowDraggableArea` + `MiniTimer` ; « Arrêter » appelle `repository.stopTimer()`.
+- `desktopApp/.../Main.kt` : un `MiniTimerWindowState` par processus ; `LaunchedEffect(state.isMinimized)` appelle `minimized()`
+  ou `restored()` (l'état de la réduction est celui de `WindowState`, déjà suivi par `windowIconified` / `windowDeiconified`) ;
+  `restore()` fait ce que fait `watchActivations` (`isMinimized = false`, `toFront`, `requestFocus`), qui l'utilise aussi.
+  `openServices` donne à `DesktopServices.open(…, miniTimer = …)` un `MiniTimerService` qui pose `requested = true` et réduit
+  Kairos ; les services ouverts sont gardés pour la mini-fenêtre, composée après la fenêtre principale dans `application {}`.
+  « Revenir à Kairos » appelle `restore()` ; « Dérangé » pose `externalAction = INTERRUPTION` puis `restore()`.
 
 ### Android (`androidApp`)
 
 - `ChronoSync.running(...)` : seconde action « Dérangé » (`ChronoTexts.interrupted()`, chaîne `action_interrupted` existante),
-  `PendingIntent.getActivity` (code de requête 2, `FLAG_IMMUTABLE`) vers `MainActivity` avec `EXTRA_ACTION =
+  `PendingIntent.getActivity` (code de requête 2, `FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE`) vers `MainActivity` avec `EXTRA_ACTION =
   "com.skohscripts.kairos.ACTION"` valant `INTERRUPTION`, `FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_SINGLE_TOP`.
-- `MainActivity` : `actionOf(intent)` lu au démarrage et dans `onNewIntent`, passé à `KairosApp(externalAction = …)` comme
-  `destinationOf`. Aucune permission, aucun composant nouveau.
+- `MainActivity` : `actionOf(intent)` lu au premier démarrage (`savedInstanceState == null` : une rotation ne rouvre pas le
+  dialogue) et dans `onNewIntent`, gardé dans un état Compose passé à `KairosApp(externalAction = …)` et remis à nul par
+  `onExternalActionHandled`, comme `destinationOf`. Aucune permission, aucun composant nouveau. Non compilé dans
+  l'environnement de développement (pas de SDK Android) : la CI le compile.
 
 ### Décisions et pièges tracés
 
@@ -206,7 +229,14 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   note, et deux chemins de signalement à tenir.
 - **Fenêtre non focalisable** : un clic sur la mini-fenêtre ne prend pas le clavier à l'application en cours de travail ; les
   boutons répondent à la souris. Piège : sous certains gestionnaires de fenêtres Linux, `alwaysOnTop` d'une fenêtre non focalisable
-  est ignoré ; à vérifier sous GNOME et KDE, repli `focusable = true` si nécessaire (à consigner à l'implémentation).
+  est ignoré ; non vérifiable dans l'environnement de développement (rendu hors écran seulement), à vérifier sous GNOME et KDE,
+  repli `focusable = true` si un utilisateur le signale.
+- **Pastille d'erreur plutôt que texte rouge** (implémentation, 2026-12-12) : sur la surface inverse, claire en thème sombre, le
+  rouge d'erreur du thème sombre (clair) ne contraste pas ; le conteneur d'erreur garde son contraste avec son texte dans les deux
+  thèmes. Le rouge reste réservé aux dépassements.
+- **Pas de garde « démonstration » dans la règle d'affichage** (implémentation) : la démonstration ouvre ses propres services, sans
+  `MiniTimerService` ; la mini-fenêtre lit la base réelle, donc un chrono de démonstration n'y paraît jamais, et un vrai chrono
+  y reste visible même si la démonstration est ouverte.
 - **Position en mémoire seulement** : pas de réglage de plus pour une coordonnée d'écran qui dépend des moniteurs branchés.
 
 ### Références
@@ -226,17 +256,3 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   https://doi.org/10.3390/bs16071158
 - **R6** Ogut, E. (2025). Assessing the efficacy of the Pomodoro technique in enhancing anatomy lesson retention during study
   sessions: A scoping review. *BMC Medical Education, 25*, 1440. https://doi.org/10.1186/s12909-025-08001-0
-
-### Impacts sur les specs existantes (à reporter à l'implémentation)
-
-- `temps-reel-chrono.md` : § Comportement attendu (mini-fenêtre, « Dérangé » dans la notification), § Cloches (textes réécrits
-  de la carte), § Android (seconde action), § Bureau (mini-fenêtre), § Hors périmètre (minuteur de pause non retenu, renvoi ici),
-  « Fichiers couverts ».
-- `derangements.md` : § Endroits et § Hors périmètre : la notification Android et la mini-fenêtre rejoignent la carte
-  « Maintenant » et la touche `D` ; le widget reste différé.
-- `reglages.md` : section `CHRONO` (nouvel interrupteur, bureau seulement).
-- `widgets-android.md` : rien (le widget ne change pas) ; `MainActivity` lit un second extra, à citer si la spec décrit ses
-  extras.
-- `navigation-theme.md` : `ExternalAction` à côté de `externalDestination`.
-- `liste-fonctionnalites.md` et pages Fonctionnalités du site (FR, EN) : carte « Mini-fenêtre du chrono ».
-- `DESIGN_SYSTEM.md` : la carte « En ce moment » peut vivre dans sa mini-fenêtre (même rôle de surface).
