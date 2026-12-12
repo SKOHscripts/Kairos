@@ -42,6 +42,9 @@ object ChronoSync {
     /** Canaux des cloches (issue #234) : le son d'un canal ne change plus après sa création, d'où un canal par cloche. */
     private fun bellChannel(bell: Bell) = if (bell == Bell.DOUBLE) "chrono-bell-2" else "chrono-bell-1"
     const val NOTIFICATION_RUNNING = 1
+
+    /** Code de requête de l'intention « Dérangé » de la notification (0 : `openApp`). */
+    private const val INTERRUPTION_REQUEST = 2
     private const val NOTIFICATION_ALERT_BASE = 10
 
     /** Indice de notification du garde-fou, après ceux des trois alertes (`NOTIFICATION_ALERT_BASE + indice`). */
@@ -166,6 +169,15 @@ object ChronoSync {
             context, 0, Intent(context, ChronoReceiver::class.java).setAction(ChronoReceiver.ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // « Dérangé » (docs/spec/chrono-visible.md) : ouvre Kairos sur le dialogue habituel (source, durée, note) ; code de requête
+        // 2, distinct de celui d'`openApp`, sans quoi les deux intentions se remplaceraient.
+        val interrupted = PendingIntent.getActivity(
+            context, INTERRUPTION_REQUEST,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ACTION, MainActivity.ACTION_INTERRUPTION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return Notification.Builder(context, CHANNEL_CHRONO)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -177,6 +189,7 @@ object ChronoSync {
             .setCategory(Notification.CATEGORY_STOPWATCH)
             .setContentIntent(openApp(context))
             .addAction(Notification.Action.Builder(null, ChronoTexts.stop(), stop).build())
+            .addAction(Notification.Action.Builder(null, ChronoTexts.interrupted(), interrupted).build())
             .build()
     }
 

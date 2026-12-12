@@ -4,6 +4,7 @@ import com.skohscripts.kairos.core.alerts.Bell
 import com.skohscripts.kairos.core.alerts.ChronoAlert
 import com.skohscripts.kairos.core.alerts.ChronoAlertKind
 import com.skohscripts.kairos.ui.generated.resources.Res
+import com.skohscripts.kairos.ui.generated.resources.action_interrupted
 import com.skohscripts.kairos.ui.generated.resources.alert_auto_stop
 import com.skohscripts.kairos.ui.generated.resources.alert_idle
 import com.skohscripts.kairos.ui.generated.resources.alert_over
@@ -53,6 +54,9 @@ object ChronoTexts {
     suspend fun running(): String = getString(Res.string.timer_running)
 
     suspend fun stop(): String = getString(Res.string.notif_stop)
+
+    /** « Dérangé » de la notification du chrono (docs/spec/chrono-visible.md) : le libellé du bouton de « Maintenant ». */
+    suspend fun interrupted(): String = getString(Res.string.action_interrupted)
 
     suspend fun chronoChannel(): String = getString(Res.string.notif_channel_chrono)
 
