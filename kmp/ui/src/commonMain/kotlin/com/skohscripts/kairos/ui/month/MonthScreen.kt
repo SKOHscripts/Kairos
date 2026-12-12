@@ -72,7 +72,7 @@ import com.skohscripts.kairos.ui.navigation.NavState
 import com.skohscripts.kairos.ui.theme.KairosButtonIconPadding
 import com.skohscripts.kairos.ui.theme.KairosOutlinedButton
 import com.skohscripts.kairos.ui.theme.KairosSpacing
-import com.skohscripts.kairos.ui.week.WeekMonthSwitch
+import com.skohscripts.kairos.ui.week.RecapModeSwitch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -106,7 +106,7 @@ fun MonthScreen(services: AppServices, nav: NavState, onOpenDay: (LocalDate) -> 
 
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 1000.dp).fillMaxWidth().padding(KairosSpacing.l), verticalArrangement = Arrangement.spacedBy(KairosSpacing.m)) {
-            WeekMonthSwitch(nav, today)
+            RecapModeSwitch(nav, today)
             val last = MonthView.shift(month.first, 1).minus(DatePeriod(days = 1))
             val title = Dates.monthYear(month.first, language)
             PeriodHeader(

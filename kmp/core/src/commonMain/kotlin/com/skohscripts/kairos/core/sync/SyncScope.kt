@@ -60,6 +60,8 @@ object SyncScope {
         "subtaskChain",
         // Pli de la carte « Ta journée » (issue #274) : une préférence d'affichage de cet appareil.
         "dayBriefFolded",
+        // Période du Bilan (mode « Période ») : un choix d'affichage de cet appareil.
+        "recapPeriod",
         // Mini-fenêtre du chrono (issue #324) : un comportement de l'écran de cet ordinateur.
         "miniTimerOnMinimize",
     )

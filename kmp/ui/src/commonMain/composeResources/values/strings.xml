@@ -2065,6 +2065,15 @@
     <string name="card_caldav_body">Connect a CalDAV server (Nextcloud, Radicale, Fastmail…) on Android or desktop: tick the calendars to read, check the preview, then sync read-only. The password stays encrypted on this device.</string>
     <string name="recap_title_week">Week recap</string>
     <string name="recap_title_month">Month recap</string>
+    <string name="view_period">Period</string>
+    <string name="recap_period_week">Last 7 days</string>
+    <string name="recap_period_month">Last 30 days</string>
+    <string name="recap_period_custom">Custom…</string>
+    <string name="recap_period_range">from %1$s to %2$s</string>
+    <string name="recap_title_period">Period recap</string>
+    <string name="title_period_of">Recap · %1$s</string>
+    <string name="recap_period_pick">Choose the period</string>
+    <string name="recap_period_dates">First and last day</string>
     <string name="recap_hint">What happened over the period, to read out or paste into a meeting.</string>
     <string name="recap_empty">Nothing done or timed over this period.</string>
     <string name="recap_kpi_done">task(s) done</string>
@@ -2130,6 +2139,8 @@
     <string name="model_contested">The model disputes %1$d typed duration(s).</string>
     <string name="card_model_review_title">What Kairos learns</string>
     <string name="card_model_review_body">In the Recap, a card shows where the model that estimates your durations stands: tasks learned, error against the default duration, range kept, and how it converged week after week.</string>
+    <string name="card_recap_period_title">Recap over a period</string>
+    <string name="card_recap_period_body">Besides Week and Month, the Recap tab has a Period mode: the last 7 or 30 days, today included, or a range you pick. The same recap and the same “What Kairos learns” card, without the calendar grid. Kairos keeps your last choice on this device.</string>
     <string name="card_lingering_title">What lingers</string>
     <string name="card_lingering_body">A task with no date rises by itself: once it is older than 4 of your 5 undated tasks when done, it counts as if it were due. In the Recap, the undated backlog lists the oldest first, marks those that linger, and a tap schedules one.</string>
     <string name="tip_show">Show me</string>

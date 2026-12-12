@@ -240,6 +240,12 @@ son estimation vient des seules tâches d’équipe terminées.
   reconstruit tel qu’il était à chaque date. Elle dit aussi comment tes
   estimations ont tenu sur la période et quelles durées saisies le modèle
   conteste.
+- **Bilan sur une période** : à côté de Semaine et Mois, l’onglet Bilan a un
+  mode Période : les 7 ou les 30 derniers jours, aujourd’hui compris, qui
+  avancent d’un jour chaque jour, ou une plage choisie au sélecteur de dates. Il
+  montre le même bilan et la même carte « Ce que Kairos apprend » sur cette
+  plage, sans la grille du calendrier, et « Copier le bilan » nomme la
+  période. Kairos retient le dernier choix sur l’appareil.
 - **Ce qui traîne** : une tâche sans date ne s’enfonce plus pour toujours sous
   les tâches datées : plus vieille que 4 de tes tâches sans date sur 5 une fois
   faites, elle compte comme si elle était due (une échéance implicite, apprise
@@ -660,6 +666,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Suivre | Chronos à vérifier | 4.1.0 | Toutes |
 | Suivre | Bilan de la semaine et du mois | 4.1.0 | Toutes |
 | Suivre | Ce que Kairos apprend | 4.1.0 | Toutes |
+| Suivre | Bilan sur une période | 4.7.0 | Toutes |
 | Suivre | Ce qui traîne | 4.1.0 | Toutes |
 | Suivre | Quand tu travailles chaque type | 3.5.0 | Toutes |
 | Suivre | Tes heures les plus efficaces | 3.9.0 | Toutes |

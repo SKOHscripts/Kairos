@@ -1202,6 +1202,15 @@ class KairosRepository(
         write { queries.writeSettings(json.encodeToString(Settings.serializer(), state.value.settings.copy(dayBriefFolded = value))) }
     }
 
+    /**
+     * Retient la période du mode « Période » du Bilan (docs/spec/bilan.md § Mode « Période ») : réglage local de l'appareil,
+     * `RecapPeriod.encode()`, nul pour le choix par défaut ; rien d'écrit si la valeur ne change pas.
+     */
+    suspend fun setRecapPeriod(value: String?) {
+        if (state.value.settings.recapPeriod == value) return
+        write { queries.writeSettings(json.encodeToString(Settings.serializer(), state.value.settings.copy(recapPeriod = value))) }
+    }
+
     // --- Dérangements (docs/spec/derangements.md, issue #272) --------------------
 
     /**

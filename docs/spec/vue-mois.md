@@ -2,8 +2,8 @@
 
 _Rôle : voir le mois d'un coup d'œil (charge, échéances, fériés et jours libres, séries mensuelles) et ouvrir n'importe
 quel jour. Fichiers couverts : `kmp/core/src/commonMain/.../core/month/MonthView.kt` (modèle, pur),
-`kmp/ui/.../month/MonthScreen.kt`, la bascule `WeekMonthSwitch` de `kmp/ui/.../week/WeekScreen.kt`,
-`NavState.monthMode` / `NavState.month`, le titre dans `AppShell.kt` et l'aiguillage de `screens/DestinationScreen.kt`.
+`kmp/ui/.../month/MonthScreen.kt`, la bascule `RecapModeSwitch` de `kmp/ui/.../week/WeekScreen.kt`,
+`NavState.recapMode` / `NavState.month`, le titre dans `AppShell.kt` et l'aiguillage de `screens/DestinationScreen.kt`.
 Tests : `core/.../month/MonthViewTest.kt`, `desktopApp/.../MonthViewUiTest.kt`._
 
 État : 3.8.0 (issue #107), implémentée.
@@ -80,13 +80,13 @@ libres ou fériés, où les échéances s'accumulent, où tombe une série mensu
   `MonthView.leading` = jour de semaine du 1er (lundi = 0) ; `weeks` = cases par sept, `null` hors du mois ;
   `MonthView.shift(1er, ±1)`.
 - `MonthScreen(services, nav, onOpenDay)` lit `repository.personalSnapshot` ; colonne défilante de 1 000 dp au plus ;
-  `WeekMonthSwitch` ; `PeriodHeader` et `RecapCard` (`bilan.md`, du 1er au dernier jour du mois) ; `MonthGrid` (en-tête `Dates.weekdayAbbrev`, sans sémantique ; lignes `Row` à hauteur intrinsèque
+  `RecapModeSwitch` ; `PeriodHeader` et `RecapCard` (`bilan.md`, du 1er au dernier jour du mois) ; `MonthGrid` (en-tête `Dates.weekdayAbbrev`, sans sémantique ; lignes `Row` à hauteur intrinsèque
   maximale, cases `weight(1f)`) ; `DayCell` : `Surface` `shapes.small`, `heightIn(min = 56.dp)`, `clickable` (rôle
   bouton, « Voir le jour ») et `clearAndSetSemantics` (description `dayDescription`, action), icônes `Flag`, `Warning`
   (`error`), `EventBusy` ; `MonthLists` (sections à titre `heading`, lignes `Line` de 48 dp cliquables).
-- Navigation : `NavState.monthMode` et `NavState.month` (un jour du mois affiché, `null` = le courant) ;
-  `DestinationScreen` montre `MonthScreen` quand `monthMode` est vrai ; la navigation principale, le changement d'espace
-  et la désactivation de l'équipe remettent `month` à `null` (comme `week`) ; `WeekMonthSwitch` recopie `week` dans
+- Navigation : `NavState.recapMode` (`RecapMode.MONTH` ; le troisième mode, `PERIOD`, est décrit par `bilan.md`) et `NavState.month` (un jour du mois affiché, `null` = le courant) ;
+  `DestinationScreen` montre `MonthScreen` en `RecapMode.MONTH` ; la navigation principale, le changement d'espace
+  et la désactivation de l'équipe remettent `month` à `null` (comme `week`) ; `RecapModeSwitch` recopie `week` dans
   `month` et inversement (`null` pour le mois courant). Titre : `title_month_of` + `Dates.monthYear`.
 - Icônes `Flag` et `CalendarMonth` ajoutées à `tools/make_icons.py` (`KairosIcons` régénéré).
 

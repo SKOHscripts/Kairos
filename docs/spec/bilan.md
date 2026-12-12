@@ -3,15 +3,17 @@
 _Rôle : dire en une carte ce qui s'est passé sur la période affichée (fait, avancé, réunions, reste), prêt à être lu ou
 collé en réunion hebdomadaire ; dire dans une seconde carte ce que le modèle d'estimation a appris et comment il progresse ;
 alléger l'en-tête des vues Semaine et Mois qui les portent, dans la destination renommée « Bilan ». Fichiers couverts :
-`kmp/core/src/commonMain/.../core/recap/Recap.kt` (modèle, pur), `kmp/ui/.../recap/RecapCard.kt` (carte, texte copié,
+`kmp/core/src/commonMain/.../core/recap/Recap.kt` (modèle, pur), `kmp/core/.../recap/RecapPeriod.kt` et
+`kmp/ui/.../recap/PeriodScreen.kt` (mode « Période »), `kmp/ui/.../recap/RecapCard.kt` (carte, texte copié,
 en-tête de période `PeriodHeader`), `kmp/core/.../recap/ModelReview.kt` (ce que le modèle a appris, pur),
 `kmp/ui/.../recap/ModelCard.kt`, leur appel dans `week/WeekScreen.kt` et `month/MonthScreen.kt`, le libellé de la
 destination (`nav_week`, `title_week`). Tests : `core/.../recap/RecapTest.kt`, `core/.../recap/ModelReviewTest.kt`,
-`desktopApp/.../RecapUiTest.kt`, `desktopApp/.../ModelCardUiTest.kt`._
+`desktopApp/.../RecapUiTest.kt`, `desktopApp/.../ModelCardUiTest.kt`, `core/.../recap/RecapPeriodTest.kt`,
+`desktopApp/.../RecapPeriodUiTest.kt`._
 
 État : 4.1.0 (issue #233), implémentée ; carte « Ce que Kairos apprend » et destination « Bilan » ajoutées le 2026-11-11
 (demande du propriétaire, sans issue). Mode « Période » (7 ou 30 derniers jours, ou plage choisie) : demande du
-propriétaire du 2026-12-12, sans issue, 4.7.0 — **spécifié, non implémenté**. Dépend des prévisions par tâche (#232, `previsions-taches.md` § Étape C) pour la
+propriétaire du 2026-12-12, sans issue, 4.7.0, implémenté le même jour. Dépend des prévisions par tâche (#232, `previsions-taches.md` § Étape C) pour la
 ligne « Réaliste ».
 
 ## 1. Besoin métier (cahier des charges)
@@ -91,14 +93,16 @@ d'œil, détaillable à la demande.
   - « Personnalisée… » ouvre le sélecteur de plage de Material 3 (premier et dernier jour, un seul jour touché = ce jour
     seul), prérempli de la plage affichée ; « OK » l'applique, « Annuler » garde la précédente. La plage choisie est fixe
     (elle ne glisse pas) ; elle peut déborder sur l'avenir (« Reste » liste alors les échéances à venir) ;
-  - sous les puces, la plage en toutes lettres (« du sam. 6 déc. au ven. 12 déc. 2026 ») ; ni flèches précédent /
+  - sous les puces, la plage (« Du 6 déc. au 12 déc. », l'année ajoutée quand elle n'est pas l'année en cours) ; ni flèches précédent /
     suivant, ni « Revenir à aujourd'hui » : les plages glissantes finissent aujourd'hui, la plage choisie se rechoisit ;
   - puis, comme pour le mois : la revue des tâches faites sans temps si la plage contient aujourd'hui, la carte **« Bilan
-    de la période »** (mêmes chiffres, même détail, « Copier le bilan » titré « Bilan · 7 derniers jours (06/12 –
-    12/12) »), et la carte « Ce que Kairos apprend » sur la plage. Pas de grille de jours, pas de filtre, pas de ligne
+    de la période »** (mêmes chiffres, même détail, ouvert d'office pour une plage passée, « Copier le bilan » titré
+    « Bilan · 7 derniers jours · du 6 déc. au 12 déc. », ou « Bilan · du 1 nov. au 30 nov. » pour une plage choisie), et la carte « Ce que Kairos apprend » sur la plage. Pas de grille de jours, pas de filtre, pas de ligne
     « Réaliste » (elle concerne une semaine à venir) ;
   - le titre de la barre dit la plage : « Bilan · 7 derniers jours », « Bilan · 30 derniers jours », « Bilan · du 1 nov.
     au 30 nov. » ;
+  - « OK » du sélecteur reste inactif tant qu'aucun jour n'est touché ; le sélecteur s'ouvre sur le mois du dernier jour
+    de la plage (ou le mois courant si la plage finit plus tard) ;
   - **le dernier choix est retenu** sur l'appareil, d'une ouverture de Kairos à l'autre (7 jours, 30 jours ou la plage
     choisie, propriétaire) ; rien n'est retenu tant qu'on garde « 7 derniers jours », le choix par défaut. Le mode, lui,
     n'est pas retenu : le Bilan s'ouvre en « Semaine », comme avant ;
@@ -118,8 +122,9 @@ d'œil, détaillable à la demande.
 - Période : bornes des plages glissantes (7 et 30 jours, aujourd'hui compris), plage choisie lue et écrite, valeur
   inconnue lue comme « 7 derniers jours » (`RecapPeriodTest`) ; la bascule à trois choix ouvre la période, les puces
   changent la plage et le bilan, « Personnalisée… » ouvre le sélecteur, le choix est retenu dans les réglages (local à
-  l'appareil, `SyncScopeTest`), la page tient à 360 dp (`RecapPeriodUiTest`) ; capture `desktop-recap-period.png` et
-  `desktop-recap-period-narrow.png`.
+  l'appareil, `RecapPeriodTest`), « Annuler » ne change rien, une plage passée s'ouvre dépliée, quitter « Période » ouvre
+  la semaine courante, la page tient à 360 dp (`RecapPeriodUiTest`) ; captures `desktop-recap-period.png` et
+  `desktop-recap-period-narrow.png`, regardées.
 
 - Carte du modèle : point d'une date passée sans fuite du futur (une tâche finie après la date ne change pas ce point),
   corpus, tâches de la période apprises et vérifiées, biais de la période, durées apprises par origine
@@ -154,7 +159,7 @@ d'œil, détaillable à la demande.
   vides et minutes > 0, minutes décroissantes. `points` = somme des points des tâches faites.
 - `WeekView` ne porte plus `spentMinutes` ni `spentByType` : le bilan les remplace (un seul calcul).
 
-### Période (`core/recap/RecapPeriod.kt`, `ui/recap/PeriodScreen.kt`) — spécifié, non implémenté
+### Période (`core/recap/RecapPeriod.kt`, `ui/recap/PeriodScreen.kt`)
 
 - `RecapPeriod` (pur) : `Last(days)` (7 ou 30) ou `Custom(start, end)` ; `range(today)` = `[today − (days − 1), today]`
   ou `[start, end]` ; `encode()` = `null` pour 7 jours, `"30"`, `"2026-11-01/2026-11-30"` ; `parse(String?)` lit le
@@ -162,14 +167,20 @@ d'œil, détaillable à la demande.
 - `Settings.recapPeriod: String? = null`, dans `SyncScope.LOCAL_SETTINGS` (une préférence d'affichage de l'appareil,
   comme `dayBriefFolded`), hors du formulaire des Réglages ; écrit par `KairosRepository.setRecapPeriod(String?)`, qui
   n'écrit rien si la valeur ne change pas.
-- `NavState.recapMode` (`WEEK`, `MONTH`, `PERIOD`) remplace `monthMode` ; `RecapModeSwitch` (ex-`WeekMonthSwitch`), trois
-  segments ; `DestinationScreen` ouvre `PeriodScreen` en `PERIOD`. Le titre de la barre (`AppShell`) suit la période
-  lue dans les réglages.
-- `PeriodScreen(services, nav)` : `KairosFilterChip` × 3 dans un `FlowRow` ; la plage (`Dates.long`) en `titleMedium` ;
-  `SpentReviewCard` si la plage contient aujourd'hui ; `Recap.build(snapshot, start, end, now, fuseau)` (snapshot avec
-  les calendriers du téléphone, comme le mois) ; `RecapCard(titre « Bilan de la période », en-tête = libellé de la
-  plage)` ; `ModelCard(start, end)`. Le sélecteur reprend `DateRangePicker` et les conversions de `AbsenceEditor`
-  (`toPickerMillis`, `toPickerDate`, minuit UTC).
+- `NavState.recapMode` (`RecapMode.WEEK`, `MONTH`, `PERIOD`) remplace `monthMode` ; `RecapModeSwitch` (ex-`WeekMonthSwitch`,
+  `week/WeekScreen.kt`), trois segments : vers « Semaine » depuis « Période », `nav.week = null` ; vers « Mois » depuis
+  « Période », `nav.month = null`. `DestinationScreen` ouvre `PeriodScreen` en `PERIOD`. Le titre de la barre (`AppShell`,
+  `title_period_of`) suit la période lue dans les réglages (`periodLabel`).
+- `PeriodScreen(services, nav)` : `KairosFilterChip` × 3 dans un `FlowRow` (étiquettes `PeriodTags`) ; un toucher écrit
+  `setRecapPeriod(période.encode())`, « Personnalisée… » ouvre `PeriodPicker`. La plage (`rangeText` : `recap_period_range`
+  et `Dates.short(jour, langue, aujourd'hui)`) en `titleMedium`, en titre de section ; `SpentReviewCard` si la plage contient
+  aujourd'hui ; `Recap.build(snapshot, début, fin, now, fuseau)` (snapshot avec les calendriers du téléphone, comme le
+  mois) ; `RecapCard(recap_title_period, en-tête)` avec l'en-tête `periodLabel · rangeText` pour une plage glissante,
+  `rangeText` seul pour une plage choisie ; `ModelCard(début, fin)`.
+- `PeriodPicker` : `Dialog` plein écran en largeur compacte, sinon `Surface` `extraLarge` de 480 dp (comme
+  `AbsenceEditorContent`), titre `recap_period_pick`, `DateRangePicker` (titre `recap_period_dates`) prérempli de la plage,
+  conversions `toPickerMillis` / `toPickerDate` (minuit UTC) de `AbsenceEditor` ; « Annuler » / « OK » (`KairosButton`,
+  actif quand début ≤ fin ; un seul jour touché = ce jour).
 
 ### Interface (`ui/recap/RecapCard.kt`)
 
@@ -193,7 +204,7 @@ d'œil, détaillable à la demande.
 **Conseils** (4.2.0, `conseils.md`) : la destination retient sa première ouverture, en semaine comme en mois
 (`Tips.seen(SCREEN_RECAP)` dans `DestinationScreen`), lue par le conseil `recap`. Le conseil « Ta semaine passée »
 (`week_review`) l'ouvre en semaine sur la semaine d'il y a sept jours (`GuideTarget.Personal(WEEK, weeksBack = 1)` :
-`nav.monthMode = false`, `nav.week` posé avant la navigation).
+`nav.recapMode = RecapMode.WEEK`, `nav.week` posé avant la navigation).
 
 ### Ce que Kairos apprend (`core/recap/ModelReview.kt`, `ui/recap/ModelCard.kt`)
 

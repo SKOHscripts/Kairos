@@ -14,12 +14,18 @@ import kotlinx.datetime.LocalDate
  * Équipe, l'onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md),
  * que la visite guidée peut ouvrir directement ; enfin la catégorie ouverte des Réglages.
  */
+/** Les trois modes de la destination Bilan (docs/spec/bilan.md). */
+enum class RecapMode { WEEK, MONTH, PERIOD }
+
 class NavState {
     var day by mutableStateOf<LocalDate?>(null)
     var week by mutableStateOf<LocalDate?>(null)
 
-    /** La destination Semaine montre le mois (docs/spec/vue-mois.md) ; [month] = un jour du mois affiché, `null` = le courant. */
-    var monthMode by mutableStateOf(false)
+    /**
+     * Ce que montre la destination Bilan : la semaine, le mois (docs/spec/vue-mois.md) ou une période (docs/spec/bilan.md
+     * § Mode « Période ») ; [month] = un jour du mois affiché, `null` = le courant.
+     */
+    var recapMode by mutableStateOf(RecapMode.WEEK)
     var month by mutableStateOf<LocalDate?>(null)
     var exchangesTab by mutableStateOf(false)
 

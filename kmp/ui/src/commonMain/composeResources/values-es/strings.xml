@@ -2064,6 +2064,15 @@
     <string name="card_caldav_body">Conecta un servidor CalDAV (Nextcloud, Radicale, Fastmail…) en Android o escritorio: marca los calendarios, revisa la vista previa y sincroniza en solo lectura. La contraseña permanece cifrada en este dispositivo.</string>
     <string name="recap_title_week">Balance de la semana</string>
     <string name="recap_title_month">Balance del mes</string>
+    <string name="view_period">Periodo</string>
+    <string name="recap_period_week">Últimos 7 días</string>
+    <string name="recap_period_month">Últimos 30 días</string>
+    <string name="recap_period_custom">Personalizado…</string>
+    <string name="recap_period_range">del %1$s al %2$s</string>
+    <string name="recap_title_period">Balance del periodo</string>
+    <string name="title_period_of">Balance · %1$s</string>
+    <string name="recap_period_pick">Elegir el periodo</string>
+    <string name="recap_period_dates">Primer y último día</string>
     <string name="recap_hint">Lo que pasó en el periodo, para leer o pegar en una reunión.</string>
     <string name="recap_empty">Nada hecho ni cronometrado en este periodo.</string>
     <string name="recap_kpi_done">tarea(s) hecha(s)</string>
@@ -2129,6 +2138,8 @@
     <string name="model_contested">El modelo discute %1$d duración(es) introducida(s).</string>
     <string name="card_model_review_title">Lo que aprende Kairos</string>
     <string name="card_model_review_body">En el Balance, una tarjeta muestra dónde está el modelo que estima tus duraciones: tareas aprendidas, error frente a la duración por defecto, rango cumplido y su convergencia semana a semana.</string>
+    <string name="card_recap_period_title">Balance de un periodo</string>
+    <string name="card_recap_period_body">Además de Semana y Mes, la pestaña Balance tiene un modo Periodo: los últimos 7 o 30 días, hoy incluido, o un intervalo que eliges. El mismo balance y la misma tarjeta «Lo que aprende Kairos», sin la cuadrícula del calendario. Kairos recuerda tu última elección en este dispositivo.</string>
     <string name="card_lingering_title">Lo que se queda pendiente</string>
     <string name="card_lingering_body">Una tarea sin fecha sube sola: cuando es más antigua que 4 de cada 5 de tus tareas sin fecha ya hechas, cuenta como si venciera. En el Balance, el backlog sin fecha muestra primero las más antiguas, marca las pendientes desde hace mucho y un toque programa una.</string>
     <string name="tip_show">Muéstramelo</string>

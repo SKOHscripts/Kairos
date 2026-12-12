@@ -2064,6 +2064,15 @@
     <string name="card_caldav_body">Collega un server CalDAV (Nextcloud, Radicale, Fastmail…) su Android o desktop: seleziona i calendari, controlla l’anteprima e sincronizza in sola lettura. La password resta cifrata su questo dispositivo.</string>
     <string name="recap_title_week">Bilancio della settimana</string>
     <string name="recap_title_month">Bilancio del mese</string>
+    <string name="view_period">Periodo</string>
+    <string name="recap_period_week">Ultimi 7 giorni</string>
+    <string name="recap_period_month">Ultimi 30 giorni</string>
+    <string name="recap_period_custom">Personalizzato…</string>
+    <string name="recap_period_range">dal %1$s al %2$s</string>
+    <string name="recap_title_period">Bilancio del periodo</string>
+    <string name="title_period_of">Bilancio · %1$s</string>
+    <string name="recap_period_pick">Scegli il periodo</string>
+    <string name="recap_period_dates">Primo e ultimo giorno</string>
     <string name="recap_hint">Cosa è successo nel periodo, da leggere o incollare in riunione.</string>
     <string name="recap_empty">Niente di fatto né cronometrato in questo periodo.</string>
     <string name="recap_kpi_done">attività completate</string>
@@ -2129,6 +2138,8 @@
     <string name="model_contested">Il modello contesta %1$d durata/e inserita/e.</string>
     <string name="card_model_review_title">Cosa impara Kairos</string>
     <string name="card_model_review_body">Nel Bilancio, una scheda mostra a che punto è il modello che stima le tue durate: attività apprese, errore rispetto alla durata predefinita, intervallo rispettato e la sua convergenza settimana dopo settimana.</string>
+    <string name="card_recap_period_title">Bilancio su un periodo</string>
+    <string name="card_recap_period_body">Oltre a Settimana e Mese, la scheda Bilancio ha una modalità Periodo: gli ultimi 7 o 30 giorni, oggi compreso, o un intervallo a tua scelta. Lo stesso bilancio e la stessa scheda «Cosa impara Kairos», senza la griglia del calendario. Kairos ricorda la tua ultima scelta su questo dispositivo.</string>
     <string name="card_lingering_title">Ciò che resta fermo</string>
     <string name="card_lingering_body">Un’attività senza data risale da sola: quando è più vecchia di 4 tue attività senza data su 5 una volta fatte, conta come se fosse in scadenza. Nel Bilancio, il backlog senza data mostra prima le più vecchie, segnala quelle ferme da tempo e un tocco ne programma una.</string>
     <string name="tip_show">Mostramelo</string>

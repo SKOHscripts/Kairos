@@ -220,6 +220,12 @@ only.
   converged week after week, rebuilt as it was at each date. It also says how
   your estimates held over the period and which typed durations the model
   disputes.
+- **Recap over a period**: next to Week and Month, the Recap tab has a Period
+  mode: the last 7 days or the last 30 days, today included, sliding by one day
+  every day, or a range picked with the date range picker. It shows the same
+  recap and the same "What Kairos learns" card over that range, without the
+  calendar grid, and "Copy the recap" names the period. Kairos keeps the last
+  choice on the device.
 - **What lingers**: a task with no date no longer sinks for good under the
   dated ones: once it is older than 4 of your 5 undated tasks when done, it
   counts as if it were due (an implicit deadline, learned from your own pace,
@@ -606,6 +612,7 @@ version that brought it and the platforms it exists on.
 | Follow | Timers to check | 4.1.0 | All |
 | Follow | Week and month recap | 4.1.0 | All |
 | Follow | What Kairos learns | 4.1.0 | All |
+| Follow | Recap over a period | 4.7.0 | All |
 | Follow | What lingers | 4.1.0 | All |
 | Follow | When you work on each type | 3.5.0 | All |
 | Follow | Your most efficient hours | 3.9.0 | All |

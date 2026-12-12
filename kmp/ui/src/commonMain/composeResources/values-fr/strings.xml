@@ -2067,6 +2067,15 @@
     <string name="card_caldav_body">Connecte un serveur CalDAV (Nextcloud, Radicale, Fastmail…) sur Android ou le bureau : coche les calendriers à lire, vérifie l’aperçu, puis synchronise en lecture seule. Le mot de passe reste chiffré sur cet appareil.</string>
     <string name="recap_title_week">Bilan de la semaine</string>
     <string name="recap_title_month">Bilan du mois</string>
+    <string name="view_period">Période</string>
+    <string name="recap_period_week">7 derniers jours</string>
+    <string name="recap_period_month">30 derniers jours</string>
+    <string name="recap_period_custom">Personnalisée…</string>
+    <string name="recap_period_range">du %1$s au %2$s</string>
+    <string name="recap_title_period">Bilan de la période</string>
+    <string name="title_period_of">Bilan · %1$s</string>
+    <string name="recap_period_pick">Choisir la période</string>
+    <string name="recap_period_dates">Premier et dernier jour</string>
     <string name="recap_hint">Ce qui s’est passé sur la période, à lire ou à coller en réunion.</string>
     <string name="recap_empty">Rien de fait ni de chronométré sur cette période.</string>
     <string name="recap_kpi_done">tâche(s) faite(s)</string>
@@ -2132,6 +2141,8 @@
     <string name="model_contested">Le modèle conteste %1$d durée(s) saisie(s).</string>
     <string name="card_model_review_title">Ce que Kairos apprend</string>
     <string name="card_model_review_body">Dans le Bilan, une carte dit où en est le modèle qui estime tes durées : tâches apprises, erreur face à la durée par défaut, fourchette tenue, et sa convergence semaine après semaine.</string>
+    <string name="card_recap_period_title">Bilan sur une période</string>
+    <string name="card_recap_period_body">À côté de Semaine et Mois, l’onglet Bilan a un mode Période : les 7 ou 30 derniers jours, aujourd’hui compris, ou une plage que tu choisis. Le même bilan et la même carte « Ce que Kairos apprend », sans la grille du calendrier. Kairos retient ton dernier choix sur cet appareil.</string>
     <string name="card_lingering_title">Ce qui traîne</string>
     <string name="card_lingering_body">Une tâche sans date remonte d’elle-même : plus vieille que 4 de tes tâches sans date sur 5 une fois faites, elle compte comme si elle était due. Dans le Bilan, le backlog sans date liste les plus anciennes d’abord, signale celles qui traînent, et un toucher en programme une.</string>
     <string name="tip_show">Montre-moi</string>

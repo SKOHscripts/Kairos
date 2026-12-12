@@ -2064,6 +2064,15 @@
     <string name="card_caldav_body">Verbinde einen CalDAV-Server (Nextcloud, Radicale, Fastmail …) auf Android oder dem Desktop: Kreuze die Kalender an, prüfe die Vorschau und synchronisiere schreibgeschützt. Das Passwort bleibt verschlüsselt auf diesem Gerät.</string>
     <string name="recap_title_week">Wochenbilanz</string>
     <string name="recap_title_month">Monatsbilanz</string>
+    <string name="view_period">Zeitraum</string>
+    <string name="recap_period_week">Letzte 7 Tage</string>
+    <string name="recap_period_month">Letzte 30 Tage</string>
+    <string name="recap_period_custom">Benutzerdefiniert…</string>
+    <string name="recap_period_range">vom %1$s bis %2$s</string>
+    <string name="recap_title_period">Bilanz des Zeitraums</string>
+    <string name="title_period_of">Bilanz · %1$s</string>
+    <string name="recap_period_pick">Zeitraum wählen</string>
+    <string name="recap_period_dates">Erster und letzter Tag</string>
     <string name="recap_hint">Was im Zeitraum passiert ist, zum Vorlesen oder Einfügen im Meeting.</string>
     <string name="recap_empty">In diesem Zeitraum nichts erledigt und nichts erfasst.</string>
     <string name="recap_kpi_done">Aufgabe(n) erledigt</string>
@@ -2129,6 +2138,8 @@
     <string name="model_contested">Das Modell bezweifelt %1$d eingegebene Dauer(n).</string>
     <string name="card_model_review_title">Was Kairos lernt</string>
     <string name="card_model_review_body">In der Bilanz zeigt eine Karte, wo das Modell steht, das deine Dauern schätzt: gelernte Aufgaben, Fehler gegenüber der Standarddauer, eingehaltene Spanne und seine Konvergenz Woche für Woche.</string>
+    <string name="card_recap_period_title">Bilanz über einen Zeitraum</string>
+    <string name="card_recap_period_body">Neben Woche und Monat hat der Tab Bilanz einen Modus Zeitraum: die letzten 7 oder 30 Tage, heute eingeschlossen, oder ein frei gewählter Zeitraum. Dieselbe Bilanz und dieselbe Karte „Was Kairos lernt“, ohne Kalenderraster. Kairos merkt sich deine letzte Wahl auf diesem Gerät.</string>
     <string name="card_lingering_title">Was liegen bleibt</string>
     <string name="card_lingering_body">Eine Aufgabe ohne Datum steigt von selbst: Ist sie älter als 4 von 5 deiner erledigten undatierten Aufgaben, zählt sie, als wäre sie fällig. In der Bilanz zeigt der Backlog ohne Datum die ältesten zuerst, markiert die brachliegenden, und ein Tippen plant eine ein.</string>
     <string name="tip_show">Zeig es mir</string>
