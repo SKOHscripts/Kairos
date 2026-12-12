@@ -366,13 +366,13 @@
     <string name="alert_pomodoro">%1$s ununterbrochener Fokus: Zeit für eine kurze Pause?</string>
     <string name="alert_close">Hinweis schließen</string>
     <string name="settings_chrono_title">Timer-Hinweise</string>
-    <string name="settings_chrono_body">Pomodoro, solange ein Timer läuft: eine Pause nach einer Konzentrationsphase, ein Hinweis bei einem vergessenen Timer. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
+    <string name="settings_chrono_body">Solange ein Timer läuft. Pomodoro: Eine Glocke erinnert an eine Pause; stoppe den Timer, mach die Pause und starte ihn dann wieder: Die Zählung beginnt bei null. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
     <string name="settings_idle">Vergessener Timer nach (min)</string>
     <string name="settings_idle_help">Zwei Glocken.</string>
     <string name="settings_auto_stop">Timer stoppen nach (min)</string>
     <string name="settings_auto_stop_help">0 = nie. Die Sitzung endet nach dieser Dauer, auch wenn die App geschlossen ist.</string>
-    <string name="settings_pomodoro">Pomodoro: Pause nach (min Konzentration)</string>
-    <string name="settings_pomodoro_help">Eine Glocke. 0 = keine Pause vorgeschlagen.</string>
+    <string name="settings_pomodoro">Pomodoro: Pausenerinnerung nach (min)</string>
+    <string name="settings_pomodoro_help">Eine Glocke, einmal pro Timer. 25 = klassischer Rhythmus. 0 = keine Erinnerung.</string>
     <string name="settings_sound">Glocken bei Hinweisen</string>
     <string name="settings_sound_help">Eine Glocke für eine Pause, die überschrittene Schätzung oder den automatischen Stopp; zwei für einen vergessenen Timer.</string>
     <string name="settings_mini_timer">Mini-Fenster, wenn Kairos minimiert ist</string>

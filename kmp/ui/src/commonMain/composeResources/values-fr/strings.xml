@@ -368,13 +368,13 @@
     <string name="alert_pomodoro">%1$s de focus continu, une courte pause ?</string>
     <string name="alert_close">Fermer l’alerte</string>
     <string name="settings_chrono_title">Alertes du chrono</string>
-    <string name="settings_chrono_body">Pomodoro pendant qu’un chrono tourne : une pause après un temps de concentration, un rappel pour un chrono oublié. Un seuil à 0 désactive l’alerte ; le dépassement de l’estimation est toujours signalé.</string>
+    <string name="settings_chrono_body">Pendant qu’un chrono tourne. Pomodoro : une cloche rappelle de faire une pause ; arrêtez le chrono, faites la pause, puis relancez-le : le compte repart de zéro. Un seuil à 0 désactive l’alerte ; le dépassement de l’estimation est toujours signalé.</string>
     <string name="settings_idle">Chrono oublié après (min)</string>
     <string name="settings_idle_help">Deux cloches.</string>
     <string name="settings_auto_stop">Arrêter le chrono après (min)</string>
     <string name="settings_auto_stop_help">0 = jamais. La session s’arrête à cette durée, même application fermée.</string>
-    <string name="settings_pomodoro">Pomodoro : pause après (min de concentration)</string>
-    <string name="settings_pomodoro_help">Une cloche. 0 = pas de pause suggérée.</string>
+    <string name="settings_pomodoro">Pomodoro : rappel de pause après (min)</string>
+    <string name="settings_pomodoro_help">Une cloche, une fois par chrono. 25 = rythme classique. 0 = aucun rappel.</string>
     <string name="settings_sound">Cloches avec les alertes</string>
     <string name="settings_sound_help">Une cloche pour une pause, l’estimation dépassée ou l’arrêt automatique ; deux pour un chrono oublié.</string>
     <string name="settings_mini_timer">Mini-fenêtre quand Kairos est réduit</string>

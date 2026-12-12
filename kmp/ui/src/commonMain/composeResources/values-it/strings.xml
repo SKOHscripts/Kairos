@@ -366,13 +366,13 @@
     <string name="alert_pomodoro">%1$s di concentrazione continua: una breve pausa?</string>
     <string name="alert_close">Chiudi l’avviso</string>
     <string name="settings_chrono_title">Avvisi del timer</string>
-    <string name="settings_chrono_body">Pomodoro mentre un timer è in corso: una pausa dopo un periodo di concentrazione, un avviso per un timer dimenticato. Una soglia a 0 disattiva l’avviso; il superamento della stima viene sempre segnalato.</string>
+    <string name="settings_chrono_body">Mentre un timer è in corso. Pomodoro: una campana ricorda di fare una pausa; ferma il timer, fai la pausa, poi riavvialo: il conteggio riparte da zero. Una soglia a 0 disattiva l’avviso; il superamento della stima viene sempre segnalato.</string>
     <string name="settings_idle">Timer dimenticato dopo (min)</string>
     <string name="settings_idle_help">Due campane.</string>
     <string name="settings_auto_stop">Fermare il timer dopo (min)</string>
     <string name="settings_auto_stop_help">0 = mai. La sessione si ferma a questa durata, anche con l’app chiusa.</string>
-    <string name="settings_pomodoro">Pomodoro: pausa dopo (min di concentrazione)</string>
-    <string name="settings_pomodoro_help">Una campana. 0 = nessuna pausa suggerita.</string>
+    <string name="settings_pomodoro">Pomodoro: promemoria pausa dopo (min)</string>
+    <string name="settings_pomodoro_help">Una campana, una volta per timer. 25 = ritmo classico. 0 = nessun promemoria.</string>
     <string name="settings_sound">Campane con gli avvisi</string>
     <string name="settings_sound_help">Una campana per una pausa, la stima superata o l’arresto automatico; due per un timer dimenticato.</string>
     <string name="settings_mini_timer">Mini finestra quando Kairos è ridotto a icona</string>
