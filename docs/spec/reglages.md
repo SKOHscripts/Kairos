@@ -68,7 +68,7 @@ un nombre) ne doit jamais être enregistré, ni à moitié.
      automatique du chrono après 0-1 440 min, 240 par défaut, 0 = jamais, `temps-reel-chrono.md` § Garde-fou, cloches avec
      les alertes, `temps-reel-chrono.md` § Cloches, « Mini-fenêtre quand Kairos est réduit », bureau seulement (4.7.0, activé
      par défaut, propre à l'appareil, `chrono-visible.md`), puis « Demander le temps passé à la coche », activé par défaut,
-     `durees-reelles.md`),
+     `durees-reelles.md`, et sous les réglages le bouton « Sources scientifiques » du pomodoro, 4.7.0, `pauses-pomodoro.md`),
      **Rappels** (3.8.0 : « Rappeler les tâches à heure fixe », « Combien de minutes avant » 0-120, 10 par défaut,
      « Signaler aussi la tâche suivante du plan » ; désactivés par défaut, `rappels.md`),
      **Statistiques** (fenêtre en semaines).

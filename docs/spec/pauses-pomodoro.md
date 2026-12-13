@@ -12,8 +12,8 @@ d'une tâche à l'autre, placer la cloche au bon moment (la fin de la tâche qua
 `pomodoro_breaks`). Tests : partie 2 § Tests._
 
 État : demandé par le propriétaire le 2026-12-13 (suite de #324, `chrono-visible.md`), jalon 4.7.0. Corpus vérifié et
-affirmations validées par le propriétaire le 2026-12-13, ainsi que les cinq choix de conception (§ Décisions). **Spécifiée le
-2026-12-13.**
+affirmations validées par le propriétaire le 2026-12-13, ainsi que les cinq choix de conception (§ Décisions). **Spécifiée et
+implémentée le 2026-12-13.**
 
 ## 1. Besoin métier (cahier des charges)
 
@@ -71,7 +71,7 @@ Trois défauts du fonctionnement d'avant, au regard des sources (§ Ce que dit l
 #### Texte de la cloche
 
 - Au seuil, au milieu d'une tâche : « 50 min d'affilée : quelques minutes loin de l'écran, à marcher ou souffler ; 10 min ou
-  plus après une longue séance. Notez d'abord où vous en êtes. » [P3, P7, P9, P10].
+  plus après une longue séance. Note d’abord où tu en es. » [P3, P7, P9, P10].
 
 #### Note « Pour reprendre »
 
@@ -191,7 +191,8 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
 - `core/science/Science.kt` : `EvidenceLevel { SOLID, MODERATE, WEAK }`, `Reference(id, citation, doi)`, `Claim(id, level,
   refs)` (déplacés de `core/habit/HabitScience.kt`) et `interface ScienceBase { val references; val claims; fun reference(id);
   fun doiUrl(doi) }`, ces deux fonctions par défaut. `HabitScience` et `PomodoroScience` sont des `object … : ScienceBase` ;
-  leurs listes gardent les noms `REFERENCES` et `CLAIMS`, que le générateur du site lit dans le source.
+  leurs listes gardent les noms `REFERENCES` et `CLAIMS`, que le générateur du site lit dans le source (citations en
+  chaînes Kotlin, guillemets échappés `\"` que le générateur rétablit).
 - `core/alerts/PomodoroScience.kt` : R1 à R26 (citation APA en texte, non traduite) et P1 à P10 (niveau, références), dans
   l'ordre du tableau ci-dessus.
 - `ui/science/SourcesDialog.kt` : `SourcesDialog(base, texts, intro, notes, tag, onDismiss)`, le dialogue d'avant rendu générique
@@ -200,7 +201,8 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
   `POMODORO_CLAIM_TEXTS`), leur introduction et leurs notes.
 - Chaînes génériques renommées (six langues) : `science_sources_open`, `science_sources_title`, `science_level`,
   `science_level_solid` / `_moderate` / `_weak`, `science_doi` (ex-`habit_…`). Propres au pomodoro : `pomodoro_claim_p1` …
-  `p10`, `pomodoro_sources_intro`, `pomodoro_sources_not_claimed`, `pomodoro_page_body` (paragraphe de la page du site).
+  `p10`, `pomodoro_sources_intro`, `pomodoro_sources_not_claimed`, `pomodoro_page_title` et `pomodoro_page_body` (titre et
+  paragraphe de la page du site).
 
 ### Compte continu et placement de la cloche (`core/alerts`)
 
@@ -216,12 +218,14 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
   n'est pas émise et le dépassement porte `breakMinutes = avant + (estimé − base)`, la séquence à cet instant. `ChronoAlert`
   gagne `breakMinutes: Int? = null`.
 - `ChronoWatcher` et `ChronoSync` (Android) passent `FocusStretch.minutesBefore(snapshot.workSessions, running.startedAt)` ; la
-  clé de `ChronoSync` le porte, et les alarmes sont reprogrammées quand il change. `ChronoTexts.alertBody` ajoute au dépassement
-  `alert_over_break` (« %1$s d'affilée : bon moment pour une pause. ») quand `breakMinutes` est posé ; `alert_pomodoro` est
+  clé de `ChronoSync` le porte, et les alarmes sont reprogrammées quand il change ; la veille du bureau et du web l'a dans les
+  clés de son `LaunchedEffect`. `ChronoTexts.alertBody` ajoute au dépassement `ChronoTexts.breakMoment(breakMinutes)`
+  (`alert_break_moment`, « %1$s d’affilée : bon moment pour une pause. ») quand `breakMinutes` est posé ; `alert_pomodoro` est
   réécrite (§ Texte de la cloche).
 - Proposition à la coche : `ChronoWatcher` retient la session qui tournait ; quand elle change (arrêt, « Fait », « Fait,
-  suivante »), `FocusStretch.afterDone(…)` sur la vue Perso du moment ; un résultat ajoute le bandeau `pomodoro_done_break`
-  (« %1$s d'affilée : bon moment pour une pause. ») au fil des alertes, sans notification ni cloche.
+  suivante »), `FocusStretch.afterDone(…)` sur la vue Perso du moment ; un résultat ajoute au fil des alertes le bandeau
+  « titre · `breakMoment` » (la même chaîne `alert_break_moment`), sans notification ni cloche. La session retenue vit dans un
+  petit porteur `remember` (`LastSession`) : au premier passage, rien n'est proposé.
 
 ### Note « Pour reprendre » (`core/model`, `data`, `ui`, `desktopApp`)
 
@@ -233,13 +237,19 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
   changement de schéma, d'export ni de synchronisation (la description y est déjà).
 - `KairosRepository.setResumeNote(taskId, note)` : `modify` avec `ResumeNote.write`. `toggleInTransaction` : passer à « fait »
   écrit la description sans la note, et `Recurrence.nextOccurrence` reçoit la tâche nettoyée.
-- `ui/chrono/ResumeNote.kt` : `ResumeNoteEditor(initial, onSave, onCancel)` (champ d'une ligne, `OutlinedTextField`,
-  « Enregistrer », « Annuler », compteur à `MAX`) et `ResumeNoteDialog` (le même dans un `AlertDialog`). `RunningCard` montre la
+- `ui/chrono/ResumeNote.kt` : un champ privé d'une ligne (`OutlinedTextField`, libellé `resume_note_label`, aide
+  `resume_note_help` suivie du compteur sur `MAX`, retours à la ligne changés en espaces, « Terminé » du clavier = enregistrer,
+  focus d'office), `ResumeNoteDialog(initial, onSave, onDismiss)` (le champ dans un `AlertDialog`, « Enregistrer »,
+  « Annuler ») et `ResumeNoteEditor(initial, onSave, onCancel, modifier)` (le même en colonne, pour une fenêtre). Repères de
+  test `ResumeNoteTags` : `resume-note-field`, `resume-note-save`, `resume-note-shown`. `RunningCard` montre la
   note (`resume_note_shown`, « Pour reprendre : %1$s ») sous le titre et un bouton texte « Pour reprendre » (icône `EditNote`)
   qui ouvre le dialogue ; `DayScreen` enregistre par `setResumeNote`.
 - Mini-fenêtre : `MiniTimerTask.resumeNote` ; `MiniTimer(onNote)` ajoute un cinquième bouton (`EditNote`, « Pour reprendre »)
   et une ligne de note sous le titre. La mini-fenêtre est non focalisable (`chrono-visible.md`) : `MiniTimerWindow` ouvre
-  l'éditeur dans une `DialogWindow` focalisable, toujours au premier plan, fermée à l'enregistrement ou à l'annulation.
+  l'éditeur dans une `DialogWindow` focalisable, toujours au premier plan, fermée à l'enregistrement ou à l'annulation, et
+  oubliée quand Kairos revient au premier plan (`restored`). La mini-fenêtre est taillée à son contenu à l'ouverture
+  seulement : quand la ligne de la note apparaît ou disparaît, elle redemande sa taille au contenu (`Dp.Unspecified`), sinon
+  la rangée de boutons serait coupée. `MiniTimerTask` gagne aussi `taskId`, la tâche où écrire.
 
 ### Réglages et sources (`ui/settings`)
 

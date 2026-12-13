@@ -53,7 +53,9 @@ l'application est en arrière-plan : Kairos les confie au système.
 - **Trois alertes**, chacune une fois par franchissement, jamais pour un
   seuil déjà dépassé quand on commence à regarder : dépassement de
   l'estimé, chrono oublié (180 min de session par défaut), pause suggérée
-  (50 min de focus par défaut). Réglages : les deux seuils (0 = désactivé)
+  (50 min de travail continu par défaut, d'un chrono et d'une tâche à
+  l'autre ; la cloche peut attendre la fin proche de la tâche,
+  `pauses-pomodoro.md`). Réglages : les deux seuils (0 = désactivé)
   et les cloches (désactivées par défaut, § Cloches).
 - Toute alerte affiche un **bandeau** dans l'application, qui reste jusqu'à
   ce qu'on le ferme. En plus, la **notification système** : Android (même
@@ -149,7 +151,9 @@ oublié » ne sonne qu'une fois.
   d'introduction de la carte parle de concentration et de pause.
 - **Textes du pomodoro réécrits** (issue #324, 4.7.0, `chrono-visible.md` § Réglages du pomodoro clarifiés) : le seuil devient
   un « rappel de pause », une fois par chrono ; arrêter puis relancer le chrono fait repartir le compte. Pas de minuteur de
-  pause (décision du propriétaire, sources citées là-bas).
+  pause (décision du propriétaire, sources citées là-bas). Revu le 2026-12-13 (`pauses-pomodoro.md`) : une cloche par
+  séquence de travail continu, le compte ne repart qu'après 5 min d'arrêt, la cloche attend jusqu'à 15 min la fin prévue de
+  la tâche, « Fait » au bout d'une longue séquence propose la pause, et la note « Pour reprendre » s'écrit pendant le chrono.
 
 ### Critères de succès
 
@@ -224,10 +228,14 @@ Depuis le jalon E1 de l'espace Équipe, la veille du chrono (`ChronoWatcher`) et
   passé), `spentMinutesByType` (clé `""` sans type), `sessionTimeline` (rail :
   sessions bornées à la journée de travail, une minute au moins, nature
   `SESSION`).
-- `ChronoAlerts.thresholds(début, base, estimé, oubli, pause)` : instants de
+- `ChronoAlerts.thresholds(début, base, estimé, oubli, pause, avant = 0)` : instants de
   franchissement. Dépassement : `début + (estimé − base)` (au plus tôt le
-  début), le total cité est l'estimé ; oubli et pause : `début + seuil`, sur
-  la **session**. Seuil à 0 ou sans estimé : pas d'alerte. `crossed(since,
+  début), le total cité est l'estimé ; oubli : `début + seuil`, sur
+  la **session** ; pause : `début + (seuil − avant)`, `avant` étant le travail
+  continu d'avant la session (`FocusStretch.minutesBefore`), rien si `avant`
+  atteint déjà le seuil ; un dépassement qui tombe au plus 15 min après
+  l'instant de pause absorbe la pause (`breakMinutes`, `pauses-pomodoro.md`).
+  Seuil à 0 ou sans estimé : pas d'alerte. `crossed(since,
   now)` : franchis dans `]since, now]` ; `upcoming(now)` : encore à venir.
   L'estimé passé à `thresholds` est `DurationEstimator.effectiveMinutes` (3.4, `durees-apprises.md`) : l'estimation de la
   tâche, sinon sa durée apprise **fiable** (série, titre ou modèle, `estimateur-modele.md`), sinon rien (pas d'alerte de dépassement) ; `ChronoWatcher` et, sur Android,

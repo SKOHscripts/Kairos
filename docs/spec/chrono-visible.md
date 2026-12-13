@@ -38,8 +38,9 @@ les réglages du pomodoro doivent dire ce fonctionnement sans ambiguïté, et s'
   - le temps passé sur la tâche, écrit comme dans « En ce moment » (« 42 min », « 1 h 05 ») et relu chaque seconde, puis, s'il y a
     une estimation (saisie, sinon la durée apprise fiable), « estimé 1 h 30 » ; au-delà de l'estimation, le temps passe dans une
     pastille rouge (le conteneur d'erreur, réservé aux dépassements) ;
-  - quatre boutons à icône, chacun avec son infobulle : « Arrêter le chrono », « Dérangé », « Revenir à Kairos » et « Fermer
-    la mini-fenêtre ».
+  - la note « Pour reprendre » de la tâche, s'il y en a une, sous le titre (`pauses-pomodoro.md`) ;
+  - cinq boutons à icône, chacun avec son infobulle : « Arrêter le chrono », « Dérangé », « Pour reprendre » (ajouté le
+    2026-12-13, `pauses-pomodoro.md`), « Revenir à Kairos » et « Fermer la mini-fenêtre ».
 - Elle a l'aspect de la carte « En ce moment » (c'est la même carte, posée dans sa fenêtre) et se déplace en la faisant
   glisser. Elle apparaît d'abord **en bas à droite de l'écran** ; déplacée, elle garde sa place jusqu'à la fermeture de Kairos.
 - **Ouverture** :
@@ -80,11 +81,18 @@ again: the count starts over from zero. A threshold of 0 turns the alert off; go
 « Pomodoro: break reminder after (min) », « One bell, once per timer. 25 = classic rhythm. 0 = no reminder. » Les quatre autres
 langues suivent (`i18n.md`).
 
+L'intro de la carte et l'aide du seuil ont été réécrites une seconde fois le 2026-12-13, avec le compte continu et la cloche qui
+attend la fin de la tâche : textes actuels dans `pauses-pomodoro.md` (§ Réglages et sources) ; le libellé du seuil reste celui
+du tableau. La carte gagne aussi un bouton « Sources scientifiques ».
+
 Nouveau réglage, **bureau seulement**, dans la même carte, sous les cloches : interrupteur « Mini-fenêtre quand Kairos est
 réduit » (EN « Mini window when Kairos is minimized »), aide « Pendant un chrono : le temps et ses boutons, toujours au premier
 plan. » (EN « While a timer runs: the time and its buttons, always on top. »). Activé par défaut.
 
 #### Ce que dit la recherche (pourquoi un rappel, et pas de pause minutée)
+
+Corpus d'origine (R1 à R6 ci-dessous), repris et élargi le 2026-12-13 dans `pauses-pomodoro.md` § Ce que dit la recherche
+(affirmations P1 à P10, références R1 à R26, numérotées à part) ; c'est cette base que montrent l'application et le site.
 
 - Les pauses **courtes** améliorent l'état ressenti : une méta-analyse de 22 échantillons (N = 2 335) trouve un effet
   faible mais significatif des micro-pauses (10 min au plus) sur la vigueur (d = 0,36) et la fatigue (d = 0,35), et aucun effet
@@ -103,14 +111,14 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   avec seulement trois essais randomisés (n = 87) et des mesures surtout déclaratives [R6].
 - **Aucune** de ces études ne désigne une durée de concentration optimale pour du travail : elles comparent des rythmes de 12,
   24 ou 25 minutes à des pauses libres, chez des étudiants. La valeur par défaut de Kairos (50 min, jalon M3) n'est donc pas
-  rouverte ; l'aide cite 25 comme le rythme classique de la méthode.
+  rouverte ; l'aide cite la plage étudiée, 20 à 60 min (`pauses-pomodoro.md`, qui remplace « 25 = rythme classique »).
 
 ### Critères de succès
 
 - Mini-fenêtre (`MiniTimerUiTest`, bureau, horloge simulée) : avec un chrono, elle montre le titre, le temps vivant et l'estimé ;
   au-delà de l'estimé, le temps passe dans la pastille d'erreur ; « Arrêter » ferme la session et la carte disparaît ;
-  « Dérangé », « Revenir à Kairos » et « Fermer » appellent chacun leur action. Les quatre boutons ont une aire de 48 dp et
-  portent une description.
+  « Dérangé », « Pour reprendre », « Revenir à Kairos » et « Fermer » appellent chacun leur action. Les cinq boutons ont une
+  aire de 48 dp et portent une description ; la note « Pour reprendre » paraît sous le titre.
 - Ouverture et fermeture (`MiniTimerUiTest`, règle pure `MiniTimerWindowState.visible` et ses transitions) : réduction avec chrono
   et réglage activé → ouverte ; réglage coupé → fermée sauf demande du bouton ; sans chrono ou Kairos au premier plan → fermée ;
   fermée par son bouton → jusqu'à la prochaine réduction ; retour au premier plan → demande consommée.
@@ -153,8 +161,10 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   comme `UpdatesCard` ne paraît qu'avec `services.updates` : `SettingsFormCards(hidden = setOf("miniTimerOnMinimize"))` sinon,
   `SectionCard` écartant les clés cachées (une erreur de champ n'y ramène pas une clé cachée). Rangé dans `TRACKING_KEYS`
   (catégorie « Suivi », `SettingsCategory`).
-- Rien dans `ChronoAlerts` : le pomodoro garde son seuil par session (`début + pomodoroFocusMinutes`, une fois). Relancer le chrono
-  ouvre une nouvelle session, donc un nouveau rappel : c'est le « le compte repart de zéro » des textes.
+- Ce changement ne touchait pas `ChronoAlerts` (seuil par session, `début + pomodoroFocusMinutes`, une fois). Depuis le
+  2026-12-13, le seuil porte sur le travail continu d'avant la session et la cloche peut attendre la fin de la tâche
+  (`pauses-pomodoro.md` § Compte continu et placement de la cloche) : relancer le chrono aussitôt ne remet plus le compte à zéro,
+  seul un arrêt de 5 min ou plus le fait.
 
 ### Demande extérieure « Dérangé » (`ui`)
 
@@ -169,16 +179,18 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
 ### Mini-fenêtre (`ui`, `desktopApp`)
 
 - `ui/chrono/MiniTimer.kt` : `rememberMiniTimerTask(services)` lit `repository.personalSnapshot` (la vue Perso seulement, comme
-  `ChronoWatcher`) et rend un `MiniTimerTask(title, startedAt, baseMinutes, expectedMinutes)` ou `null` sans chrono ; l'attendu est
+  `ChronoWatcher`) et rend un `MiniTimerTask(title, startedAt, baseMinutes, expectedMinutes, taskId, resumeNote)` ou `null` sans
+  chrono (`taskId` et `resumeNote` : `pauses-pomodoro.md`) ; l'attendu est
   `DurationEstimator.effectiveMinutes` (saisie, sinon durée apprise fiable), comme l'alerte de dépassement. `MiniTimer(task,
-  clock, onStop, onInterruption, onBack, onClose)`, la carte « En ce moment » réduite : `inverseSurface` / `inverseOnSurface`,
+  clock, onStop, onInterruption, onBack, onClose, modifier, onNote)`, la carte « En ce moment » réduite : `inverseSurface` / `inverseOnSurface`,
   forme `large`, sans ombre ; titre `titleSmall` sur une ligne, temps `titleLarge` par `rememberLiveMinutes` et `duration(…)`
   (la même écriture que « En ce moment »), « estimé 1 h 30 » (`now_running_estimate`) `bodySmall`. Au-delà de l'estimé, le
   temps passe dans une `Surface` `errorContainer` / `onErrorContainer` (forme `small`, étiquette `MiniTimerTags.OVER`) : la
   couleur d'erreur seule se lit mal sur la surface inverse du thème sombre, la pastille reste lisible dans les deux thèmes
-  (captures `mini-timer-over-dark`, `mini-timer-cadran-over`). Quatre `KairosRowIconButton` (aire de 48 dp), chacun dans un
-  `TooltipBox` / `PlainTooltip` de Material 3, sa description servant d'infobulle : `KairosIcons.Stop`, `FrontHand`,
-  `OpenInFull` (nouvelle, `open_in_full`), `Close`. Largeur fixe `MiniTimerWidth` = 320 dp, hauteur au contenu.
+  (captures `mini-timer-over-dark`, `mini-timer-cadran-over`). Cinq `KairosRowIconButton` (aire de 48 dp), chacun dans un
+  `TooltipBox` / `PlainTooltip` de Material 3, sa description servant d'infobulle : `KairosIcons.Stop`, `FrontHand`, `EditNote`
+  (« Pour reprendre », seulement avec `onNote`), `OpenInFull` (nouvelle, `open_in_full`), `Close`. Les captures `mini-timer` et
+  `mini-timer-cadran-dark` montrent une note. Largeur fixe `MiniTimerWidth` = 320 dp, hauteur au contenu.
 - `ui/app/AppServices.kt` : `val miniTimer: MiniTimerService? = null`, `fun interface MiniTimerService { fun open() }` ;
   `AppServices.forDemo` le laisse nul. `RunningCard(onMiniTimer)` montre « Mini-fenêtre » (`KairosTextButton` en
   `inversePrimary`, icône `PictureInPictureAlt`, nouvelle, `picture_in_picture_alt`) à côté de « Arrêter », dans un `FlowRow`,
@@ -186,11 +198,11 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
 - `ui/KairosApp.kt` : `KairosSettingsTheme(services, platform, content)`, le thème de l'application tiré des réglages (graine,
   clair ou sombre, style, langue, zoom du texte, noms des niveaux), sans les couleurs du système : une seconde fenêtre n'est pas
   sous `KairosApp`.
-- `desktopApp/.../MiniTimerWindow.kt` : `MiniTimerWindowState` (`requested`, `closed`, `window`, un `WindowState` posé en
+- `desktopApp/.../MiniTimerWindow.kt` : `MiniTimerWindowState` (`requested`, `closed`, `editingNote` — l'éditeur de la note ouvert, `pauses-pomodoro.md` —, `window`, un `WindowState` posé en
   `WindowPosition(Alignment.BottomEnd)` au premier affichage, de taille `MiniTimerWidth` × hauteur au contenu, gardé en mémoire
   du processus) et la règle d'affichage, pure et testée : `visible(running, minimized, closed, requested, auto) = running ∧
   minimized ∧ ¬closed ∧ (requested ∨ auto)`, `auto = settings.miniTimerOn`. `minimized()` remet `closed` à faux à chaque nouvelle
-  réduction ; `restored()` remet `requested` et `closed` à faux au retour au premier plan. La démonstration n'y entre pas : elle a
+  réduction ; `restored()` remet `requested`, `closed` et `editingNote` à faux au retour au premier plan. La démonstration n'y entre pas : elle a
   sa propre base, que la mini-fenêtre ne lit pas. `MiniTimerWindow(services, state, minimized, icon, onInterruption, onBack)` :
   `Window` `undecorated = true`, `transparent = true` (coins arrondis de la carte), `resizable = false`, `alwaysOnTop = true`,
   `focusable = false` (ne vole pas le clavier), titre « Kairos », même icône, `onCloseRequest` = fermée ; contenu
@@ -218,7 +230,8 @@ plan. » (EN « While a timer runs: the time and its buttons, always on top. »)
   rappel qui ne commande rien respecte les résultats sur la flexibilité des pauses [R4, R5]. Écartés : compte à rebours de pause
   (un état de plus à garder hors de la base, une alarme de plus sur Android) et relance automatique.
 - **Valeur par défaut du pomodoro inchangée (50 min)** : la recherche ne désigne pas de durée optimale pour du travail ; changer le
-  défaut changerait le comportement des utilisateurs existants sans preuve. L'aide cite 25, le rythme classique.
+  défaut changerait le comportement des utilisateurs existants sans preuve. L'aide citait 25, le rythme classique ; elle cite
+  depuis le 2026-12-13 la plage étudiée, 20 à 60 min (`pauses-pomodoro.md` § Décisions).
 - **Mini-fenêtre ouverte par un bouton et à la réduction** (propriétaire, 2026-12-12) ; écartés « bouton seulement » (le besoin est
   de voir le temps sans y penser) et « réduction seulement » (pas de moyen de l'avoir à la demande). Réglage activé par défaut, propre
   à l'appareil.
