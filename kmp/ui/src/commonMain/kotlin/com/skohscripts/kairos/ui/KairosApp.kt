@@ -54,6 +54,7 @@ import com.skohscripts.kairos.ui.generated.resources.loading
 import com.skohscripts.kairos.ui.navigation.AppShell
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.NavState
+import com.skohscripts.kairos.ui.navigation.RecapMode
 import com.skohscripts.kairos.ui.navigation.LocalWindowWidth
 import com.skohscripts.kairos.ui.navigation.NavigationLayout
 import com.skohscripts.kairos.ui.navigation.Secondary
@@ -114,6 +115,8 @@ fun KairosApp(
      * ([LocalShowcaseTask], docs/spec/publication.md § Captures). `null` ailleurs.
      */
     showcaseTaskId: Long? = null,
+    /** Mode du Bilan à l'ouverture : la semaine ; « Période » pour la capture des magasins (docs/spec/publication.md § Captures). */
+    initialRecapMode: RecapMode = RecapMode.WEEK,
     openServices: suspend () -> AppServices,
 ) {
     // Thème du système (docs/spec/apparence.md § Thème sombre) : celui de tout ce qui précède la lecture des réglages.
@@ -174,6 +177,7 @@ fun KairosApp(
                                     RealOrDemoShell(
                                         platform, ready, language, initialDestination, initialTeamDestination, initialSecondary,
                                         externalDestination, onExternalDestinationHandled, externalAction, onExternalActionHandled,
+                                        initialRecapMode,
                                     )
                                 }
                             }
@@ -247,9 +251,10 @@ private fun RealOrDemoShell(
     onExternalDestinationHandled: () -> Unit,
     externalAction: ExternalAction?,
     onExternalActionHandled: () -> Unit,
+    initialRecapMode: RecapMode,
 ) {
     val holder = rememberSaveableStateHolder()
-    val nav = remember { NavState() }
+    val nav = remember { NavState().apply { recapMode = initialRecapMode } }
     var demo by remember { mutableStateOf<DemoRun?>(null) }
     val scope = rememberCoroutineScope()
     fun exitDemo() {

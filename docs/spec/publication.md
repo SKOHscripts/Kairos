@@ -170,7 +170,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   (3, ci-dessous), Semaine, Statistiques, Notes et Réglages (1 à 7), puis, sur une base où la gestion d'équipe est
   activée, Suivi, Équipe (charge) et Prévisions (8 à 10, `equipe.md`), puis la vue Jour de la capture 1, système en sombre
   (11, `apparence.md` § Thème sombre ; 1 à 10 imposent un système clair, `systemDark = false`), puis les jours fériés de
-  trois pays (12, ci-dessous),
+  trois pays (12, ci-dessous), puis le Bilan sur les 30 derniers jours et les sources scientifiques des pauses (13 et 14,
+  ci-dessous),
   dans les **six langues des fiches** : `fr-FR`, `en-US`, `de-DE`, `es-ES`, `it-IT`, `ru-RU` (depuis le 2026-11-21, issue
   #264, décision du propriétaire ; avant, `fr-FR` et `en-US` seulement).
 - **Capture 3, les habitudes** (ajoutée le 2026-11-25, issue #284, décision du propriétaire : la nouvelle fonctionnalité
@@ -181,6 +182,16 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   vitrine déplie la section « Habitude » au lieu de « Dates et temps » (`EditTaskDialog`), défilée de `HABIT_SCROLL`.
   Placée 3e, juste après le machine learning : les trois arguments-phares en tête ; les suivantes sont renumérotées, comme
   la galerie « Aperçu » des pages d'accueil.
+- **Captures 13 et 14, la 4.7.0** (ajoutées le 2026-12-13, choix du propriétaire : les fonctionnalités nouvelles doivent se
+  voir sur les fiches, comme les habitudes en 4.6) : 13, le Bilan en mode « Période » sur les 30 derniers jours
+  (`bilan.md`) : le jeu règle `recapPeriod` sur `RecapPeriod.MONTH` et `KairosApp(initialRecapMode = RecapMode.PERIOD)`
+  ouvre le Bilan dans ce mode (paramètre des captures seulement, `RecapMode.WEEK` par défaut, posé sur le `NavState` de
+  `RealOrDemoShell`) ; 14, le dialogue « Sources scientifiques » des pauses (`PomodoroSourcesDialog`,
+  `pauses-pomodoro.md`), posé par-dessus les Réglages. Ajoutées à la fin plutôt qu'insérées : les numéros des captures
+  existantes, que cite la galerie « Aperçu » du site, ne bougent pas ; la galerie des six pages d'accueil les montre après
+  la 11. Dans le même jeu, la tâche du chrono (la fuite mémoire) porte une note « Pour reprendre » (`Words.resumeNote`,
+  écrite par `ResumeNote.write`) : sur le téléphone, la carte « En ce moment » est sous le pli de la capture 1, la note se
+  voit sur les captures du bureau.
 - **Captures du bureau pour le Microsoft Store** (2026-11-25, #215, `distribution.md` § Microsoft Store) : le Store exige
   au moins une capture de bureau (1366 × 768 px conseillés au minimum), et les fiches F-Droid sont au format téléphone.
   `./gradlew :desktopApp:run --args=--desktop-screenshots=<dépôt>/packaging/msix/screenshots` (`StoreScreenshots.runDesktop`)
@@ -189,7 +200,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `fr-FR` (choix du propriétaire du 2026-11-25) : 1 Jour, 2 la fiche estimée par machine learning, 3 la fiche d'une
   habitude (défilements propres au bureau, `DESKTOP_SHEET_SCROLL`, `DESKTOP_HABIT_SCROLL`), 4 Semaine (défilée jusqu'à la
   grille des jours, `DESKTOP_WEEK_SCROLL`), 5 Statistiques,
-  6 le Suivi de l'espace Équipe (seconde base, image stable attendue), 7 la vue Jour en thème sombre. Versionnées dans
+  6 le Suivi de l'espace Équipe (seconde base, image stable attendue), 7 la vue Jour en thème sombre, 8 le Bilan sur les
+  30 derniers jours, 9 les sources scientifiques des pauses (comme les captures 13 et 14 du téléphone). Versionnées dans
   `packaging/msix/screenshots/<langue>/`, téléversées à la main dans Partner Center ; à refaire si un écran capturé change.
   Les captures du téléphone ne changent pas (`render` garde ses valeurs par défaut).
 - **Workflow « Store screenshots »** (`.github/workflows/store-screenshots.yml`, 2026-11-25) : rend les captures sur un
