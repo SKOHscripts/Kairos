@@ -20,7 +20,7 @@ on:
     branches: [main]
     # La page ne dépend que de la version web, du site et des captures : ni Android, ni bureau, ni scripts ; la carte du
     # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs et de son générateur, ré-inclus après « !kmp/tools/** ».
-    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/make_code_map.py", "kmp/tools/make_habits_page.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
+    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/make_code_map.py", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   # La release créée par kmp-release.yml (jeton GITHUB_TOKEN) ne déclenche pas
@@ -131,9 +131,10 @@ jobs:
       # Elle lit aussi androidApp et desktopApp : une modification de ces seuls modules attend la prochaine publication.
       - name: Carte du code
         run: python3 kmp/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA" --web "$KAIROS_WEB"
-      # Page « Habitudes » (docs/spec/habitudes.md) : affirmations et références de HabitScience.kt, textes des six langues.
-      - name: Page des habitudes
-        run: python3 kmp/tools/make_habits_page.py "$RUNNER_TEMP/site"
+      # Pages « Habitudes » et « Pomodoro » (docs/spec/habitudes.md, docs/spec/pauses-pomodoro.md) : affirmations et
+      # références de HabitScience.kt et PomodoroScience.kt, textes des six langues.
+      - name: Pages des sources scientifiques
+        run: python3 kmp/tools/make_science_pages.py "$RUNNER_TEMP/site"
       # Pages utilisateur (docs/spec/site-utilisateur.md) : sources Markdown de site/pages/, menu de la page de
       # téléchargement de leur langue (d'où leur place après l'assemblage).
       - name: Pages utilisateur

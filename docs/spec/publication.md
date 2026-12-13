@@ -387,9 +387,12 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   (`validate_og.py`, `validate_badges.py`) ne lisent que les `index.html` de langue : ces pages n'en dépendent pas.
   Les README ne gardent qu'un court résumé et le lien (section « Pourquoi j'ai construit Kairos »).
 - **Page « Habitudes » (4.6.0, `habitudes.md` § README, site, magasins)** : générée à la publication par
-  `kmp/tools/make_habits_page.py` depuis `HabitScience.kt` et les `strings.xml`, en six langues (`habitudes/`,
-  `<langue>/habits/`), avec le menu de la page de téléchargement de sa langue (liens relatifs un niveau plus bas, aucune
-  entrée courante) ; elle n'est pas une entrée du menu.
+  `kmp/tools/make_science_pages.py` (ex-`make_habits_page.py`) depuis `HabitScience.kt` et les `strings.xml`, en six
+  langues (`habitudes/`, `<langue>/habits/`), avec le menu de la page de téléchargement de sa langue (liens relatifs un
+  niveau plus bas, aucune entrée courante) ; elle n'est pas une entrée du menu.
+- **Page « Pomodoro » (4.7.0, `pauses-pomodoro.md` § Site)** : générée par le même script depuis `PomodoroScience.kt`, en
+  six langues (`pomodoro/`, `<langue>/pomodoro/`), même menu, pas une entrée du menu ; liée depuis la puce « Pauses au bon
+  moment » de la page Fonctionnalités.
 - **Menu du site (2026-11-15, demande du propriétaire ; onze entrées depuis le 2026-12-06, `site-utilisateur.md`)** :
   toutes les pages du site (les six pages de téléchargement, les deux pages « histoire », la carte du code `code/`, les
   pages « Habitudes », la politique de confidentialité et les pages utilisateur de `site-utilisateur.md`) portent dans

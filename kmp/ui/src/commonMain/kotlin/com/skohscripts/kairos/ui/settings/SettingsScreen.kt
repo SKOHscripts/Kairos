@@ -168,6 +168,7 @@ import com.skohscripts.kairos.ui.icons.KairosIcons
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import com.skohscripts.kairos.ui.chrono.PomodoroSourcesDialog
 import com.skohscripts.kairos.ui.habit.HabitSourcesDialog
 
 /**
@@ -205,6 +206,9 @@ fun SettingsScreen(services: AppServices, nav: SettingsNav = remember { Settings
     // « Sources scientifiques » des habitudes (docs/spec/habitudes.md § Réglages) : un dialogue, le formulaire reste tel quel.
     var habitSources by remember { mutableStateOf(false) }
     if (habitSources) HabitSourcesDialog { habitSources = false }
+    // Celles du pomodoro (docs/spec/pauses-pomodoro.md), depuis la carte « Alertes du chrono ».
+    var pomodoroSources by remember { mutableStateOf(false) }
+    if (pomodoroSources) PomodoroSourcesDialog { pomodoroSources = false }
 
     fun write(settings: Settings) {
         scope.launch {
@@ -273,7 +277,7 @@ fun SettingsScreen(services: AppServices, nav: SettingsNav = remember { Settings
                         services.shortcuts?.let { ShortcutCard(it) }
                         services.quickTile?.let { VoiceTileCard(it) }
                     }
-                    SettingsCategory.DAY, SettingsCategory.PLANNING, SettingsCategory.TRACKING -> SettingsFormCards(category, values, errors, onChange, learningStatus = { ModelStatusLine(services) }, lingerStatus = { manual -> LingerStatusLine(services, manual) }, onHabitSources = { habitSources = true }, hidden = if (services.miniTimer == null) setOf("miniTimerOnMinimize") else emptySet())
+                    SettingsCategory.DAY, SettingsCategory.PLANNING, SettingsCategory.TRACKING -> SettingsFormCards(category, values, errors, onChange, learningStatus = { ModelStatusLine(services) }, lingerStatus = { manual -> LingerStatusLine(services, manual) }, onHabitSources = { habitSources = true }, onPomodoroSources = { pomodoroSources = true }, hidden = if (services.miniTimer == null) setOf("miniTimerOnMinimize") else emptySet())
                     SettingsCategory.TEAM -> TeamSettingsCard(values, errors, savedEnabled = current.teamModeEnabled, services = services, onChange = onChange)
                     SettingsCategory.DATA -> {
                         GuideSpot(GuideSection.SETTINGS_DATA) { DataCard(services) }
