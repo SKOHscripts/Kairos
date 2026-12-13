@@ -2268,7 +2268,7 @@
     <string name="card_interruptions_title">Interruzioni</string>
     <string name="card_interruptions_body">Appena interrotto? Dillo con un gesto, a posteriori: più o meno quanto tempo e, se vuoi, da cosa. Il timer viene messo in pausa retroattivamente. Le statistiche mostrano quante, il tempo perso, quando e da dove, e le interruzioni abituali sono tolte dal tuo tempo disponibile.</string>
     <string name="card_mini_timer_title">Mini finestra del timer</string>
-    <string name="card_mini_timer_body">Sul desktop, quando Kairos è ridotto a icona, una piccola finestra resta in primo piano con il timer in corso: il suo tempo, la sua stima e Ferma, Interrotto e Torna a Kairos. «Mini finestra» sulla scheda «In questo momento» la apre; Impostazioni → Timer e statistiche disattiva l’apertura automatica.</string>
+    <string name="card_mini_timer_body">Sul desktop, quando Kairos è ridotto a icona, una piccola finestra resta in primo piano con il timer in corso: il suo tempo, la sua stima, la sua nota per riprendere e Ferma, Interrotto, Per riprendere e Torna a Kairos. «Mini finestra» sulla scheda «In questo momento» la apre; Impostazioni → Timer e statistiche disattiva l’apertura automatica. Su Android, la notifica del timer offre «Interrotto».</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">La tua giornata</string>
     <string name="day_brief_title_rest">Il resto della tua giornata</string>

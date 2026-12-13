@@ -358,10 +358,10 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   la frise et de la prévision par tâche ; les créneaux de deep work sont supposés
   non dérangés.
 - **Mini-fenêtre du chrono** (bureau) : quand Kairos est réduit, une petite
-  fenêtre reste au premier plan avec le chrono en cours, son temps et son
-  estimation (le temps passe au rouge au-delà de l’estimation), et quatre boutons :
-  Arrêter, Dérangé (ramène Kairos, le panneau des dérangements ouvert), Revenir à
-  Kairos, Fermer. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; elle
+  fenêtre reste au premier plan avec le chrono en cours, son temps, son
+  estimation (le temps passe au rouge au-delà de l’estimation) et sa note pour
+  reprendre, et cinq boutons : Arrêter, Dérangé (ramène Kairos, le panneau des
+  dérangements ouvert), Pour reprendre, Revenir à Kairos, Fermer. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; elle
   s’ouvre d’elle-même quand on réduit Kairos pendant un chrono, sauf si on le coupe
   dans Réglages → Chrono et statistiques. On la déplace où l’on veut, et elle ne
   prend jamais le clavier à l’application où l’on travaille. Sur Android, la

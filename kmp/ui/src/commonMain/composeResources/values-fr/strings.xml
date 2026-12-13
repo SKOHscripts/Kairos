@@ -2271,7 +2271,7 @@
     <string name="card_interruptions_title">Dérangements</string>
     <string name="card_interruptions_body">Tu viens d’être dérangé ? Dis-le en un geste, après coup : à peu près combien de temps et, si tu veux, par quoi. Le chrono est mis en pause après coup. Les statistiques montrent combien, le temps perdu, quand et d’où, et les dérangements habituels sont retranchés de ton temps disponible.</string>
     <string name="card_mini_timer_title">Mini-fenêtre du chrono</string>
-    <string name="card_mini_timer_body">Sur le bureau, quand Kairos est réduit, une petite fenêtre reste au premier plan avec le chrono en cours : son temps, son estimation, et Arrêter, Dérangé, Revenir à Kairos. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; Réglages → Chrono et statistiques coupe l’ouverture automatique.</string>
+    <string name="card_mini_timer_body">Sur le bureau, quand Kairos est réduit, une petite fenêtre reste au premier plan avec le chrono en cours : son temps, son estimation, sa note pour reprendre, et Arrêter, Dérangé, Pour reprendre, Revenir à Kairos. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; Réglages → Chrono et statistiques coupe l’ouverture automatique. Sur Android, la notification du chrono propose « Dérangé ».</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Ta journée</string>
     <string name="day_brief_title_rest">Le reste de ta journée</string>

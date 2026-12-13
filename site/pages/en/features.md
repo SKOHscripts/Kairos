@@ -329,9 +329,10 @@ order (critical path). Cycles are refused.
   is enough history, the usual interruptions are taken off the available time, the
   timeline and the forecast by task; deep-work slots are assumed uninterrupted.
 - **Timer mini window** (desktop): while Kairos is minimized, a small window
-  stays on top of the others with the running timer, its time and its estimate (the
-  time turns red past the estimate), and four buttons: Stop, Interrupted (brings
-  Kairos back with the interruption panel open), Back to Kairos, Close. "Mini
+  stays on top of the others with the running timer, its time, its estimate (the
+  time turns red past the estimate) and its resume note, and five buttons: Stop,
+  Interrupted (brings Kairos back with the interruption panel open), Resume note,
+  Back to Kairos, Close. "Mini
   window" on the "Right now" card opens it; it opens by itself when Kairos is
   minimized during a timer, unless turned off in Settings → Timer and statistics.
   It can be dragged anywhere and never takes the keyboard from the app you work in.

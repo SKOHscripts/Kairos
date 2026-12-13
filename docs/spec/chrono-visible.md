@@ -133,7 +133,9 @@ Corpus d'origine (R1 à R6 ci-dessous), repris et élargi le 2026-12-13 dans `pa
   tant qu'on n'y touche pas (export inchangé, `SettingsFormTest`) ; montré sur le bureau seulement.
 - Textes : les trois textes réécrits et les nouveaux dans les six langues (`StringsParityTest`).
 - Catalogue : une carte « Mini-fenêtre du chrono », `since` 4.7.0, bureau seulement ; puce et ligne des pages
-  Fonctionnalités du site en anglais et en français (`FeatureCatalogTest`).
+  Fonctionnalités du site en anglais et en français (`FeatureCatalogTest`). Son texte cite aussi la note et le bouton
+  « Pour reprendre » (`pauses-pomodoro.md`) et « Dérangé » dans la notification Android : c'est la seule carte de la 4.7.0
+  sur le chrono hors de Kairos, donc la seule à le dire dans « Nouveau dans cette version » (2026-12-13).
 - Rendu : captures hors écran de la mini-fenêtre, en clair et en sombre, styles Material et Cadran, avec et sans dépassement
   (`--self-test`, `desktop-mini-timer*.png`).
 
