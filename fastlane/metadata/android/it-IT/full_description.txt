@@ -6,7 +6,7 @@ Kairos Le dice cosa fare adesso. Mette le Sue attività nell’ordine in cui far
 <li><b>Una giornata che regge</b>: attività attorno alle riunioni, deep work protetto, cose leggere nel calo del pomeriggio.</li>
 <li><b>Abitudini che si radicano</b>: un’ora stabile, una frase «Dopo…», una domanda validata, fonti scientifiche.</li>
 <li><b>Durate sempre più precise</b>: il machine learning sul dispositivo impara il tempo reale delle Sue attività.</li>
-<li><b>Il tempo davvero speso</b>: un cronometro per attività, avvisi e statistiche oneste.</li>
+<li><b>Il tempo davvero speso</b>: un cronometro per attività, pause al momento giusto, statistiche oneste.</li>
 <li><b>I Suoi dati a casa Sua</b>: nessun account, nessun tracciamento, offline per impostazione predefinita.</li>
 </ul>
 
@@ -26,7 +26,7 @@ Un modello addestrato sul Suo dispositivo dà a un’attività nuova una durata 
 Un’idea? Una nota. Un’attività? Basta un titolo: attende in «Da elaborare» una priorità e una dimensione, un tocco ciascuna. Una nota accoglie immagini e note vocali, registrate sul tuo dispositivo; su Android, condividi un link o un testo con Kairos, o registra da un riquadro delle impostazioni rapide.
 
 <b>Il tempo reale</b>
-Un cronometro per attività con notifica; avvisi di superamento, di cronometro dimenticato e di pausa, anche ad app chiusa. Alla spunta, Kairos chiede il tempo speso; le interruzioni si segnalano dopo.
+Un cronometro per attività con notifica e, sul computer, una mini finestra in primo piano; avvisi di superamento e di cronometro dimenticato, anche ad app chiusa. La campana della pausa conta il lavoro continuo da un’attività all’altra e aspetta un’attività quasi finita, con le sue fonti; una nota «Per riprendere» tiene il segno. Alla spunta, Kairos chiede il tempo speso; le interruzioni si segnalano dopo. Il Bilancio copre una settimana, un mese o qualsiasi periodo.
 
 <b>Gestire un team (facoltativo)</b>
 Un secondo spazio per il responsabile, unico utente: membri, backlog, carico di ciascuno, previsioni Monte Carlo e scambi via file con i membri.
