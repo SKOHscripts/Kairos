@@ -50,6 +50,7 @@ import com.skohscripts.kairos.core.model.PRIORITY_VALUES
 import com.skohscripts.kairos.core.model.GuideSettings
 import com.skohscripts.kairos.core.model.RecurrenceSettings
 import com.skohscripts.kairos.core.model.Settings
+import com.skohscripts.kairos.core.model.ResumeNote
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.TaskSpace
@@ -256,7 +257,10 @@ class KairosRepository(
         val taskId = task.id
         val team = task.space == TaskSpace.TEAM
         val src = source ?: defaultSource(task)
-        var updated = task.copy(status = next)
+        // Note « Pour reprendre » (docs/spec/pauses-pomodoro.md) : sans objet une fois la tâche faite, elle n'est pas non plus
+        // recopiée dans l'occurrence suivante d'une récurrente.
+        val cleared = if (next == TaskStatus.DONE) task.copy(description = ResumeNote.clear(task.description)) else task
+        var updated = cleared.copy(status = next)
         var restored: Int? = null
         if (team && next == TaskStatus.DONE) {
             updated = updated.copy(progressPercent = DONE_PROGRESS)
@@ -275,7 +279,7 @@ class KairosRepository(
         }
         if (next == TaskStatus.DONE) {
             queries.closeOpenSessionsOf(now(), taskId)
-            Recurrence.nextOccurrence(task, today(), state.value.tasks, clock.now(), holidaysNow())?.let { insertNew(it, src) }
+            Recurrence.nextOccurrence(cleared, today(), state.value.tasks, clock.now(), holidaysNow())?.let { insertNew(it, src) }
         }
     }
 
@@ -300,6 +304,13 @@ class KairosRepository(
             }
         }
     }
+
+    /**
+     * Note « Pour reprendre » (docs/spec/pauses-pomodoro.md) : écrite en tête de la description ([ResumeNote.write]), à la place
+     * d'une note existante ; une note vide l'efface.
+     */
+    suspend fun setResumeNote(taskId: Long, note: String) =
+        modify(taskId) { it.copy(description = ResumeNote.write(it.description, note)) }
 
     /** Arrête le chrono : ferme la session ouverte, quelle que soit sa tâche. */
     suspend fun stopTimer() {

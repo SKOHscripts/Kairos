@@ -380,6 +380,10 @@
     <string name="settings_mini_timer">Mini window when Kairos is minimized</string>
     <string name="settings_mini_timer_help">While a timer runs: the time and its buttons, always on top.</string>
     <string name="now_mini_timer">Mini window</string>
+    <string name="resume_note_action">Resume note</string>
+    <string name="resume_note_shown">To resume: %1$s</string>
+    <string name="resume_note_label">Where you are, the next step</string>
+    <string name="resume_note_help">Written at the top of the description and shown again at the next timer. Empty = erased.</string>
     <string name="mini_timer_back">Back to Kairos</string>
     <string name="mini_timer_close">Close the mini window</string>
     <string name="settings_saved">Settings saved.</string>
@@ -2142,6 +2146,8 @@
     <string name="card_model_review_body">In the Recap, a card shows where the model that estimates your durations stands: tasks learned, error against the default duration, range kept, and how it converged week after week.</string>
     <string name="card_recap_period_title">Recap over a period</string>
     <string name="card_recap_period_body">Besides Week and Month, the Recap tab has a Period mode: the last 7 or 30 days, today included, or a range you pick. The same recap and the same “What Kairos learns” card, without the calendar grid. Kairos keeps your last choice on this device.</string>
+    <string name="card_pomodoro_breaks_title">Breaks at the right moment</string>
+    <string name="card_pomodoro_breaks_body">The break bell counts continuous work across timers and tasks until you stop for 5 minutes, waits for the end of a task about to finish, and suggests a break when you tick “Done” after a long stretch. “Resume note” on the “Right now” card, or in the desktop mini window, writes one line at the top of the description, shown again at the next timer. What it rests on: Settings → Timer and statistics → Scientific sources, and the Pomodoro page of the site.</string>
     <string name="card_lingering_title">What lingers</string>
     <string name="card_lingering_body">A task with no date rises by itself: once it is older than 4 of your 5 undated tasks when done, it counts as if it were due. In the Recap, the undated backlog lists the oldest first, marks those that linger, and a tap schedules one.</string>
     <string name="tip_show">Show me</string>

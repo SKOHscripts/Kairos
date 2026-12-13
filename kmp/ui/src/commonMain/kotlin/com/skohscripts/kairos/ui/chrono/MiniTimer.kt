@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.skohscripts.kairos.core.engine.DurationEstimator
 import com.skohscripts.kairos.core.engine.TimeTracking
+import com.skohscripts.kairos.core.model.ResumeNote
 import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.day.duration
 import com.skohscripts.kairos.ui.generated.resources.Res
@@ -36,6 +37,8 @@ import com.skohscripts.kairos.ui.generated.resources.action_timer_stop
 import com.skohscripts.kairos.ui.generated.resources.mini_timer_back
 import com.skohscripts.kairos.ui.generated.resources.mini_timer_close
 import com.skohscripts.kairos.ui.generated.resources.now_running_estimate
+import com.skohscripts.kairos.ui.generated.resources.resume_note_action
+import com.skohscripts.kairos.ui.generated.resources.resume_note_shown
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import com.skohscripts.kairos.ui.theme.KairosRowIconButton
 import kotlinx.datetime.TimeZone
@@ -43,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Largeur de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : quatre boutons de 48 dp et le texte. */
+/** Largeur de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : cinq boutons de 48 dp et le texte. */
 val MiniTimerWidth = 320.dp
 
 /** Étiquettes de test de la mini-fenêtre. */
@@ -52,8 +55,18 @@ object MiniTimerTags {
     const val OVER = "mini-timer-over"
 }
 
-/** Ce que montre la mini-fenêtre : la tâche du chrono, le début de sa session, le temps passé avant, l'estimation attendue. */
-data class MiniTimerTask(val title: String, val startedAt: Instant, val baseMinutes: Int, val expectedMinutes: Int?)
+/**
+ * Ce que montre la mini-fenêtre : la tâche du chrono, le début de sa session, le temps passé avant, l'estimation attendue, et la
+ * note « Pour reprendre » de la tâche (docs/spec/pauses-pomodoro.md).
+ */
+data class MiniTimerTask(
+    val title: String,
+    val startedAt: Instant,
+    val baseMinutes: Int,
+    val expectedMinutes: Int?,
+    val taskId: Long = 0,
+    val resumeNote: String? = null,
+)
 
 /**
  * La tâche du chrono en cours dans la vue Perso, comme la veille du chrono (`ChronoWatcher`) la calcule ; `null` sans chrono.
@@ -66,13 +79,14 @@ fun rememberMiniTimerTask(services: AppServices): MiniTimerTask? {
     val task = snapshot.tasks.firstOrNull { it.id == running.taskId } ?: return null
     // L'estimation attendue : explicite, sinon la durée apprise fiable (docs/spec/durees-apprises.md), comme l'alerte « dépassement ».
     val expected = DurationEstimator.effectiveMinutes(task, snapshot, services.clock.now(), TimeZone.currentSystemDefault())
-    return MiniTimerTask(task.title, running.startedAt, baseMinutes(snapshot, running), expected?.takeIf { it > 0 })
+    return MiniTimerTask(task.title, running.startedAt, baseMinutes(snapshot, running), expected?.takeIf { it > 0 }, task.id, ResumeNote.of(task.description))
 }
 
 /**
  * La mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : la carte « En ce moment » réduite, surface inverse,
- * sans ombre. Titre sur une ligne, temps vivant et estimation ; au-delà de l'estimation, le temps passe dans une pastille
- * du conteneur d'erreur (la couleur d'erreur seule se lit mal sur la surface inverse). Quatre boutons à icône avec infobulle.
+ * sans ombre. Titre sur une ligne, note « Pour reprendre » s'il y en a une, temps vivant et estimation ; au-delà de l'estimation,
+ * le temps passe dans une pastille du conteneur d'erreur (la couleur d'erreur seule se lit mal sur la surface inverse). Cinq
+ * boutons à icône avec infobulle (quatre sans [onNote]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +98,8 @@ fun MiniTimer(
     onBack: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** « Pour reprendre » (docs/spec/pauses-pomodoro.md) ; `null` : pas de bouton (captures). */
+    onNote: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Card(
@@ -94,6 +110,15 @@ fun MiniTimer(
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text(task.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            task.resumeNote?.let { note ->
+                Text(
+                    stringResource(Res.string.resume_note_shown, note),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(ResumeNoteTags.SHOWN),
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val minutes by rememberLiveMinutes(task.startedAt, task.baseMinutes, clock)
                 val over = task.expectedMinutes != null && minutes > task.expectedMinutes
@@ -117,6 +142,7 @@ fun MiniTimer(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 MiniTimerButton(KairosIcons.Stop, stringResource(Res.string.action_timer_stop), onStop)
                 MiniTimerButton(KairosIcons.FrontHand, stringResource(Res.string.action_interrupted), onInterruption)
+                onNote?.let { MiniTimerButton(KairosIcons.EditNote, stringResource(Res.string.resume_note_action), it) }
                 MiniTimerButton(KairosIcons.OpenInFull, stringResource(Res.string.mini_timer_back), onBack)
                 MiniTimerButton(KairosIcons.Close, stringResource(Res.string.mini_timer_close), onClose)
             }

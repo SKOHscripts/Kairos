@@ -149,21 +149,25 @@ object SelfTest {
             { KairosTheme { Surface { SettingsScreen(s, remember { SettingsNav().apply { this.category = category } }) {} } } }
         }
         val about: @Composable () -> Unit = { KairosTheme { Surface { AboutScreen() } } }
-        // Seconde base avec un chrono en marche sur la première tâche qualifiée.
+        // Seconde base avec un chrono en marche sur la première tâche qualifiée, et sa note « Pour reprendre ».
         val timed = runBlocking {
             DesktopServices.open(dataDir, inMemory = true).also { s ->
-                s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let { s.repository.startTimer(it.id) }
+                s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let {
+                    s.repository.startTimer(it.id)
+                    s.repository.setResumeNote(it.id, "Check figure 3, then the conclusion")
+                }
             }
         }
         val chrono: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.DAY) { timed } }
         // Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : la carte seule, dans les deux thèmes et les deux styles, avec un
-        // temps au-delà de l'estimation (la pastille d'erreur) et sans estimation.
+        // temps au-delà de l'estimation (la pastille d'erreur) et sans estimation mais avec une note pour reprendre.
         fun miniTimer(dark: Boolean, style: KairosStyle, over: Boolean): @Composable () -> Unit = {
             KairosTheme(ThemeColors.schemeFor(Settings.DEFAULT_THEME_COLOR, null, dark), dark, style = style, accent = 0x2F6FED) {
                 val task = rememberMiniTimerTask(timed)
                 if (task != null) {
-                    val shown = if (over) task.copy(baseMinutes = 95, expectedMinutes = 90) else task.copy(expectedMinutes = null)
-                    MiniTimer(shown, timed.clock, {}, {}, {}, {})
+                    // Sans dépassement, avec une note « Pour reprendre » (docs/spec/pauses-pomodoro.md).
+                    val shown = if (over) task.copy(baseMinutes = 95, expectedMinutes = 90) else task.copy(expectedMinutes = null, resumeNote = "Check figure 3, then the conclusion")
+                    MiniTimer(shown, timed.clock, {}, {}, {}, {}, onNote = {})
                 }
             }
         }
@@ -475,10 +479,10 @@ object SelfTest {
             // Ouverture réelle : l'Accueil, première destination ; Réglages dans la barre du haut (docs/spec/navigation-theme.md).
             Shot("launch", 1200, 1000, launch),
             Shot("launch-narrow", 360, 800, launch),
-            Shot("mini-timer", 320, 140, miniTimer(dark = false, KairosStyle.MATERIAL, over = false)),
+            Shot("mini-timer", 320, 160, miniTimer(dark = false, KairosStyle.MATERIAL, over = false)),
             Shot("mini-timer-over-dark", 320, 140, miniTimer(dark = true, KairosStyle.MATERIAL, over = true)),
             Shot("mini-timer-cadran-over", 320, 140, miniTimer(dark = false, KairosStyle.CADRAN, over = true)),
-            Shot("mini-timer-cadran-dark", 320, 140, miniTimer(dark = true, KairosStyle.CADRAN, over = false)),
+            Shot("mini-timer-cadran-dark", 320, 160, miniTimer(dark = true, KairosStyle.CADRAN, over = false)),
             // Réglages par catégories : deux volets (« Général » d'office), la liste seule à 360 dp, puis une catégorie par capture.
             Shot("settings", 900, 1000, settings),
             Shot("settings-narrow", 360, 1000, settings),

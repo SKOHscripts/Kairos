@@ -366,6 +366,16 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   dans Réglages → Chrono et statistiques. On la déplace où l’on veut, et elle ne
   prend jamais le clavier à l’application où l’on travaille. Sur Android, la
   notification du chrono propose « Dérangé » à côté d’« Arrêter ».
+- **Pauses au bon moment** : la cloche du pomodoro compte le travail continu,
+  d’un chrono et d’une tâche à l’autre, jusqu’à un arrêt de 5 minutes ; quand la
+  tâche doit finir dans les 15 minutes, elle attend cette fin et sonne avec la fin
+  de l’estimation. Cocher « Fait » après une longue séquence propose une pause.
+  « Pour reprendre », sur la carte « En ce moment » ou dans la mini-fenêtre du
+  bureau, écrit une ligne en tête de la description (« ↪ … »), réaffichée au
+  prochain chrono et effacée quand la tâche est faite. Pas de minuteur de pause :
+  la cloche rappelle, tu décides. Chaque affirmation est sourcée, dans Réglages →
+  Chrono et statistiques → Sources scientifiques et sur la
+  [page du pomodoro](https://skohscripts.github.io/Kairos/pomodoro/).
 - **Ta journée** : une carte en tête de la vue Jour présente ta journée le matin,
   puis le reste de ta journée : les tâches restantes et leur estimation, ce qui
   est fait et le temps travaillé, les échéances du jour et de la semaine, le temps
@@ -659,6 +669,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Suivre | Le temps passé en un toucher | 4.5.0 | Toutes |
 | Suivre | Dérangements | 4.5.0 | Toutes |
 | Suivre | Mini-fenêtre du chrono | 4.7.0 | Bureau |
+| Suivre | Pauses au bon moment | 4.7.0 | Toutes |
 | Suivre | Ta journée | 4.5.0 | Toutes |
 | Suivre | Durées apprises | 3.4.0 | Toutes |
 | Suivre | Estimation par machine learning | 4.0.0 | Toutes |

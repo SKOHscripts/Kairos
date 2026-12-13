@@ -379,6 +379,10 @@
     <string name="settings_mini_timer">Mini-Fenster, wenn Kairos minimiert ist</string>
     <string name="settings_mini_timer_help">Während ein Timer läuft: die Zeit und ihre Schaltflächen, immer im Vordergrund.</string>
     <string name="now_mini_timer">Mini-Fenster</string>
+    <string name="resume_note_action">Zum Weitermachen</string>
+    <string name="resume_note_shown">Zum Weitermachen: %1$s</string>
+    <string name="resume_note_label">Wo du stehst, der nächste Schritt</string>
+    <string name="resume_note_help">Steht oben in der Beschreibung und erscheint beim nächsten Timer wieder. Leer = gelöscht.</string>
     <string name="mini_timer_back">Zurück zu Kairos</string>
     <string name="mini_timer_close">Mini-Fenster schließen</string>
     <string name="settings_saved">Einstellungen gespeichert.</string>
@@ -2141,6 +2145,8 @@
     <string name="card_model_review_body">In der Bilanz zeigt eine Karte, wo das Modell steht, das deine Dauern schätzt: gelernte Aufgaben, Fehler gegenüber der Standarddauer, eingehaltene Spanne und seine Konvergenz Woche für Woche.</string>
     <string name="card_recap_period_title">Bilanz über einen Zeitraum</string>
     <string name="card_recap_period_body">Neben Woche und Monat hat der Tab Bilanz einen Modus Zeitraum: die letzten 7 oder 30 Tage, heute eingeschlossen, oder ein frei gewählter Zeitraum. Dieselbe Bilanz und dieselbe Karte „Was Kairos lernt“, ohne Kalenderraster. Kairos merkt sich deine letzte Wahl auf diesem Gerät.</string>
+    <string name="card_pomodoro_breaks_title">Pausen im richtigen Moment</string>
+    <string name="card_pomodoro_breaks_body">Die Pausenglocke zählt die durchgehende Arbeit über Timer und Aufgaben hinweg, bis du 5 Minuten aufhörst, wartet das Ende einer Aufgabe ab, die gleich fertig ist, und schlägt eine Pause vor, wenn du nach einem langen Abschnitt „Erledigt“ markierst. „Zum Weitermachen“ auf der Karte „Gerade jetzt“ oder im Mini-Fenster am Desktop schreibt eine Zeile oben in die Beschreibung, die beim nächsten Timer wieder erscheint. Worauf sie beruht: Einstellungen → Timer und Statistiken → Wissenschaftliche Quellen, und die Pomodoro-Seite der Website.</string>
     <string name="card_lingering_title">Was liegen bleibt</string>
     <string name="card_lingering_body">Eine Aufgabe ohne Datum steigt von selbst: Ist sie älter als 4 von 5 deiner erledigten undatierten Aufgaben, zählt sie, als wäre sie fällig. In der Bilanz zeigt der Backlog ohne Datum die ältesten zuerst, markiert die brachliegenden, und ein Tippen plant eine ein.</string>
     <string name="tip_show">Zeig es mir</string>

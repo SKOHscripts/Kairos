@@ -34,6 +34,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_timer_guard_body
 import com.skohscripts.kairos.ui.generated.resources.card_timer_guard_title
 import com.skohscripts.kairos.ui.generated.resources.card_chrono_bells_title
 import com.skohscripts.kairos.ui.generated.resources.card_chrono_bells_body
+import com.skohscripts.kairos.ui.generated.resources.card_pomodoro_breaks_body
+import com.skohscripts.kairos.ui.generated.resources.card_pomodoro_breaks_title
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_title
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_body
 import com.skohscripts.kairos.ui.generated.resources.card_interruptions_title
@@ -283,6 +285,8 @@ object FeatureCatalog {
         FeatureCard("interruptions", GuideChapter.FOLLOW, { KairosIcons.FrontHand }, Res.string.card_interruptions_title, Res.string.card_interruptions_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         // Chrono visible (docs/spec/chrono-visible.md, issue #324) : la mini-fenêtre du bureau, ouverte depuis « En ce moment ».
         FeatureCard("mini_timer", GuideChapter.FOLLOW, { KairosIcons.PictureInPictureAlt }, Res.string.card_mini_timer_title, Res.string.card_mini_timer_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_NOW), since = "4.7.0", platforms = setOf(Platform.DESKTOP)),
+        // Pauses au bon moment (docs/spec/pauses-pomodoro.md) : compte continu, fin de tâche, coche « Fait », note pour reprendre.
+        FeatureCard("pomodoro_breaks", GuideChapter.FOLLOW, { KairosIcons.EditNote }, Res.string.card_pomodoro_breaks_title, Res.string.card_pomodoro_breaks_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_NOW), since = "4.7.0"),
         // « Ta journée » (docs/spec/ta-journee.md, issue #274) : la carte en tête de la vue Jour.
         FeatureCard("day_brief", GuideChapter.FOLLOW, { KairosIcons.Today }, Res.string.card_day_brief_title, Res.string.card_day_brief_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         FeatureCard("learned", GuideChapter.FOLLOW, { KairosIcons.TrendingUp }, Res.string.card_learned_title, Res.string.card_learned_body, GuideTarget.Settings(GuideSection.SETTINGS_LEARNED), since = "3.4.0"),
@@ -444,6 +448,7 @@ object FeatureCatalog {
         "Time spent in one tap" to "time_spent",
         "Interruptions" to "interruptions",
         "Timer mini window" to "mini_timer",
+        "Breaks at the right moment" to "pomodoro_breaks",
         "Habits" to "habits",
         "Your day" to "day_brief",
         "Reminders" to "reminders",

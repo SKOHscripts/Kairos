@@ -379,6 +379,10 @@
     <string name="settings_mini_timer">Mini finestra quando Kairos è ridotto a icona</string>
     <string name="settings_mini_timer_help">Durante un timer: il tempo e i suoi pulsanti, sempre in primo piano.</string>
     <string name="now_mini_timer">Mini finestra</string>
+    <string name="resume_note_action">Per riprendere</string>
+    <string name="resume_note_shown">Per riprendere: %1$s</string>
+    <string name="resume_note_label">Dove sei arrivato, il prossimo passo</string>
+    <string name="resume_note_help">Scritta in cima alla descrizione e mostrata di nuovo al prossimo timer. Vuota = cancellata.</string>
     <string name="mini_timer_back">Torna a Kairos</string>
     <string name="mini_timer_close">Chiudi la mini finestra</string>
     <string name="settings_saved">Impostazioni salvate.</string>
@@ -2141,6 +2145,8 @@
     <string name="card_model_review_body">Nel Bilancio, una scheda mostra a che punto è il modello che stima le tue durate: attività apprese, errore rispetto alla durata predefinita, intervallo rispettato e la sua convergenza settimana dopo settimana.</string>
     <string name="card_recap_period_title">Bilancio su un periodo</string>
     <string name="card_recap_period_body">Oltre a Settimana e Mese, la scheda Bilancio ha una modalità Periodo: gli ultimi 7 o 30 giorni, oggi compreso, o un intervallo a tua scelta. Lo stesso bilancio e la stessa scheda «Cosa impara Kairos», senza la griglia del calendario. Kairos ricorda la tua ultima scelta su questo dispositivo.</string>
+    <string name="card_pomodoro_breaks_title">Pause al momento giusto</string>
+    <string name="card_pomodoro_breaks_body">La campana di pausa conta il lavoro continuo da un timer e da un compito all’altro finché non ti fermi per 5 minuti, aspetta la fine di un compito che sta per finire e propone una pausa quando spunti «Fatto» dopo un tratto lungo. «Per riprendere», sulla scheda «In questo momento» o nella mini finestra del desktop, scrive una riga in cima alla descrizione, mostrata di nuovo al prossimo timer. Su cosa si basa: Impostazioni → Timer e statistiche → Fonti scientifiche, e la pagina Pomodoro del sito.</string>
     <string name="card_lingering_title">Ciò che resta fermo</string>
     <string name="card_lingering_body">Un’attività senza data risale da sola: quando è più vecchia di 4 tue attività senza data su 5 una volta fatte, conta come se fosse in scadenza. Nel Bilancio, il backlog senza data mostra prima le più vecchie, segnala quelle ferme da tempo e un tocco ne programma una.</string>
     <string name="tip_show">Mostramelo</string>

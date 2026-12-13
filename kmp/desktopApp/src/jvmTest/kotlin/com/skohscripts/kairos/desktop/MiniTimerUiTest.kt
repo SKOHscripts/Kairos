@@ -39,6 +39,7 @@ import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.app.MiniTimerService
 import com.skohscripts.kairos.ui.chrono.MiniTimer
 import com.skohscripts.kairos.ui.chrono.MiniTimerTags
+import com.skohscripts.kairos.ui.chrono.ResumeNoteTags
 import com.skohscripts.kairos.ui.chrono.rememberMiniTimerTask
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.TeamDestination
@@ -57,7 +58,7 @@ import kotlin.time.Instant
 
 /**
  * Chrono visible (docs/spec/chrono-visible.md § Critères de succès) : la règle d'affichage de la mini-fenêtre, son contenu
- * (temps vivant, dépassement), ses quatre boutons de 48 dp, « Mini-fenêtre » dans « En ce moment » et « Dérangé » venu de
+ * (temps vivant, dépassement), la note pour reprendre, ses cinq boutons de 48 dp, « Mini-fenêtre » dans « En ce moment » et « Dérangé » venu de
  * l'extérieur. Horloge figée au mardi 24 novembre 2026, 10 h (UTC).
  */
 @OptIn(ExperimentalTestApi::class)
@@ -119,6 +120,8 @@ class MiniTimerUiTest {
         var interruption = 0
         var back = 0
         var closed = 0
+        var note = 0
+        runBlocking { services.repository.setResumeNote(1, "check figure 3") }
         setContent {
             KairosSettingsTheme(services, Platform.DESKTOP) {
                 val task = rememberMiniTimerTask(services)
@@ -130,6 +133,7 @@ class MiniTimerUiTest {
                         onInterruption = { interruption++ },
                         onBack = { back++ },
                         onClose = { closed++ },
+                        onNote = { note++ },
                     )
                 }
             }
@@ -138,14 +142,17 @@ class MiniTimerUiTest {
         onNodeWithText("Write the report").assertExists()
         onNodeWithTag(MiniTimerTags.TIME, useUnmergedTree = true).assertTextEquals("20 min")
         assertTrue(onAllNodesWithTag(MiniTimerTags.OVER, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        // Quatre boutons, chacun d'au moins 48 dp (docs/spec/accessibilite.md).
-        for (label in listOf("Stop the timer", "Interrupted", "Back to Kairos", "Close the mini window")) {
+        // La note pour reprendre s'affiche sous le titre (docs/spec/pauses-pomodoro.md).
+        onNodeWithTag(ResumeNoteTags.SHOWN, useUnmergedTree = true).assertTextEquals("To resume: check figure 3")
+        // Cinq boutons, chacun d'au moins 48 dp (docs/spec/accessibilite.md).
+        for (label in listOf("Stop the timer", "Interrupted", "Resume note", "Back to Kairos", "Close the mini window")) {
             onNode(hasContentDescription(label) and hasClickAction()).assertTouchWidthIsEqualTo(48.dp).assertTouchHeightIsEqualTo(48.dp)
         }
         onNodeWithContentDescription("Interrupted").performClick()
+        onNodeWithContentDescription("Resume note").performClick()
         onNodeWithContentDescription("Back to Kairos").performClick()
         onNodeWithContentDescription("Close the mini window").performClick()
-        assertEquals(listOf(1, 1, 1), listOf(interruption, back, closed))
+        assertEquals(listOf(1, 1, 1, 1), listOf(interruption, note, back, closed))
         // Au-delà de l'estimation (30 min), le temps passe dans la pastille d'erreur.
         now += 15.minutes
         waitTag(MiniTimerTags.OVER)

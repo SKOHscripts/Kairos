@@ -336,6 +336,15 @@ order (critical path). Cycles are refused.
   minimized during a timer, unless turned off in Settings → Timer and statistics.
   It can be dragged anywhere and never takes the keyboard from the app you work in.
   On Android, the timer notification offers "Interrupted" next to "Stop".
+- **Breaks at the right moment**: the pomodoro bell counts continuous work,
+  across timers and tasks, until you stop for 5 minutes; when the task is due to
+  end within 15 minutes, it waits for that end and rings with the end of the
+  estimate. Ticking "Done" after a long stretch suggests a break. "Resume note" on
+  the "Right now" card, or in the desktop mini window, writes one line at the top
+  of the description ("↪ ..."), shown again at the next timer and erased when the
+  task is done. No break timer: the bell reminds, you decide. Every claim is
+  sourced, in Settings → Timer and statistics → Scientific sources and on the
+  [pomodoro page](https://skohscripts.github.io/Kairos/en/pomodoro/).
 - **Your day**: a card at the top of the Day view presents your day in the
   morning, then the rest of it: tasks left and their estimate, what is done and
   the time worked, deadlines today and this week, the time available, the share
@@ -605,6 +614,7 @@ version that brought it and the platforms it exists on.
 | Follow | Time spent in one tap | 4.5.0 | All |
 | Follow | Interruptions | 4.5.0 | All |
 | Follow | Timer mini window | 4.7.0 | Desktop |
+| Follow | Breaks at the right moment | 4.7.0 | All |
 | Follow | Your day | 4.5.0 | All |
 | Follow | Learned durations | 3.4.0 | All |
 | Follow | Machine-learning estimates | 4.0.0 | All |
