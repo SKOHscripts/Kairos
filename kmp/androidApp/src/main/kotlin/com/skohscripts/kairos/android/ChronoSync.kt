@@ -13,6 +13,7 @@ import android.os.Build
 import com.skohscripts.kairos.core.alerts.Bell
 import com.skohscripts.kairos.core.alerts.ChronoAlertKind
 import com.skohscripts.kairos.core.alerts.ChronoAlerts
+import com.skohscripts.kairos.core.alerts.FocusStretch
 import com.skohscripts.kairos.core.engine.DurationEstimator
 import com.skohscripts.kairos.core.engine.TimeTracking
 import com.skohscripts.kairos.core.model.KairosSnapshot
@@ -61,6 +62,8 @@ object ChronoSync {
         val pomodoro: Int,
         val autoStop: Int,
         val sound: Boolean,
+        /** Travail continu d'avant la session (docs/spec/pauses-pomodoro.md) : la pause sonne au seuil de la séquence. */
+        val focusBefore: Int,
     )
 
     private fun keyOf(snapshot: KairosSnapshot): Key {
@@ -71,6 +74,7 @@ object ChronoSync {
             task?.let { DurationEstimator.effectiveMinutes(it, snapshot, Clock.System.now(), TimeZone.currentSystemDefault()) },
             snapshot.settings.timerIdleAlertMinutes, snapshot.settings.pomodoroFocusMinutes, snapshot.settings.timerAutoStop,
             snapshot.settings.timerAlertSound,
+            running?.let { FocusStretch.minutesBefore(snapshot.workSessions, it.startedAt) } ?: 0,
         )
     }
 
@@ -136,7 +140,7 @@ object ChronoSync {
         }
         manager.notify(NOTIFICATION_RUNNING, running(context, key.title, key.startedAt, key.base))
         if (stopAt != null) schedule(alarms, stopAt, autoStopIntent(context, key.sessionId, stopAt, key.title, key.autoStop))
-        val thresholds = ChronoAlerts.beforeStop(ChronoAlerts.thresholds(key.startedAt, key.base, key.estimate, key.idle, key.pomodoro), stopAt)
+        val thresholds = ChronoAlerts.beforeStop(ChronoAlerts.thresholds(key.startedAt, key.base, key.estimate, key.idle, key.pomodoro, key.focusBefore), stopAt)
         for (alert in ChronoAlerts.upcoming(thresholds, Clock.System.now())) {
             val title = ChronoTexts.alertTitle(key.title)
             val body = ChronoTexts.alertBody(alert)

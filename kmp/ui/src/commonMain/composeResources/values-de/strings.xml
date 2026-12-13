@@ -363,16 +363,17 @@
     <string name="alert_over">Echtzeit %1$s, über der Schätzung (%2$s).</string>
     <string name="alert_idle">der Timer läuft seit %1$s. Stoppe ihn, wenn du fertig bist.</string>
     <string name="alert_auto_stop">der Timer wurde nach %1$s automatisch gestoppt (Grenze einstellbar unter „Timer und Statistiken“).</string>
-    <string name="alert_pomodoro">%1$s ununterbrochener Fokus: Zeit für eine kurze Pause?</string>
+    <string name="alert_pomodoro">%1$s am Stück: ein paar Minuten weg vom Bildschirm, gehen oder durchatmen; nach einer langen Sitzung 10 min oder mehr. Notiere vorher, wo du stehst.</string>
+    <string name="alert_break_moment">%1$s am Stück: ein guter Moment für eine Pause.</string>
     <string name="alert_close">Hinweis schließen</string>
     <string name="settings_chrono_title">Timer-Hinweise</string>
-    <string name="settings_chrono_body">Solange ein Timer läuft. Pomodoro: Eine Glocke erinnert an eine Pause; stoppe den Timer, mach die Pause und starte ihn dann wieder: Die Zählung beginnt bei null. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
+    <string name="settings_chrono_body">Solange ein Timer läuft. Pomodoro: Eine Glocke erinnert an eine Pause. Sie zählt die durchgehende Arbeit über Timer und Aufgaben hinweg, bis du 5 Minuten oder länger aufhörst; endet die Aufgabe voraussichtlich in den nächsten 15 Minuten, wartet die Glocke auf ihr Ende. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
     <string name="settings_idle">Vergessener Timer nach (min)</string>
     <string name="settings_idle_help">Zwei Glocken.</string>
     <string name="settings_auto_stop">Timer stoppen nach (min)</string>
     <string name="settings_auto_stop_help">0 = nie. Die Sitzung endet nach dieser Dauer, auch wenn die App geschlossen ist.</string>
     <string name="settings_pomodoro">Pomodoro: Pausenerinnerung nach (min)</string>
-    <string name="settings_pomodoro_help">Eine Glocke, einmal pro Timer. 25 = klassischer Rhythmus. 0 = keine Erinnerung.</string>
+    <string name="settings_pomodoro_help">Eine Glocke pro Arbeitsabschnitt. 20 bis 60 min: der untersuchte Bereich. 0 = keine Erinnerung.</string>
     <string name="settings_sound">Glocken bei Hinweisen</string>
     <string name="settings_sound_help">Eine Glocke für eine Pause, die überschrittene Schätzung oder den automatischen Stopp; zwei für einen vergessenen Timer.</string>
     <string name="settings_mini_timer">Mini-Fenster, wenn Kairos minimiert ist</string>

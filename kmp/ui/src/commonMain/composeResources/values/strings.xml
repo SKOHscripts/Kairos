@@ -364,16 +364,17 @@
     <string name="alert_over">real time %1$s, past the estimate (%2$s).</string>
     <string name="alert_idle">the timer has been running for %1$s. Stop it if you are done.</string>
     <string name="alert_auto_stop">timer stopped automatically after %1$s (limit adjustable in Timer and statistics).</string>
-    <string name="alert_pomodoro">%1$s of continuous focus: time for a short break?</string>
+    <string name="alert_pomodoro">%1$s in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are.</string>
+    <string name="alert_break_moment">%1$s in a row: a good moment for a break.</string>
     <string name="alert_close">Dismiss the alert</string>
     <string name="settings_chrono_title">Timer alerts</string>
-    <string name="settings_chrono_body">While a timer runs. Pomodoro: a bell reminds you to take a break; stop the timer, take the break, then start it again: the count starts over from zero. A threshold of 0 turns the alert off; going past the estimate is always reported.</string>
+    <string name="settings_chrono_body">While a timer runs. Pomodoro: a bell reminds you to take a break. It counts continuous work, across timers and tasks, until you stop for 5 minutes or more; when the task is due to end within 15 minutes, the bell waits for its end. A threshold of 0 turns the alert off; going past the estimate is always reported.</string>
     <string name="settings_idle">Forgotten timer after (min)</string>
     <string name="settings_idle_help">Two bells.</string>
     <string name="settings_auto_stop">Stop the timer after (min)</string>
     <string name="settings_auto_stop_help">0 = never. The session stops at this duration, even with the app closed.</string>
     <string name="settings_pomodoro">Pomodoro: break reminder after (min)</string>
-    <string name="settings_pomodoro_help">One bell, once per timer. 25 = classic rhythm. 0 = no reminder.</string>
+    <string name="settings_pomodoro_help">One bell per stretch of work. 20 to 60 min: the range studied. 0 = no reminder.</string>
     <string name="settings_sound">Bells with alerts</string>
     <string name="settings_sound_help">One bell for a break, the estimate or the automatic stop; two for a forgotten timer.</string>
     <string name="settings_mini_timer">Mini window when Kairos is minimized</string>

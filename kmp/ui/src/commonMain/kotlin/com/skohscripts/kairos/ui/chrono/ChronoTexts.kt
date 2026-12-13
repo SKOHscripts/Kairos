@@ -6,6 +6,7 @@ import com.skohscripts.kairos.core.alerts.ChronoAlertKind
 import com.skohscripts.kairos.ui.generated.resources.Res
 import com.skohscripts.kairos.ui.generated.resources.action_interrupted
 import com.skohscripts.kairos.ui.generated.resources.alert_auto_stop
+import com.skohscripts.kairos.ui.generated.resources.alert_break_moment
 import com.skohscripts.kairos.ui.generated.resources.alert_idle
 import com.skohscripts.kairos.ui.generated.resources.alert_over
 import com.skohscripts.kairos.ui.generated.resources.alert_pomodoro
@@ -41,12 +42,19 @@ object ChronoTexts {
 
     suspend fun alertTitle(taskTitle: String): String = getString(Res.string.alert_title, taskTitle)
 
-    /** Corps de l'alerte : durées au moment du franchissement. */
+    /**
+     * Corps de l'alerte : durées au moment du franchissement. Un dépassement qui porte la pause (elle a attendu la fin prévue de
+     * la tâche, docs/spec/pauses-pomodoro.md) la dit à la suite : une seule alerte, une seule cloche.
+     */
     suspend fun alertBody(alert: ChronoAlert): String = when (alert.kind) {
-        ChronoAlertKind.OVER -> getString(Res.string.alert_over, duration(alert.minutes), duration(alert.minutes))
+        ChronoAlertKind.OVER -> getString(Res.string.alert_over, duration(alert.minutes), duration(alert.minutes)) +
+            (alert.breakMinutes?.let { " " + breakMoment(it) } ?: "")
         ChronoAlertKind.IDLE -> getString(Res.string.alert_idle, duration(alert.minutes))
         ChronoAlertKind.POMODORO -> getString(Res.string.alert_pomodoro, duration(alert.minutes))
     }
+
+    /** « 55 min d'affilée : bon moment pour une pause. » (fin de tâche, coche « Fait », docs/spec/pauses-pomodoro.md). */
+    suspend fun breakMoment(minutes: Int): String = getString(Res.string.alert_break_moment, duration(minutes))
 
     /** Garde-fou (docs/spec/temps-reel-chrono.md § Garde-fou) : « chrono arrêté automatiquement après 4 h… ». */
     suspend fun autoStopBody(limitMinutes: Int): String = getString(Res.string.alert_auto_stop, duration(limitMinutes))

@@ -363,16 +363,17 @@
     <string name="alert_over">tiempo real %1$s, por encima de la estimación (%2$s).</string>
     <string name="alert_idle">el cronómetro lleva en marcha %1$s. Detenlo si has terminado.</string>
     <string name="alert_auto_stop">cronómetro detenido automáticamente tras %1$s (límite ajustable en Cronómetro y estadísticas).</string>
-    <string name="alert_pomodoro">%1$s de concentración continua: ¿una pausa corta?</string>
+    <string name="alert_pomodoro">%1$s seguidos: unos minutos lejos de la pantalla, caminando o respirando; 10 min o más tras una sesión larga. Anota antes dónde te quedas.</string>
+    <string name="alert_break_moment">%1$s seguidos: buen momento para una pausa.</string>
     <string name="alert_close">Cerrar la alerta</string>
     <string name="settings_chrono_title">Alertas del cronómetro</string>
-    <string name="settings_chrono_body">Mientras corre un cronómetro. Pomodoro: una campana te recuerda hacer una pausa; detén el cronómetro, haz la pausa y vuelve a iniciarlo: la cuenta empieza de cero. Un umbral de 0 desactiva la alerta; el exceso sobre la estimación siempre se avisa.</string>
+    <string name="settings_chrono_body">Mientras corre un cronómetro. Pomodoro: una campana te recuerda hacer una pausa. Cuenta el trabajo continuo, de un cronómetro y una tarea a otra, hasta que pares 5 minutos o más; cuando la tarea debe terminar en los próximos 15 minutos, la campana espera a su final. Un umbral de 0 desactiva la alerta; el exceso sobre la estimación siempre se avisa.</string>
     <string name="settings_idle">Cronómetro olvidado tras (min)</string>
     <string name="settings_idle_help">Dos campanas.</string>
     <string name="settings_auto_stop">Detener el cronómetro tras (min)</string>
     <string name="settings_auto_stop_help">0 = nunca. La sesión se detiene al llegar a esta duración, incluso con la aplicación cerrada.</string>
     <string name="settings_pomodoro">Pomodoro: recordar la pausa tras (min)</string>
-    <string name="settings_pomodoro_help">Una campana, una vez por cronómetro. 25 = ritmo clásico. 0 = sin recordatorio.</string>
+    <string name="settings_pomodoro_help">Una campana por tramo de trabajo. De 20 a 60 min: el rango estudiado. 0 = sin recordatorio.</string>
     <string name="settings_sound">Campanas con las alertas</string>
     <string name="settings_sound_help">Una campana para una pausa, la estimación superada o la parada automática; dos para un cronómetro olvidado.</string>
     <string name="settings_mini_timer">Miniventana cuando Kairos está minimizado</string>

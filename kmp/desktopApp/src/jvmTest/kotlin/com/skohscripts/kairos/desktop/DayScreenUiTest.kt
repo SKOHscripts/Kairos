@@ -375,8 +375,8 @@ class DayScreenUiTest {
         // Une minute plus tard : le seuil de pause (1 min) est franchi pendant la veille.
         h.now += 61.seconds
         mainClock.advanceTimeBy(2_000)
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min of continuous focus: time for a short break?").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(listOf("1 min of continuous focus: time for a short break?"), h.notified)
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are.").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("1 min in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are."), h.notified)
         // Pause : une cloche (issue #234).
         assertEquals(listOf(Bell.SINGLE), h.rings)
         assertTrue(h.titles.any { it != null && it.startsWith("⚠") })
