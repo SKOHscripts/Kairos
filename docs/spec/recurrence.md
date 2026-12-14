@@ -80,7 +80,8 @@ Et « Décaler » : repousser une tâche au prochain jour ouvré.
 - **Créneaux mensuels** (3.8.0, issue #108). Le menu « Récurrence » du créneau propose deux règles de plus, dont le
   libellé reprend la date saisie : « mensuelle (le 15) » (« le 1er » le premier du mois) et « mensuelle (3e mardi) »
   (« 1er », « 2e », « 3e », « 4e » ou « dernier » ; anglais « monthly (day 15) », « monthly (3rd Tuesday) »). Le badge
-  de la liste dit « mensuel ».
+  de la liste dit « mensuel ». Depuis la 4.8.0, le menu est celui de `recurrence-personnalisee.md` : « Chaque mois (le 15) »
+  pour la première, « Personnaliser… » pour la seconde ; les séries existantes gardent leur code.
   - « Le N du mois » : N est le jour de la date d'origine, borné à la fin du mois (le 31 tombe le 30 avril, le 28 ou le
     29 février) et, comme une tâche « le N du mois », reculé au jour ouvré précédent s'il tombe un week-end ou un férié
     des réglages. Le mois de l'origine a pour occurrence l'origine elle-même, même un week-end : le créneau reste là où
@@ -392,10 +393,9 @@ Et « Décaler » : repousser une tâche au prochain jour ouvré.
   projection des séries d'équipe (`TeamWork.seriesDates`). Les fichiers d'or
   n'en passent pas (ensemble vide par défaut) et restent identiques.
 - **Jour du mois limité à 1-31** : un 0 ferait échouer le calcul de la date ;
-  le dialogue refuse
-  l'enregistrement et le dépôt vide une valeur hors bornes. Choisir
-  « le … du mois » avec un champ vide le pré-remplit du jour de l'échéance
-  (sinon du jour affiché) : pas de champ en erreur avant toute saisie.
+  le dépôt vide une valeur hors bornes. Depuis la 4.8.0, la fiche n'a plus de
+  champ « jour du mois » : « Chaque mois (le 15) » prend le jour de la date de
+  départ (`recurrence-personnalisee.md` § L'éditeur).
 - **L'origine d'un créneau est la date de son début** : un créneau
   récurrent modifié avec une autre date change donc aussi son point de
   départ. Pour un créneau mensuel, elle donne aussi le jour N ou le rang : changer la date change la règle, ce que le

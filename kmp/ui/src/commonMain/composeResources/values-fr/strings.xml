@@ -197,15 +197,9 @@
     <string name="block_end">Fin (HH:MM)</string>
     <string name="block_deepwork">Bloc deep work</string>
     <string name="block_recurrence">Récurrence</string>
-    <string name="block_rec_none">aucune</string>
-    <string name="block_rec_daily">quotidienne</string>
-    <string name="block_rec_weekdays">jours ouvrés</string>
-    <string name="block_rec_weekly">hebdomadaire (même jour)</string>
     <string name="block_badge_daily">quotidien</string>
     <string name="block_badge_weekdays">jours ouvrés</string>
     <string name="block_badge_weekly">hebdomadaire</string>
-    <string name="block_rec_monthly_day">mensuelle (le %1$s)</string>
-    <string name="block_rec_monthly_weekday">mensuelle (%1$s %2$s)</string>
     <string name="block_badge_monthly">mensuel</string>
     <string name="block_rank_1">1er</string>
     <string name="block_rank_2">2e</string>
@@ -314,14 +308,6 @@
     <string name="field_scheduled">Programmée pour</string>
     <string name="field_manual_time">Temps passé (min)</string>
     <string name="field_recurrence">Récurrence</string>
-    <string name="task_rec_none">aucune</string>
-    <string name="task_rec_daily">quotidienne</string>
-    <string name="task_rec_weekdays">jours ouvrés</string>
-    <string name="task_rec_weekly">hebdomadaire</string>
-    <string name="task_rec_monthly">mensuelle</string>
-    <string name="task_rec_monthly_on_day">le … du mois</string>
-    <string name="field_day_of_month">Jour du mois (1-31)</string>
-    <string name="field_day_of_month_hint">décalé au jour ouvré précédent si férié ou week-end</string>
     <string name="field_pin_time">Heure fixe (HH:MM)</string>
     <string name="field_pin_hint">le jour programmé, sinon ce jour-ci ; vide = pas d’heure fixe</string>
     <string name="field_subtasks">Nouvelles sous-tâches (une par ligne)</string>
@@ -338,7 +324,6 @@
     <string name="field_blockers_hint">Tant qu’une de ces tâches est à faire, celle-ci attend dans « Bloquées » et n’est pas ordonnée.</string>
     <string name="field_blockers_cycle">%1$s (attend déjà cette tâche)</string>
     <string name="field_blockers_none">aucune autre tâche</string>
-    <string name="field_day_invalid">Jour attendu entre 1 et 31</string>
 
     <!-- Temps réel et chrono (M3) -->
     <string name="action_timer_start">Démarrer le chrono</string>
@@ -1461,9 +1446,9 @@
     <string name="card_subtasks_title">Sous-tâches</string>
     <string name="card_subtasks_body">Découpe une tâche en sous-tâches : seules les feuilles sont planifiées, chacune au moins aussi prioritaire que sa mère et, sans échéance, planifiée avec la sienne. La mère affiche son avancement et la somme de leurs durées. Les nouvelles sous-tâches peuvent s’enchaîner : chacune attend la précédente.</string>
     <string name="card_recurrence_title">Récurrence</string>
-    <string name="card_recurrence_body">Une tâche peut revenir chaque jour, les jours ouvrés, chaque semaine ou chaque mois, ou le N du mois (reculé au jour ouvré précédent un week-end ou un jour férié). « Personnalisée… » couvre tout le reste : tous les N jours, semaines, mois ou ans, le Ne jour de semaine, l’annuel, avec une fin.</string>
+    <string name="card_recurrence_body">Une tâche ou un créneau peut revenir tous les jours, tous les jours ouvrés, chaque semaine, chaque mois le même jour (reculé au jour ouvré précédent un week-end ou un jour férié) ou chaque année à la même date. « Personnaliser… » couvre tout le reste : tous les N jours, semaines, mois ou ans, plusieurs jours de la semaine, le Ne jour de semaine, avec une fin.</string>
     <string name="card_recurrence_custom_title">Récurrence personnalisée</string>
-    <string name="card_recurrence_custom_body">Répète une tâche ou un créneau tous les N jours, semaines, mois ou ans : plusieurs jours de la semaine (toutes les 2 semaines le mardi et le vendredi), les jours ouvrés seulement, le 3e mardi ou le dernier vendredi du mois, la même date chaque année, jusqu’à une date ou un nombre de fois. Pour une tâche, choisis quand la suivante apparaît : une fois celle-ci faite, ou à date fixe. Choisis « personnalisée… » dans le menu Récurrence. Tes tâches et créneaux récurrents gardent exactement les mêmes dates.</string>
+    <string name="card_recurrence_custom_body">Répète une tâche ou un créneau tous les N jours, semaines, mois ou ans : plusieurs jours de la semaine (toutes les 2 semaines le mardi et le vendredi), les jours ouvrés seulement, le 3e mardi ou le dernier vendredi du mois, la même date chaque année, jusqu’à une date ou un nombre de fois. Pour une tâche, choisis quand la suivante apparaît : une fois celle-ci faite, ou à date fixe. Choisis « Personnaliser… » dans le menu Récurrence. Tes tâches et créneaux récurrents gardent exactement les mêmes dates.</string>
     <string name="card_dependencies_title">Bloqueurs</string>
     <string name="card_dependencies_body">Dis quelle tâche attend laquelle : une tâche bloquée quitte l’agenda jusqu’à la fin de son bloqueur, et le chemin critique passe en premier.</string>
     <string name="card_slots_title">Créneaux occupés</string>
@@ -1498,13 +1483,12 @@
     <string name="rec_coach_date_title">La première date</string>
     <string name="rec_coach_date_body">La règle part de l’échéance : c’est la première occurrence, les suivantes se comptent à partir d’elle. Sans échéance, Kairos part d’aujourd’hui.</string>
     <string name="rec_coach_rule_title">La règle</string>
-    <string name="rec_coach_rule_body">Choisis la règle dans « Récurrence ». Quotidienne, jours ouvrés, hebdomadaire et mensuelle reviennent quand tu termines une occurrence ; jours ouvrés saute le week-end et les fériés de tes réglages. « Le N du mois » est posée chaque mois, faite ou non, et recule au jour ouvré précédent.</string>
+    <string name="rec_coach_rule_body">Choisis la règle dans « Récurrence ». « Tous les jours », « Tous les jours ouvrés » et « Chaque semaine » reviennent quand tu termines une occurrence ; les jours ouvrés sautent le week-end et les fériés de tes réglages. « Chaque mois » et « Chaque année » sont posées à leur date, faites ou non, et reculent au jour ouvré précédent. « Personnaliser… » fait le reste : tous les N jours, plusieurs jours de la semaine, une fin.</string>
     <string name="rec_coach_size_title">Ce qui se répète</string>
     <string name="rec_coach_size_body">Priorité, points et minutes valent pour chaque occurrence. Sans minutes, Kairos apprend la durée de la série à mesure que tu chronomètres.</string>
     <string name="rec_coach_save_title">Enregistrer la récurrente</string>
-    <string name="rec_coach_save_body">Appuie sur Enregistrer : la première occurrence est créée. Terminer une occurrence crée la suivante. Rien n’est écrit avant.</string>
+    <string name="rec_coach_save_body">Appuie sur Enregistrer : la première occurrence est créée. Terminer une occurrence crée la suivante ; « Chaque mois » et « Chaque année » posent la leur à sa date. Rien n’est écrit avant.</string>
     <string name="rec_preview_title">À partir du %1$s, la prochaine échéance serait :</string>
-    <string name="rec_preview_on_day">le %1$d du mois</string>
     <string name="rec_preview_row">%1$s : %2$s</string>
     <string name="rec_preview_row_chosen">%1$s : %2$s (ta règle)</string>
     <string name="tour_workday_title">Ta journée de travail</string>
@@ -2436,7 +2420,14 @@
     <string name="card_voice_notes_title">Notes vocales</string>
     <string name="card_voice_notes_body">Enregistre jusqu’à quatre notes vocales de deux minutes dans une note, depuis Notes ou, sur Android, d’un toucher depuis une tuile des réglages rapides. Elles sont encodées sur ton appareil et synchronisées avec tes notes.</string>
     <!-- Récurrence personnalisée (docs/spec/recurrence-personnalisee.md) -->
-    <string name="rec_custom_item">personnalisée…</string>
+    <string name="rec_custom_item">Personnaliser…</string>
+    <string name="rec_sum_after_done">une fois celle-ci faite</string>
+    <string name="rec_menu_yearly">Chaque année (le %1$s)</string>
+    <string name="rec_menu_monthly">Chaque mois (le %1$s)</string>
+    <string name="rec_menu_weekly">Chaque semaine (le %1$s)</string>
+    <string name="rec_menu_workdays">Tous les jours ouvrés</string>
+    <string name="rec_menu_daily">Tous les jours</string>
+    <string name="rec_menu_none">Aucune</string>
     <string name="rec_custom_title">Récurrence personnalisée</string>
     <string name="rec_every">Répéter tous les</string>
     <string name="rec_unit_days">Jours</string>

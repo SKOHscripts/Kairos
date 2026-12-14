@@ -21,9 +21,12 @@ import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.model.KairosSnapshot
+import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.model.RepeatUnit
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.data.KairosStore
 import com.skohscripts.kairos.ui.KairosApp
@@ -33,6 +36,7 @@ import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.TeamDestination
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -43,7 +47,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Éditeur des récurrences (docs/spec/recurrence-personnalisee.md § L'éditeur) : « personnalisée… » ouvre le dialogue, le résumé
+ * Éditeur des récurrences (docs/spec/recurrence-personnalisee.md § L'éditeur) : le menu nomme la date de départ et enregistre la
+ * règle qu'il dit ; une série que le menu ne propose plus se lit par son résumé ; « Personnaliser… » ouvre le dialogue, le résumé
  * suit les choix, la règle s'enregistre ; une règle qui a un code d'avant la 4.8 garde ce code ; le dialogue tient à 360 dp avec
  * des cibles de 48 dp. Horloge figée au mercredi 2 décembre 2026.
  */
@@ -61,11 +66,13 @@ class RecurrencePickerUiTest {
     @AfterTest
     fun restore() = Locale.setDefault(saved)
 
-    private fun services(): AppServices = runBlocking {
+    private fun services(
+        task: Task = Task(1, "Water the plants", priority = 2, fibonacciPoints = 1, createdAt = now, updatedAt = now),
+    ): AppServices = runBlocking {
         val repository = KairosRepository.open(KairosStore.open(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)), { KairosSnapshot() }, clock)
         repository.replaceAll(
             KairosSnapshot(
-                tasks = listOf(Task(1, "Water the plants", priority = 2, fibonacciPoints = 1, createdAt = now, updatedAt = now)),
+                tasks = listOf(task),
                 settings = Settings(taskTypes = "", holidaysFr = false),
             ),
         )
@@ -79,15 +86,84 @@ class RecurrencePickerUiTest {
     private fun ComposeUiTest.waitText(text: String) =
         waitUntil(conditionDescription = "texte « $text »", timeoutMillis = 15_000) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
-    private fun ComposeUiTest.openCustomDialog() {
+    private fun ComposeUiTest.waitGone(text: String) =
+        waitUntil(conditionDescription = "disparition de « $text »", timeoutMillis = 15_000) { onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+
+    private fun ComposeUiTest.openMenu() {
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithContentDescription("Edit").fetchSemanticsNodes().isNotEmpty() }
         onAllNodesWithContentDescription("Edit").onFirst().performClick()
         waitText("Edit task")
         openSheetSection("Dates and time")
         onNode(hasText("Repeat") and hasClickAction()).performScrollTo().performClick()
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("recurrence-custom").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun ComposeUiTest.openCustomDialog() {
+        openMenu()
         onNodeWithTag("recurrence-custom").performClick()
         waitText("Custom recurrence")
+    }
+
+    private fun ComposeUiTest.saveAndWait(services: AppServices, done: (Task) -> Boolean): Task {
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 15_000) { done(services.repository.snapshot.value.tasks.single()) }
+        return services.repository.snapshot.value.tasks.single()
+    }
+
+    @Test
+    fun theMenuNamesTheStartDateAndEveryMonthIsOnAFixedDate() = runComposeUiTest {
+        val services = services()
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openMenu()
+        // Sans échéance, la date de départ est le jour affiché : mercredi 2 décembre.
+        onNodeWithTag("recurrence-preset-NONE").assertTextEquals("None")
+        onNodeWithTag("recurrence-preset-WEEKLY").assertTextEquals("Every week (on Wednesday)")
+        onNodeWithTag("recurrence-preset-MONTHLY").assertTextEquals("Every month (on day 2)")
+        onNodeWithTag("recurrence-preset-YEARLY").assertTextEquals("Every year (on December 2)")
+        onNodeWithTag("recurrence-custom").assertTextEquals("Customize…")
+        onNodeWithTag("recurrence-preset-MONTHLY").performClick()
+        waitText("Every month (on day 2)")
+        // « Chaque mois (le 15) » est « le N du mois » : à date fixe (propriétaire, 2026-12-14).
+        val task = saveAndWait(services) { it.recurrence == TaskRecurrence.MONTHLY_ON_DAY }
+        assertEquals(2, task.recurrenceDayOfMonth)
+        assertEquals("", task.recurrenceRule)
+    }
+
+    @Test
+    fun everyYearIsACustomRuleOnAFixedDate() = runComposeUiTest {
+        val services = services()
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openMenu()
+        onNodeWithTag("recurrence-preset-YEARLY").performClick()
+        waitText("Every year (on December 2)")
+        val rule = saveAndWait(services) { it.recurrence == TaskRecurrence.CUSTOM }.repeatRule!!
+        assertEquals(RepeatUnit.YEARS, rule.unit)
+        assertEquals(12, rule.month)
+        assertEquals(2, rule.dayOfMonth)
+        assertEquals(RepeatTrigger.FIXED_DATE, rule.trigger)
+    }
+
+    @Test
+    fun aSeriesTheMenuNoLongerOffersIsReadByItsSummaryAndKept() = runComposeUiTest {
+        // L'ancienne « mensuelle » (une fois faite), du 15 : le menu ne la propose plus.
+        val services = services(
+            Task(
+                1, "Pay the rent", priority = 2, fibonacciPoints = 1, deadline = LocalDate(2026, 12, 15),
+                recurrence = TaskRecurrence.MONTHLY, recurrenceDayOfMonth = 15, createdAt = now, updatedAt = now,
+            ),
+        )
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithContentDescription("Edit").fetchSemanticsNodes().isNotEmpty() }
+        onAllNodesWithContentDescription("Edit").onFirst().performClick()
+        waitText("Edit task")
+        openSheetSection("Dates and time")
+        waitText("Every month, on day 15, once this one is done")
+        // Enregistrée telle quelle, elle garde son code et son jour (§ Rien ne casse).
+        onNodeWithText("Save").performClick()
+        waitGone("Edit task")
+        val task = services.repository.snapshot.value.tasks.single()
+        assertEquals(TaskRecurrence.MONTHLY, task.recurrence)
+        assertEquals(15, task.recurrenceDayOfMonth)
     }
 
     @Test
@@ -103,7 +179,7 @@ class RecurrencePickerUiTest {
         onNodeWithTag("recurrence-day-2").performClick()
         onNodeWithTag("recurrence-summary").assertTextEquals("Every 2 weeks, on Tuesday and Friday")
         onNodeWithTag("recurrence-ok").performClick()
-        waitText("every 2 weeks, on Tuesday and Friday")
+        waitText("Every 2 weeks, on Tuesday and Friday")
         onNodeWithText("Save").performClick()
         waitUntil(timeoutMillis = 15_000) { services.repository.snapshot.value.tasks.single().recurrence == TaskRecurrence.CUSTOM }
         assertEquals(
@@ -122,7 +198,7 @@ class RecurrencePickerUiTest {
         onNodeWithText("Days").performClick()
         onNodeWithTag("recurrence-summary").assertTextEquals("Every day")
         onNodeWithTag("recurrence-ok").performClick()
-        waitText("daily")
+        waitText("Every day")
         onNodeWithText("Save").performClick()
         waitUntil(timeoutMillis = 15_000) { services.repository.snapshot.value.tasks.single().recurrence == TaskRecurrence.DAILY }
         assertEquals("", services.repository.snapshot.value.tasks.single().recurrenceRule)

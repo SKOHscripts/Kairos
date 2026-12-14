@@ -113,10 +113,12 @@ supprimée.
   sous-tâches ; les lignes montrent toute la lignée (« A › C › D »). Un
   interrupteur enchaîne les nouvelles sous-tâches en file, dans l’ordre des
   lignes : chacune attend la précédente (il retient le dernier choix).
-- **Récurrence** : quotidienne, jours ouvrés, hebdomadaire, mensuelle (terminer
-  une occurrence crée la suivante), et « le N du mois » (décalée au jour ouvré
-  précédent si week-end ou férié).
-- **Récurrence personnalisée** : choisis « personnalisée… » dans le menu
+- **Récurrence** : un seul menu Récurrence pour les tâches et les créneaux :
+  tous les jours, tous les jours ouvrés et chaque semaine (terminer une
+  occurrence crée la suivante), chaque mois le même jour et chaque année à la
+  même date (posées à leur date, décalées au jour ouvré précédent si week-end ou
+  férié).
+- **Récurrence personnalisée** : choisis « Personnaliser… » dans le menu
   Récurrence d’une tâche ou d’un créneau pour le répéter tous les N jours,
   semaines, mois ou ans : plusieurs jours de la semaine (toutes les 2 semaines le
   mardi et le vendredi), les jours ouvrés seulement, le 3e mardi ou le dernier

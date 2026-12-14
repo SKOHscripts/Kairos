@@ -2,6 +2,7 @@ package com.skohscripts.kairos.ui.day
 
 import com.skohscripts.kairos.ui.generated.resources.calendar_device_from
 import com.skohscripts.kairos.core.model.BlockSource
+import com.skohscripts.kairos.core.model.RecurrencePreset
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatTrigger
 import com.skohscripts.kairos.core.model.RepeatUnit
@@ -9,7 +10,7 @@ import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.ui.generated.resources.block_badge_yearly
 import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
 import com.skohscripts.kairos.ui.recurrence.RecurrenceMenuField
-import com.skohscripts.kairos.ui.recurrence.recurrenceSummary
+import com.skohscripts.kairos.ui.recurrence.recurrenceFieldText
 import com.skohscripts.kairos.ui.generated.resources.calendar_imported_from
 import com.skohscripts.kairos.ui.generated.resources.calendar_block_delete
 import com.skohscripts.kairos.ui.generated.resources.calendar_block_delete_title
@@ -49,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.skohscripts.kairos.core.day.EditableBlock
-import com.skohscripts.kairos.core.engine.Recurrence
 import com.skohscripts.kairos.ui.theme.KairosSegmentedButton
 import com.skohscripts.kairos.ui.theme.KairosSegmentedRow
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -64,8 +64,6 @@ import com.skohscripts.kairos.ui.generated.resources.block_rank_2
 import com.skohscripts.kairos.ui.generated.resources.block_rank_3
 import com.skohscripts.kairos.ui.generated.resources.block_rank_4
 import com.skohscripts.kairos.ui.generated.resources.block_rank_last
-import com.skohscripts.kairos.ui.generated.resources.block_rec_monthly_day
-import com.skohscripts.kairos.ui.generated.resources.block_rec_monthly_weekday
 import com.skohscripts.kairos.ui.generated.resources.block_restore
 import com.skohscripts.kairos.ui.generated.resources.block_scope_all
 import com.skohscripts.kairos.ui.generated.resources.block_scope_one
@@ -91,10 +89,6 @@ import com.skohscripts.kairos.ui.generated.resources.block_edit_title
 import com.skohscripts.kairos.ui.generated.resources.block_end
 import com.skohscripts.kairos.ui.generated.resources.block_invalid
 import com.skohscripts.kairos.ui.generated.resources.block_placeholder
-import com.skohscripts.kairos.ui.generated.resources.block_rec_daily
-import com.skohscripts.kairos.ui.generated.resources.block_rec_none
-import com.skohscripts.kairos.ui.generated.resources.block_rec_weekdays
-import com.skohscripts.kairos.ui.generated.resources.block_rec_weekly
 import com.skohscripts.kairos.ui.generated.resources.block_recurrence
 import com.skohscripts.kairos.ui.generated.resources.block_start
 import com.skohscripts.kairos.ui.generated.resources.block_untitled
@@ -221,29 +215,6 @@ private fun TimeField(value: String, onChange: (String) -> Unit, label: StringRe
     )
 }
 
-/**
- * Libellé d'une règle pour un créneau qui commence le [day] : les mensuelles disent le jour qu'elles reprennent
- * (« mensuelle (le 15) », « mensuelle (3e mardi) », issue #108), tiré de la date saisie.
- */
-@Composable
-private fun recurrenceText(r: BlockRecurrence, day: LocalDate, rule: RepeatRule? = null): String {
-    val language = uiLanguage()
-    return when (r) {
-        BlockRecurrence.NONE -> stringResource(Res.string.block_rec_none)
-        BlockRecurrence.DAILY -> stringResource(Res.string.block_rec_daily)
-        BlockRecurrence.WEEKDAYS -> stringResource(Res.string.block_rec_weekdays)
-        BlockRecurrence.WEEKLY -> stringResource(Res.string.block_rec_weekly)
-        BlockRecurrence.MONTHLY_DAY -> stringResource(Res.string.block_rec_monthly_day, Dates.dayOfMonth(day, language))
-        BlockRecurrence.MONTHLY_WEEKDAY -> stringResource(
-            Res.string.block_rec_monthly_weekday,
-            stringResource(rankLabel(Recurrence.weekdayRank(day))),
-            Dates.weekdayName(day, language),
-        )
-        // Règle personnalisée : son résumé (docs/spec/recurrence-personnalisee.md) ; illisible, elle se lit « aucune ».
-        BlockRecurrence.CUSTOM -> rule?.let { recurrenceSummary(it, forTask = false, day) } ?: stringResource(Res.string.block_rec_none)
-    }
-}
-
 internal fun rankLabel(rank: Int) = when (rank) {
     1 -> Res.string.block_rank_1
     2 -> Res.string.block_rank_2
@@ -253,18 +224,30 @@ internal fun rankLabel(rank: Int) = when (rank) {
 }
 
 /**
- * Champ « Récurrence » d'un créneau : les règles à code, puis « personnalisée… », qui ouvre le dialogue partagé avec les tâches
- * (un créneau y est toujours à date fixe). Une règle qui a un code d'avant la 4.8 s'enregistre avec ce code.
+ * Champ « Récurrence » d'un créneau : le menu partagé avec les tâches (docs/spec/recurrence-personnalisee.md § L'éditeur), libellé
+ * d'après la date du créneau, puis « Personnaliser… », qui ouvre le dialogue (un créneau y est toujours à date fixe). Une règle qui
+ * a un code d'avant la 4.8 s'enregistre avec ce code.
  */
 @Composable
 private fun BlockRecurrenceField(state: BlockFormState) {
     val day = state.parsedDay ?: state.initialDay
     var editing by remember { mutableStateOf(false) }
+    val rule = state.rule?.takeIf { state.recurrence == BlockRecurrence.CUSTOM }
     RecurrenceMenuField(
-        text = recurrenceText(state.recurrence, day, state.rule),
+        text = recurrenceFieldText(
+            RecurrencePreset.ofBlock(state.recurrence, rule, day),
+            rule ?: RepeatRule.ofBlock(state.recurrence, day),
+            forTask = false,
+            start = day,
+            today = day,
+        ),
         label = stringResource(Res.string.block_recurrence),
-        options = BlockRecurrence.entries.filter { it != BlockRecurrence.CUSTOM }.map { it to recurrenceText(it, day) },
-        onPick = { state.recurrence = it },
+        start = day,
+        onPick = { preset ->
+            val picked = preset.forBlock(day)
+            state.recurrence = picked.recurrence
+            picked.rule?.let { state.rule = it }
+        },
         onCustom = { editing = true },
         fieldModifier = Modifier.width(260.dp),
     )

@@ -195,15 +195,9 @@
     <string name="block_end">Ende (HH:MM)</string>
     <string name="block_deepwork">deep-work-Block</string>
     <string name="block_recurrence">Wiederholung</string>
-    <string name="block_rec_none">keine</string>
-    <string name="block_rec_daily">täglich</string>
-    <string name="block_rec_weekdays">werktags</string>
-    <string name="block_rec_weekly">wöchentlich (am selben Tag)</string>
     <string name="block_badge_daily">täglich</string>
     <string name="block_badge_weekdays">werktags</string>
     <string name="block_badge_weekly">wöchentlich</string>
-    <string name="block_rec_monthly_day">monatlich (Tag %1$s)</string>
-    <string name="block_rec_monthly_weekday">monatlich (%1$s %2$s)</string>
     <string name="block_badge_monthly">monatlich</string>
     <string name="block_rank_1">1.</string>
     <string name="block_rank_2">2.</string>
@@ -312,14 +306,6 @@
     <string name="field_scheduled">Geplant für</string>
     <string name="field_manual_time">Aufgewendete Zeit (min)</string>
     <string name="field_recurrence">Wiederholung</string>
-    <string name="task_rec_none">keine</string>
-    <string name="task_rec_daily">täglich</string>
-    <string name="task_rec_weekdays">werktags</string>
-    <string name="task_rec_weekly">wöchentlich</string>
-    <string name="task_rec_monthly">monatlich</string>
-    <string name="task_rec_monthly_on_day">am … des Monats</string>
-    <string name="field_day_of_month">Tag des Monats (1-31)</string>
-    <string name="field_day_of_month_hint">auf den vorherigen Arbeitstag verschoben, wenn Feiertag oder Wochenende</string>
     <string name="field_pin_time">Feste Uhrzeit (HH:MM)</string>
     <string name="field_pin_hint">Gilt für den geplanten Tag, sonst für heute; leer = keine feste Uhrzeit.</string>
     <string name="field_subtasks">Neue Unteraufgaben (eine pro Zeile)</string>
@@ -336,7 +322,6 @@
     <string name="field_blockers_hint">Solange eine dieser Aufgaben offen ist, wartet diese unter „Blockiert“ und wird nicht eingeplant.</string>
     <string name="field_blockers_cycle">%1$s (wartet bereits auf diese Aufgabe)</string>
     <string name="field_blockers_none">keine andere Aufgabe</string>
-    <string name="field_day_invalid">Tag zwischen 1 und 31 erwartet</string>
 
     <!-- Temps réel et chrono (M3) -->
     <string name="action_timer_start">Timer starten</string>
@@ -1458,9 +1443,9 @@
     <string name="card_subtasks_title">Unteraufgaben</string>
     <string name="card_subtasks_body">Teile eine Aufgabe in Unteraufgaben auf: Nur die untersten werden eingeplant, jede mindestens so wichtig wie die übergeordnete und ohne eigene Frist mit deren Frist. Die übergeordnete Aufgabe zeigt ihren Fortschritt und die Summe ihrer Dauern. Neue Unteraufgaben lassen sich verketten: Jede wartet auf die vorherige.</string>
     <string name="card_recurrence_title">Wiederholung</string>
-    <string name="card_recurrence_body">Eine Aufgabe kann täglich, an Arbeitstagen, wöchentlich oder monatlich wiederkehren oder am N. des Monats (an Wochenenden und Feiertagen auf den vorigen Arbeitstag vorgezogen). „Benutzerdefiniert…“ deckt den Rest ab: alle N Tage, Wochen, Monate oder Jahre, der N. Wochentag, jährlich, mit Ende.</string>
+    <string name="card_recurrence_body">Eine Aufgabe oder ein Termin kann jeden Tag, jeden Arbeitstag, jede Woche, jeden Monat am selben Tag (an Wochenenden und Feiertagen auf den vorigen Arbeitstag vorgezogen) oder jedes Jahr am selben Datum wiederkehren. „Anpassen…“ deckt den Rest ab: alle N Tage, Wochen, Monate oder Jahre, mehrere Wochentage, der N. Wochentag, mit Ende.</string>
     <string name="card_recurrence_custom_title">Benutzerdefinierte Wiederholung</string>
-    <string name="card_recurrence_custom_body">Wiederhole eine Aufgabe oder einen Termin alle N Tage, Wochen, Monate oder Jahre: mehrere Wochentage (alle 2 Wochen dienstags und freitags), nur Werktage, der 3. Dienstag oder der letzte Freitag im Monat, jedes Jahr dasselbe Datum, bis zu einem Datum oder eine Anzahl von Malen. Bei einer Aufgabe wählst du, wann die nächste erscheint: sobald diese erledigt ist oder an einem festen Datum. Wähle „benutzerdefiniert…“ im Menü Wiederholung. Deine wiederkehrenden Aufgaben und Termine behalten genau dieselben Daten.</string>
+    <string name="card_recurrence_custom_body">Wiederhole eine Aufgabe oder einen Termin alle N Tage, Wochen, Monate oder Jahre: mehrere Wochentage (alle 2 Wochen dienstags und freitags), nur Werktage, der 3. Dienstag oder der letzte Freitag im Monat, jedes Jahr dasselbe Datum, bis zu einem Datum oder eine Anzahl von Malen. Bei einer Aufgabe wählst du, wann die nächste erscheint: sobald diese erledigt ist oder an einem festen Datum. Wähle „Anpassen…“ im Menü Wiederholung. Deine wiederkehrenden Aufgaben und Termine behalten genau dieselben Daten.</string>
     <string name="card_dependencies_title">Blocker</string>
     <string name="card_dependencies_body">Lege fest, welche Aufgabe auf welche wartet: Eine blockierte Aufgabe verlässt die Agenda, bis ihr Blocker erledigt ist, und der kritische Pfad kommt zuerst.</string>
     <string name="card_slots_title">Belegte Zeitfenster</string>
@@ -1495,13 +1480,12 @@
     <string name="rec_coach_date_title">Das erste Datum</string>
     <string name="rec_coach_date_body">Die Regel geht von der Frist aus: Sie ist das erste Vorkommen, die folgenden werden von ihr aus gezählt. Ohne Frist beginnt Kairos heute.</string>
     <string name="rec_coach_rule_title">Die Regel</string>
-    <string name="rec_coach_rule_body">Wähle die Regel unter „Wiederholung“. Täglich, Arbeitstage, wöchentlich und monatlich kommen wieder, wenn du ein Vorkommen abschließt; Arbeitstage überspringt Wochenenden und die Feiertage aus deinen Einstellungen. „Am N. des Monats“ wird jeden Monat angelegt, erledigt oder nicht, und rückt auf den vorherigen Arbeitstag vor.</string>
+    <string name="rec_coach_rule_body">Wähle die Regel unter „Wiederholung“. „Jeden Tag“, „Jeden Arbeitstag“ und „Jede Woche“ kommen wieder, wenn du ein Vorkommen abschließt; Arbeitstage überspringen Wochenenden und die Feiertage aus deinen Einstellungen. „Jeden Monat“ und „Jedes Jahr“ werden an ihrem Datum angelegt, erledigt oder nicht, und rücken auf den vorherigen Arbeitstag vor. „Anpassen…“ erledigt den Rest: alle N Tage, mehrere Wochentage, ein Ende.</string>
     <string name="rec_coach_size_title">Was sich wiederholt</string>
     <string name="rec_coach_size_body">Priorität, Punkte und Minuten gelten für jedes Vorkommen. Ohne Minuten lernt Kairos die Dauer der Serie, während du misst.</string>
     <string name="rec_coach_save_title">Wiederkehrende Aufgabe speichern</string>
-    <string name="rec_coach_save_body">Tippe auf Speichern: Das erste Vorkommen wird erstellt. Wird ein Vorkommen abgeschlossen, entsteht das nächste. Vorher wird nichts geschrieben.</string>
+    <string name="rec_coach_save_body">Tippe auf Speichern: Das erste Vorkommen wird erstellt. Wird ein Vorkommen abgeschlossen, entsteht das nächste; „Jeden Monat“ und „Jedes Jahr“ legen ihres an seinem Datum an. Vorher wird nichts geschrieben.</string>
     <string name="rec_preview_title">Ab %1$s wäre die nächste Frist:</string>
-    <string name="rec_preview_on_day">am %1$d. des Monats</string>
     <string name="rec_preview_row">%1$s: %2$s</string>
     <string name="rec_preview_row_chosen">%1$s: %2$s (deine Regel)</string>
     <string name="tour_workday_title">Dein Arbeitstag</string>
@@ -2433,7 +2417,14 @@
     <string name="card_voice_notes_title">Sprachnotizen</string>
     <string name="card_voice_notes_body">Nimm bis zu vier Sprachnotizen von zwei Minuten in einer Notiz auf, in Notizen oder unter Android mit einem Tippen über eine Kachel der Schnelleinstellungen. Sie werden auf deinem Gerät kodiert und mit deinen Notizen synchronisiert.</string>
     <!-- Récurrence personnalisée (docs/spec/recurrence-personnalisee.md) -->
-    <string name="rec_custom_item">benutzerdefiniert…</string>
+    <string name="rec_custom_item">Anpassen…</string>
+    <string name="rec_sum_after_done">sobald diese erledigt ist</string>
+    <string name="rec_menu_yearly">Jedes Jahr (am %1$s)</string>
+    <string name="rec_menu_monthly">Jeden Monat (am %1$s.)</string>
+    <string name="rec_menu_weekly">Jede Woche (am %1$s)</string>
+    <string name="rec_menu_workdays">Jeden Arbeitstag</string>
+    <string name="rec_menu_daily">Jeden Tag</string>
+    <string name="rec_menu_none">Keine</string>
     <string name="rec_custom_title">Benutzerdefinierte Wiederholung</string>
     <string name="rec_every">Wiederholen alle</string>
     <string name="rec_unit_days">Tage</string>

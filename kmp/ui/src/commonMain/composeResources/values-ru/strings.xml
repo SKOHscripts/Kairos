@@ -195,15 +195,9 @@
     <string name="block_end">Конец (ЧЧ:ММ)</string>
     <string name="block_deepwork">Блок deep work</string>
     <string name="block_recurrence">Повтор</string>
-    <string name="block_rec_none">нет</string>
-    <string name="block_rec_daily">ежедневно</string>
-    <string name="block_rec_weekdays">по рабочим дням</string>
-    <string name="block_rec_weekly">еженедельно (в тот же день)</string>
     <string name="block_badge_daily">ежедневно</string>
     <string name="block_badge_weekdays">по рабочим дням</string>
     <string name="block_badge_weekly">еженедельно</string>
-    <string name="block_rec_monthly_day">ежемесячно (день: %1$s)</string>
-    <string name="block_rec_monthly_weekday">ежемесячно (%1$s %2$s)</string>
     <string name="block_badge_monthly">ежемесячно</string>
     <string name="block_rank_1">1-й</string>
     <string name="block_rank_2">2-й</string>
@@ -312,14 +306,6 @@
     <string name="field_scheduled">Запланирована на</string>
     <string name="field_manual_time">Затраченное время (мин)</string>
     <string name="field_recurrence">Повтор</string>
-    <string name="task_rec_none">нет</string>
-    <string name="task_rec_daily">ежедневно</string>
-    <string name="task_rec_weekdays">по рабочим дням</string>
-    <string name="task_rec_weekly">еженедельно</string>
-    <string name="task_rec_monthly">ежемесячно</string>
-    <string name="task_rec_monthly_on_day">в … день месяца</string>
-    <string name="field_day_of_month">День месяца (1-31)</string>
-    <string name="field_day_of_month_hint">переносится на предыдущий рабочий день, если выходной или праздник</string>
     <string name="field_pin_time">Фиксированное время (ЧЧ:ММ)</string>
     <string name="field_pin_hint">Действует в запланированный день, иначе сегодня; пусто = без фиксированного времени.</string>
     <string name="field_subtasks">Новые подзадачи (по одной в строке)</string>
@@ -336,7 +322,6 @@
     <string name="field_blockers_hint">Пока одна из этих задач не выполнена, эта задача ждет в разделе «Заблокированы» и не встает в очередь.</string>
     <string name="field_blockers_cycle">%1$s (уже ждет эту задачу)</string>
     <string name="field_blockers_none">других задач нет</string>
-    <string name="field_day_invalid">Ожидается день от 1 до 31</string>
 
     <!-- Temps réel et chrono (M3) -->
     <string name="action_timer_start">Запустить таймер</string>
@@ -1458,9 +1443,9 @@
     <string name="card_subtasks_title">Подзадачи</string>
     <string name="card_subtasks_body">Раздели задачу на подзадачи: планируются только конечные, каждая не менее важна, чем родительская, а без своего срока получает её срок. Родительская показывает прогресс и сумму их длительностей. Новые подзадачи можно связать цепочкой: каждая ждёт предыдущую.</string>
     <string name="card_recurrence_title">Повтор</string>
-    <string name="card_recurrence_body">Задача может возвращаться каждый день, по будням, каждую неделю или каждый месяц, либо N-го числа (в выходной или праздник — в предыдущий рабочий день). «Своё…» покрывает остальное: каждые N дней, недель, месяцев или лет, N-й день недели, ежегодно, с окончанием.</string>
+    <string name="card_recurrence_body">Задача или слот может возвращаться каждый день, каждый рабочий день, каждую неделю, каждый месяц в тот же день (в выходной или праздник — в предыдущий рабочий день) или каждый год в ту же дату. «Настроить…» покрывает остальное: каждые N дней, недель, месяцев или лет, несколько дней недели, N-й день недели, с окончанием.</string>
     <string name="card_recurrence_custom_title">Своё повторение</string>
-    <string name="card_recurrence_custom_body">Повторяйте задачу или слот каждые N дней, недель, месяцев или лет: несколько дней недели (раз в 2 недели по вторникам и пятницам), только рабочие дни, 3-й вторник или последняя пятница месяца, одна и та же дата каждый год, до даты или заданное число раз. Для задачи выберите, когда появляется следующая: когда эта выполнена или в фиксированную дату. Выберите «своё…» в меню «Повтор». Ваши повторяющиеся задачи и слоты сохраняют те же даты.</string>
+    <string name="card_recurrence_custom_body">Повторяйте задачу или слот каждые N дней, недель, месяцев или лет: несколько дней недели (раз в 2 недели по вторникам и пятницам), только рабочие дни, 3-й вторник или последняя пятница месяца, одна и та же дата каждый год, до даты или заданное число раз. Для задачи выберите, когда появляется следующая: когда эта выполнена или в фиксированную дату. Выберите «Настроить…» в меню «Повтор». Ваши повторяющиеся задачи и слоты сохраняют те же даты.</string>
     <string name="card_dependencies_title">Блокирующие задачи</string>
     <string name="card_dependencies_body">Укажи, какая задача какую ждет: заблокированная задача уходит из расписания, пока не выполнена блокирующая, а критический путь идет первым.</string>
     <string name="card_slots_title">Занятые интервалы</string>
@@ -1495,13 +1480,12 @@
     <string name="rec_coach_date_title">Первая дата</string>
     <string name="rec_coach_date_body">Правило отсчитывается от срока: это первое выполнение, следующие считаются от него. Без срока Kairos начинает с сегодняшнего дня.</string>
     <string name="rec_coach_rule_title">Правило</string>
-    <string name="rec_coach_rule_body">Выбери правило в «Повтор». Ежедневное, по будням, еженедельное и ежемесячное возвращаются, когда ты завершаешь выполнение; «по будням» пропускает выходные и праздники из твоих настроек. «N-го числа месяца» создается каждый месяц, сделана она или нет, и сдвигается на предыдущий рабочий день.</string>
+    <string name="rec_coach_rule_body">Выбери правило в «Повтор». «Каждый день», «Каждый рабочий день» и «Каждую неделю» возвращаются, когда ты завершаешь выполнение; рабочие дни пропускают выходные и праздники из твоих настроек. «Каждый месяц» и «Каждый год» создаются в свою дату, сделаны они или нет, и сдвигаются на предыдущий рабочий день. «Настроить…» делает остальное: каждые N дней, несколько дней недели, окончание.</string>
     <string name="rec_coach_size_title">Что повторяется</string>
     <string name="rec_coach_size_body">Приоритет, баллы и минуты действуют для каждого выполнения. Без минут Kairos узнает длительность серии по мере твоих замеров таймером.</string>
     <string name="rec_coach_save_title">Сохранить повторяющуюся задачу</string>
-    <string name="rec_coach_save_body">Нажми «Сохранить»: первое выполнение создано. Завершение выполнения создает следующее. До этого ничего не записывается.</string>
+    <string name="rec_coach_save_body">Нажми «Сохранить»: первое выполнение создано. Завершение выполнения создает следующее; «Каждый месяц» и «Каждый год» создают свое в свою дату. До этого ничего не записывается.</string>
     <string name="rec_preview_title">Начиная с %1$s, следующим сроком будет:</string>
-    <string name="rec_preview_on_day">%1$d-го числа месяца</string>
     <string name="rec_preview_row">%1$s: %2$s</string>
     <string name="rec_preview_row_chosen">%1$s: %2$s (твое правило)</string>
     <string name="tour_workday_title">Твой рабочий день</string>
@@ -2433,7 +2417,14 @@
     <string name="card_voice_notes_title">Голосовые заметки</string>
     <string name="card_voice_notes_body">Записывай до четырёх голосовых заметок по две минуты в заметке, в разделе «Заметки» или на Android одним касанием из плитки быстрых настроек. Они кодируются на твоём устройстве и синхронизируются с заметками.</string>
     <!-- Récurrence personnalisée (docs/spec/recurrence-personnalisee.md) -->
-    <string name="rec_custom_item">своё…</string>
+    <string name="rec_custom_item">Настроить…</string>
+    <string name="rec_sum_after_done">когда эта выполнена</string>
+    <string name="rec_menu_yearly">Каждый год (%1$s)</string>
+    <string name="rec_menu_monthly">Каждый месяц (%1$s-го числа)</string>
+    <string name="rec_menu_weekly">Каждую неделю (%1$s)</string>
+    <string name="rec_menu_workdays">Каждый рабочий день</string>
+    <string name="rec_menu_daily">Каждый день</string>
+    <string name="rec_menu_none">Нет</string>
     <string name="rec_custom_title">Своё повторение</string>
     <string name="rec_every">Повторять каждые</string>
     <string name="rec_unit_days">Дни</string>

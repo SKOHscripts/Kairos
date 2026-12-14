@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.skohscripts.kairos.core.model.RecurrencePreset
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatTrigger
 import com.skohscripts.kairos.core.model.RepeatUnit
@@ -62,8 +63,15 @@ import com.skohscripts.kairos.ui.generated.resources.rec_ends_never
 import com.skohscripts.kairos.ui.generated.resources.rec_ends_on
 import com.skohscripts.kairos.ui.generated.resources.rec_every
 import com.skohscripts.kairos.ui.generated.resources.rec_interval_invalid
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_daily
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_monthly
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_none
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_weekly
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_workdays
+import com.skohscripts.kairos.ui.generated.resources.rec_menu_yearly
 import com.skohscripts.kairos.ui.generated.resources.rec_move_back
 import com.skohscripts.kairos.ui.generated.resources.rec_on_weekdays
+import com.skohscripts.kairos.ui.generated.resources.rec_sum_after_done
 import com.skohscripts.kairos.ui.generated.resources.rec_sum_count
 import com.skohscripts.kairos.ui.generated.resources.rec_sum_day
 import com.skohscripts.kairos.ui.generated.resources.rec_sum_days
@@ -102,20 +110,20 @@ import org.jetbrains.compose.resources.stringResource
 
 /*
  * Éditeur des récurrences (docs/spec/recurrence-personnalisee.md § Interface) : le menu « Récurrence » de la fiche d'une tâche
- * et du dialogue d'un créneau, sa ligne « personnalisée… », le dialogue « Récurrence personnalisée » et le résumé d'une règle.
+ * et du dialogue d'un créneau, sa ligne « Personnaliser… », le dialogue « Récurrence personnalisée » et le résumé d'une règle.
  */
 
 /**
- * Champ « Récurrence » : [text] est la règle choisie (son libellé, ou le résumé d'une règle personnalisée) ; le menu propose
- * [options] (les règles à code, inchangées), puis « personnalisée… » ([onCustom]).
+ * Champ « Récurrence », le même pour les tâches et les créneaux : [text] est la règle choisie ([recurrenceFieldText]) ; le menu
+ * propose les entrées de [RecurrencePreset], libellées d'après la date de départ [start], puis « Personnaliser… » ([onCustom]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun <T> RecurrenceMenuField(
+internal fun RecurrenceMenuField(
     text: String,
     label: String,
-    options: List<Pair<T, String>>,
-    onPick: (T) -> Unit,
+    start: LocalDate,
+    onPick: (RecurrencePreset) -> Unit,
     onCustom: () -> Unit,
     modifier: Modifier = Modifier,
     fieldModifier: Modifier = Modifier.fillMaxWidth(),
@@ -131,8 +139,12 @@ internal fun <T> RecurrenceMenuField(
             modifier = fieldModifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { (value, name) ->
-                DropdownMenuItem(text = { Text(name) }, onClick = { onPick(value); expanded = false })
+            RecurrencePreset.entries.forEach { preset ->
+                DropdownMenuItem(
+                    text = { Text(recurrenceMenuLabel(preset, start)) },
+                    onClick = { onPick(preset); expanded = false },
+                    modifier = Modifier.testTag("recurrence-preset-${preset.name}"),
+                )
             }
             HorizontalDivider()
             DropdownMenuItem(
@@ -144,9 +156,36 @@ internal fun <T> RecurrenceMenuField(
     }
 }
 
+/** Libellé d'une entrée du menu pour la date de départ [start] : « Chaque semaine (le mardi) », « Chaque année (le 14 mars) ». */
+@Composable
+internal fun recurrenceMenuLabel(preset: RecurrencePreset, start: LocalDate): String {
+    val language = uiLanguage()
+    return when (preset) {
+        RecurrencePreset.NONE -> stringResource(Res.string.rec_menu_none)
+        RecurrencePreset.DAILY -> stringResource(Res.string.rec_menu_daily)
+        RecurrencePreset.WORKDAYS -> stringResource(Res.string.rec_menu_workdays)
+        RecurrencePreset.WEEKLY -> stringResource(Res.string.rec_menu_weekly, Dates.weekdayName(start, language))
+        RecurrencePreset.MONTHLY -> stringResource(Res.string.rec_menu_monthly, Dates.dayOfMonth(start, language))
+        RecurrencePreset.YEARLY -> stringResource(Res.string.rec_menu_yearly, Dates.dayMonthLong(start, language))
+    }
+}
+
 /**
- * Résumé d'une règle, en minuscules comme les libellés du menu : « toutes les 2 semaines, le mardi et le vendredi, jusqu’au
- * 30 juin 2027 ». [forTask] : dit « à date fixe » (un créneau l'est toujours, il ne le dit pas).
+ * Texte du champ « Récurrence » : le libellé de l'entrée [preset] quand la règle en est une pour sa date de départ [start], sinon
+ * le résumé de [rule] avec une majuscule (séries d'avant la 4.8 que le menu ne propose plus, règles personnalisées).
+ */
+@Composable
+internal fun recurrenceFieldText(preset: RecurrencePreset?, rule: RepeatRule?, forTask: Boolean, start: LocalDate, today: LocalDate): String =
+    when {
+        preset != null -> recurrenceMenuLabel(preset, start)
+        rule != null -> recurrenceSummary(rule, forTask, today).capitalized()
+        else -> recurrenceMenuLabel(RecurrencePreset.NONE, start)
+    }
+
+/**
+ * Résumé d'une règle, en minuscules : « toutes les 2 semaines, le mardi et le vendredi, jusqu’au
+ * 30 juin 2027 ». [forTask] : dit le déclencheur quand il diffère de celui du menu (un créneau est toujours à date fixe, il ne
+ * le dit pas).
  */
 @Composable
 internal fun recurrenceSummary(rule: RepeatRule, forTask: Boolean, today: LocalDate): String {
@@ -168,7 +207,13 @@ internal fun recurrenceSummary(rule: RepeatRule, forTask: Boolean, today: LocalD
             if (!rule.byRank && rule.moveBack) parts += stringResource(Res.string.rec_sum_move_back)
         }
     }
-    if (forTask && rule.trigger == RepeatTrigger.FIXED_DATE) parts += stringResource(Res.string.rec_sum_fixed)
+    // Le déclencheur n'est dit que s'il diffère de celui du menu pour l'unité : jours et semaines « une fois faite », mois et ans
+    // « à date fixe » (« Chaque mois, le 15, une fois celle-ci faite » ne se confond pas avec « Chaque mois (le 15) »).
+    if (forTask) {
+        val menuFixed = rule.unit == RepeatUnit.MONTHS || rule.unit == RepeatUnit.YEARS
+        if (rule.trigger == RepeatTrigger.FIXED_DATE && !menuFixed) parts += stringResource(Res.string.rec_sum_fixed)
+        if (rule.trigger == RepeatTrigger.AFTER_DONE && menuFixed) parts += stringResource(Res.string.rec_sum_after_done)
+    }
     rule.until?.let { parts += stringResource(Res.string.rec_sum_until, Dates.short(it, language, today)) }
     rule.count?.let { parts += if (it == 1) stringResource(Res.string.rec_sum_once) else stringResource(Res.string.rec_sum_count, it) }
     return parts.joinToString(", ")
@@ -190,7 +235,7 @@ private fun anchorText(rule: RepeatRule, language: String): String {
         rule.unit == RepeatUnit.MONTHS && rule.byRank -> stringResource(Res.string.rec_by_rank, rank, weekday)
         rule.unit == RepeatUnit.MONTHS -> stringResource(Res.string.rec_by_day, Dates.dayOfMonth(LocalDate(2028, 1, rule.dayOfMonth), language))
         rule.byRank -> stringResource(Res.string.rec_by_rank_month, rank, weekday, Dates.monthName(rule.month, language))
-        else -> stringResource(Res.string.rec_by_date, Dates.short(yearlyDate(rule), language))
+        else -> stringResource(Res.string.rec_by_date, Dates.dayMonthLong(yearlyDate(rule), language))
     }
 }
 

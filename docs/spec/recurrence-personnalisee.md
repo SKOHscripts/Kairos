@@ -1,15 +1,15 @@
 # Récurrence personnalisée : une seule règle pour les tâches et les créneaux
 
 _Rôle : ajouter aux deux listes fermées de règles (tâches et créneaux) une règle « tous les N jours, semaines, mois ou
-ans », avec le moment où naît l'occurrence suivante en choix séparé, une fin de série et un seul éditeur, sans rien changer
-aux règles existantes.
-Fichiers couverts : `core/model/RepeatRule.kt`, `core/model/Task.kt` et `core/model/TimeBlock.kt` (entrée `CUSTOM`, champ
+ans », avec le moment où naît l'occurrence suivante en choix séparé, une fin de série, un seul menu et un seul éditeur, sans
+rien changer aux règles existantes.
+Fichiers couverts : `core/model/RepeatRule.kt`, `core/model/RecurrencePreset.kt`, `core/model/Task.kt` et `core/model/TimeBlock.kt` (entrée `CUSTOM`, champ
 `recurrenceRule`), `core/engine/Recurrence.kt`, `core/team/TeamWork.kt`, `core/sync/SyncRecords.kt`,
 `core/sync/SyncReconcile.kt`, `data/.../KairosRepository.kt`, `data/.../ExportCodec.kt`, `data/.../Mappers.kt`,
 `ui/recurrence/RecurrencePicker.kt`, `ui/day/EditTaskDialog.kt`, `ui/day/Blocks.kt`, `ui/day/DayScreen.kt`,
-`ui/day/Dates.kt` (`monthName`), `ui/guide/FeatureCatalog.kt`.
-Tests : `core/.../model/RepeatRuleTest.kt`, `core/.../engine/CustomRecurrenceTest.kt`, `core/.../sync/SyncRecordsTest.kt`,
-`data/.../CustomRecurrenceRepositoryTest.kt`, `desktopApp/.../RecurrencePickerUiTest.kt`, `FeatureCatalogTest`,
+`ui/day/Dates.kt` (`monthName`, `dayMonthLong`), `ui/guide/FirstTaskCoach.kt` (`RecurrencePreview`), `ui/guide/FeatureCatalog.kt`.
+Tests : `core/.../model/RepeatRuleTest.kt`, `core/.../model/RecurrencePresetTest.kt`, `core/.../engine/CustomRecurrenceTest.kt`, `core/.../sync/SyncRecordsTest.kt`,
+`data/.../CustomRecurrenceRepositoryTest.kt`, `desktopApp/.../RecurrencePickerUiTest.kt`, `RecurrenceCoachUiTest`, `FeatureCatalogTest`,
 `StringsParityTest`._
 
 État : issue #335, version 4.8.0, livrée d'abord en **`4.8.0-beta.1`** (chantier risqué : il touche toutes les récurrences,
@@ -84,21 +84,34 @@ il compte les dates de la règle depuis la date de départ.
 
 #### L'éditeur
 
-- Le champ « Récurrence » de la fiche d'une tâche (section « Dates et temps ») et du dialogue d'un créneau garde ses
-  entrées d'aujourd'hui (« aucune », « quotidienne », « jours ouvrés », « hebdomadaire », « mensuelle », « le … du mois »
-  pour une tâche ; « aucune », « quotidienne », « jours ouvrés », « hebdomadaire (même jour) », « mensuelle (le 15) »,
-  « mensuelle (3e mardi) » pour un créneau), puis, sous un trait, **« personnalisée… »**, qui ouvre le dialogue
-  « Récurrence personnalisée ».
+- Le champ « Récurrence » de la fiche d'une tâche (section « Dates et temps ») et du dialogue d'un créneau est **le même
+  menu** (propriétaire, 2026-12-14) : « Aucune », « Tous les jours », « Tous les jours ouvrés », « Chaque semaine (le
+  mardi) », « Chaque mois (le 15) », « Chaque année (le 14 mars) », puis, sous un trait, **« Personnaliser… »**, qui ouvre
+  le dialogue « Récurrence personnalisée ». Les mots entre parenthèses suivent la date de départ : l'échéance saisie
+  d'une tâche, sinon sa date programmée, sinon le jour affiché ; la date d'un créneau.
+- Ce que chaque entrée enregistre : pour une tâche, « Tous les jours », « Tous les jours ouvrés » et « Chaque semaine »
+  sont les règles à code « quotidienne », « jours ouvrés » et « hebdomadaire » (la suivante apparaît une fois celle-ci
+  faite) ; **« Chaque mois (le 15) » est « le N du mois »** (à date fixe, reculée au jour ouvré d'avant ; propriétaire,
+  2026-12-14), N étant le jour de la date de départ au moment du choix ; « Chaque année (le 14 mars) » est une règle
+  personnalisée annuelle, à date fixe, reculée au jour ouvré d'avant. Pour un créneau : « quotidien », « jours ouvrés »,
+  « hebdomadaire (même jour) », « mensuel (le 15) » et une règle personnalisée annuelle.
+- Le champ montre l'entrée du menu quand la règle de la tâche ou du créneau est exactement celle-là pour sa date de départ ;
+  sinon, le résumé de la règle, avec une majuscule : ainsi les séries d'avant la 4.8 que le menu ne propose plus
+  (« mensuelle » une fois faite, « mensuel (3e mardi) », « le 31 du mois » d'une occurrence du 30 avril) se lisent sans
+  changer, et « Personnaliser… » les retrouve. Le champ « jour du mois » de « le … du mois » disparaît de la fiche.
 - Le dialogue : « Répéter tous les » (nombre, 1 à 99) et l'unité (menu « Jours », « Semaines », « Mois », « Ans ») ; puis
   les choix de l'unité ci-dessus (interrupteur, puces des jours, deux boutons radio « le 15 » / « le 3e mardi » et
   l'interrupteur du jour ouvré) ; « La suivante apparaît » (tâches seulement, deux boutons radio) ; « Se termine » (trois
   boutons radio, puis la date ou le nombre) ; un **résumé** en une phrase qui suit les choix ; « Annuler » et « OK »
   (grisé tant qu'un nombre ou une date est invalide). Il s'ouvre sur la règle actuelle : la règle personnalisée, ou
   l'équivalent de la règle à code choisie, sinon « chaque semaine » le jour de la date de départ.
-- « OK » sur une règle qui a un équivalent exact parmi les entrées d'aujourd'hui (« tous les 1 jours », par exemple)
-  choisit cette entrée : la tâche ou le créneau garde une règle à code. Sinon la règle est personnalisée et le champ montre
-  son résumé : « toutes les 2 semaines, le mardi et le vendredi », « tous les 3 jours », « tous les mois, le dernier
-  vendredi, à date fixe, 12 fois », « tous les ans, le 14 mars, ou le jour ouvré d'avant, jusqu'au 30 juin 2027 ».
+- « OK » sur une règle qui a un équivalent exact parmi les règles à code (« tous les 1 jours », ou « chaque mois, le 15,
+  une fois faite », par exemple) enregistre ce code : la tâche ou le créneau garde une règle à code. Sinon la règle est
+  personnalisée et le champ montre son résumé : « Toutes les 2 semaines, le mardi et le vendredi », « Tous les 3 jours »,
+  « Chaque mois, le dernier vendredi, 12 fois », « Chaque année, le 14 mars, ou le jour ouvré d'avant,
+  jusqu'au 30 juin 2027 ».
+- Le résumé d'une règle de tâche dit son déclencheur quand ce n'est pas celui que le menu donne à son unité : « à date
+  fixe » pour les jours et les semaines, « une fois celle-ci faite » pour les mois et les ans.
 - La ligne d'un créneau garde un badge court, celui de l'unité de sa règle personnalisée : « quotidien » (« jours ouvrés »
   si les jours ouvrés seulement), « hebdomadaire », « mensuel », « annuel ». Une ligne de tâche garde l'icône de répétition.
 - À 360 dp, le dialogue tient dans la fenêtre ; chaque contrôle se touche sur 48 dp ; chaque puce de jour a le nom du jour
@@ -165,22 +178,31 @@ comme « hebdomadaire » ou « mensuelle » que si la tâche a une échéance ; 
   l'export ; une règle illisible s'enregistre « aucune » ; une tâche « à date fixe » devient sa première occurrence, puis
   « Seulement celle-ci » tient ; passer de « le N du mois » à une règle personnalisée remet la clé de période ; un créneau
   personnalisé s'enregistre et s'exporte (`CustomRecurrenceRepositoryTest`).
-- Éditeur : « personnalisée… », résumé, enregistrement d'une règle personnalisée, règle à code reconnue, 360 dp et
-  48 dp (`RecurrencePickerUiTest`) ; textes dans les six langues (`StringsParityTest`).
+- Menu : chaque entrée enregistre la règle dite (« Chaque mois (le 15) » = « le N du mois » du jour de départ,
+  « Chaque année » = règle annuelle à date fixe) ; une règle se reconnaît comme entrée seulement pour sa date de départ ;
+  l'aperçu donne la prochaine date de chaque entrée (`RecurrencePresetTest`).
+- Éditeur : entrées du menu suivant la date de départ, « Chaque mois (le 15) » enregistré en « le N du mois »,
+  « Chaque année » en règle personnalisée, série d'avant la 4.8 hors menu lue par son résumé, « Personnaliser… », résumé,
+  enregistrement d'une règle personnalisée, règle à code reconnue ; créneau annuel ; 360 dp et 48 dp
+  (`RecurrencePickerUiTest`) ; textes dans les six langues (`StringsParityTest`).
 - Les tests de `recurrence.md` (`RecurrenceTest`, `DifferentialTest`, `CalendarSeriesTest`, `SkippedMonthsUiTest`,
-  `CalendarSeriesUiTest`, `BlockOccurrenceUiTest`, `TeamWorkTest`, `RecurrenceCoachUiTest`) passent sans être modifiés.
+  `CalendarSeriesUiTest`, `BlockOccurrenceUiTest`, `TeamWorkTest`) passent sans être modifiés ; l'accompagnement de la
+  première tâche récurrente suit le nouveau menu (`premiere-tache.md`, `RecurrenceCoachUiTest`, `RecurrencePreviewTest`).
 - **Une carte à part pour la version** (propriétaire, 2026-12-14) : carte `recurrence_custom` du catalogue,
   `since = "4.8.0"`, chapitre Organiser, qui dit toutes les nouveautés en une fois (tous les N jours, semaines, mois ou ans ;
   plusieurs jours de la semaine ; le Ne jour de semaine ; l'annuel ; la fin ; « une fois celle-ci faite » / « à date
   fixe » ; tâches et créneaux ; séries existantes inchangées). Elle s'affiche dans « Nouveau dans cette version » dès la
-  beta ; la carte « Récurrence » (`card_recurrence_body`) dit en une phrase ce que couvre « personnalisée… ». Puce et ligne
+  beta ; la carte « Récurrence » (`card_recurrence_body`) dit en une phrase ce que couvre « Personnaliser… ». Puce et ligne
   « Custom recurrence » / « Récurrence personnalisée » de la page Fonctionnalités (`FeatureCatalogTest`). Note de version
   Fastlane de la 4.8.0 : à la finale seulement.
 
 ### Hors périmètre / différé
 
-- **Menu unifié** (« chaque mois (le 15) », « chaque année (le 14 mars) »… à la place des entrées d'aujourd'hui) : écarté
-  pour la beta (§ Décisions), à rouvrir après ses retours.
+- **Moteur unique** (propriétaire, 2026-12-14, issue #337, PR suivante) : toutes les règles, à code ou personnalisées,
+  calculées par `RepeatRule`, le calcul à code gardé comme oracle des tests seulement ; une série existante lue comme sa
+  règle personnalisée et réécrite en `rrule:` seulement quand on la modifie ; l'export et la synchronisation écrivent
+  encore le code d'avant la 4.8 quand la règle en a un, pour qu'un appareil en 4.7 la lise. D'ici là, la décision « Les
+  règles à code gardent leur calcul » (§ Décisions) vaut.
 - **Avis des occurrences sautées** (`recurrence.md` § Avis des mois sautés) pour les règles personnalisées « à date fixe » :
   il reste propre aux séries « le N du mois ». Une occurrence personnalisée manquée n'est ni recréée ni signalée.
 - **Habitude** : une règle personnalisée n'est pas éligible (`Habits.ELIGIBLE_RULES` inchangé, `habitudes.md`).
@@ -237,6 +259,18 @@ data class RepeatRule(
   `repeatRule` : la règle lue, `null` pour une règle à code. `fromCode` rend `CUSTOM` pour un texte lisible, `NONE` pour un
   texte `rrule:` illisible.
 
+### Entrées du menu (`core/model/RecurrencePreset.kt`)
+
+- `RecurrencePreset` : `NONE`, `DAILY`, `WORKDAYS`, `WEEKLY`, `MONTHLY`, `YEARLY`. `forTask(start)` rend la règle de tâche
+  d'une entrée (`TaskRepeat(recurrence, dayOfMonth, rule)` : `MONTHLY` = `MONTHLY_ON_DAY` du jour de `start`, `YEARLY` =
+  `CUSTOM` annuelle à date fixe partie de `start`) ; `forBlock(origin)` celle d'un créneau (`MONTHLY_DAY`, `YEARLY` =
+  `CUSTOM`). `ofTask(recurrence, dayOfMonth, rule, start)` / `ofBlock(recurrence, rule, origin)` : l'entrée qui donne
+  exactement cette règle à cette date (même code, même jour du mois, même règle `canonical`), sinon `null`.
+- `RecurrencePreset.preview(base, holidays)` : la prochaine date de chaque entrée autre que « Aucune » après `base`
+  (accompagnement de la première tâche récurrente, `premiere-tache.md`) : `Recurrence.nextDeadline` pour les jours, les
+  jours ouvrés et la semaine ; `calendarDeadline` du mois suivant pour le mois ; l'occurrence de l'an suivant de la règle
+  annuelle. Remplace `Recurrence.preview`.
+
 ### Codage (colonne `recurrence` de `task` et `time_block`, champ `recurrence` de l'export et de la synchronisation)
 
 - **Codes d'aujourd'hui gardés** pour les règles à code, avec leurs colonnes d'ancre (`recurrenceDayOfWeek`,
@@ -291,21 +325,28 @@ Les règles à code gardent leurs fonctions ; chaque fonction a une branche `CUS
 
 ### Interface (`ui/recurrence/RecurrencePicker.kt`)
 
-- `RecurrenceMenuField(text, label, options, onPick, onCustom)` : menu déroulant (`ExposedDropdownMenu`) des entrées à
-  code, d'un trait et de « personnalisée… » ; utilisé par `EditTaskDialog` (avec le champ « jour du mois » de « le … du
-  mois », inchangé) et `BlockFields` (`Blocks.kt`).
+- `RecurrenceMenuField(text, label, start, onPick, onCustom)` : menu déroulant (`ExposedDropdownMenu`) des
+  `RecurrencePreset` (libellés `recurrenceMenuLabel(preset, start)` : `rec_menu_*`, jour de semaine `Dates.weekdayName`,
+  jour du mois `Dates.dayOfMonth`, date d'un an `Dates.dayMonthLong`), d'un trait et de « Personnaliser… » ; utilisé par
+  `EditTaskDialog` et `BlockFields` (`Blocks.kt`). Le texte du champ : `recurrenceMenuLabel` de l'entrée reconnue
+  (`RecurrencePreset.ofTask` / `ofBlock` à la date de départ), sinon `recurrenceSummary` avec une majuscule.
+- `EditTaskDialog` : choisir une entrée pose `recurrence`, le jour du mois (« le N du mois ») et la règle personnalisée
+  (« Chaque année ») de `RecurrencePreset.forTask(start)` ; le jour d'une règle à code est gardé tel quel tant qu'on ne
+  choisit rien (§ Rien ne casse). `start` = échéance saisie, sinon date programmée, sinon le jour affiché. Le champ
+  « jour du mois » et ses textes (`field_day_of_month_hint`, `field_day_invalid`) sont retirés.
 - `CustomRecurrenceDialog(initial, start, forTask, today, onDismiss, onConfirm)` : `AlertDialog` défilant ; nombre et menu
   d'unité côte à côte ; `SwitchRow` (jours ouvrés, recul) ; `KairosFilterChip` des jours (abréviation affichée, nom complet
   en description) ; `RadioButton` sur des lignes de 48 dp (« le N » / rang, déclencheur, fin) ; `DateField` (date de fin) ou
   champ numérique (nombre de fois) ; résumé ; « OK » rend la règle bornée, sans date de départ. La fiche (et le dialogue
   d'un créneau) passe la règle par `legacyTask` / `legacyBlock` : un code s'il y en a un, sinon `CUSTOM` et le texte.
-- `recurrenceSummary(rule, forTask, today)` : le résumé, en minuscules comme les entrées du menu (le dialogue met une
-  majuscule) ; jours de semaine reliés par « et », « le N » / « le Ne jour » / date d'un an (`Dates.short`) / « le Ne jour,
-  en mai » (`Dates.monthName`), « ou le jour ouvré d'avant », « à date fixe » (tâches), « jusqu'au … », « N fois » / « une
-  seule fois ». Ordinaux : `rankLabel` (`Blocks.kt`).
+- `recurrenceSummary(rule, forTask, today)` : le résumé, en minuscules (le dialogue et le champ mettent une majuscule) ;
+  jours de semaine reliés par « et », « le N » / « le Ne jour » / date d'un an (`Dates.dayMonthLong`) / « le Ne jour, en mai »
+  (`Dates.monthName`), « ou le jour ouvré d'avant », le déclencheur d'une tâche quand il n'est pas celui du menu pour
+  l'unité (« à date fixe » : jours et semaines ; « une fois celle-ci faite » : mois et ans), « jusqu'au … », « N fois » /
+  « une seule fois ». Ordinaux : `rankLabel` (`Blocks.kt`).
 - `DayScreen` : la confirmation de suppression d'une tâche personnalisée « à date fixe » passe `CalendarSeriesDelete` sans
   jour du mois (`delete_series_body_rule`, « Seulement celle-ci »).
-- Textes `rec_*`, `block_badge_yearly`, `delete_series_body_rule`, `delete_series_one`, `card_recurrence_custom_*` dans les
+- Textes `rec_*` (dont `rec_menu_*`), `block_badge_yearly`, `delete_series_body_rule`, `delete_series_one`, `card_recurrence_custom_*` dans les
   six langues ; aucune couleur nouvelle ; enveloppes `Kairos*`.
 
 ### Décisions et pièges tracés
@@ -321,10 +362,24 @@ Les règles à code gardent leurs fonctions ; chaque fonction a une branche `CUS
   au plus sûr quand le code des séries existantes ne change pas. Le calcul à code sert d'oracle aux tests d'équivalence
   (§ Critères), qui prouvent que la règle unique couvre aussi ces cas. Écarté : tout faire passer par `RepeatRule` et
   garder l'ancien calcul dans les tests seulement (plus simple à terme, mais chaque série existante changeait de code).
-- **Menu d'aujourd'hui + « personnalisée… »** pour la beta, plutôt que le menu unifié prévu d'abord (« chaque mois (le
-  15) », « chaque année (le 14 mars) »…) : le menu unifié retirait « le … du mois » et son champ, que l'accompagnement de la
-  première tâche (`premiere-tache.md`, aperçu des règles) et ses tests montrent, et changeait le libellé de toutes les
-  séries existantes. La beta dira si l'unification vaut ce prix ; la règle unique est déjà là pour la faire.
+- **Un seul menu dès la beta** (propriétaire, 2026-12-14), plutôt que le menu d'avant la 4.8 suivi de « personnalisée… »
+  (première version de cette PR) : deux menus pour une même notion, et « mensuelle » / « le … du mois » qu'il fallait
+  expliquer. Le menu n'est qu'une façon de choisir : il enregistre les mêmes codes qu'avant, donc rien ne change pour les
+  séries existantes ; seuls leurs libellés dans la fiche changent.
+- **« Chaque mois (le 15) » est à date fixe** (propriétaire, 2026-12-14) : c'est ce que « le 15 » laisse attendre, et la
+  règle que l'accompagnement mettait en avant. Écarté : « une fois faite » (l'ancienne « mensuelle »), qui reste dans
+  « Personnaliser… » et pour les séries qui l'ont.
+- **Même menu pour les créneaux, sans « 3e mardi »** (propriétaire, 2026-12-14) : « mensuel (3e mardi) » passe par
+  « Personnaliser… » ; les séries qui l'ont le gardent et se lisent par leur résumé. Écarté : une entrée de plus pour les
+  créneaux seulement.
+- **« Chaque année » à date fixe, reculée au jour ouvré d'avant**, pour les tâches comme pour « Chaque mois » : une même
+  famille d'entrées, un même comportement. Écarté : « une fois faite » (une date annuelle manquée glisserait d'un an).
+- **Le jour du mois est pris au choix de l'entrée** et ne suit pas une échéance déplacée ensuite : le champ montre alors le
+  résumé (« Chaque mois, le 15, … »), ce qui dit le décalage ; choisir à nouveau l'entrée le reprend. Écarté : recalculer
+  à chaque changement de date (une occurrence du 30 avril d'une série du 31 perdrait son 31 à l'enregistrement).
+- **Le résumé dit le déclencheur par écart au menu** : le menu met les jours et les semaines « une fois faite », les mois et
+  les ans « à date fixe » ; le résumé ne le dit que s'il diffère, pour que « Chaque mois, le 15, une fois celle-ci faite »
+  ne se confonde pas avec « Chaque mois (le 15) ».
 - **Codes d'aujourd'hui gardés quand ils suffisent** : export et synchronisation inchangés pour qui n'utilise pas les
   règles personnalisées ; un appareil en 4.7 lit une règle personnalisée comme « aucune », comme une 3.7 lisait « mensuel
   (le 15) » (précédent de la 3.8.0, `export-import.md` § Créneaux). La version reste donc une **mineure**, `formatVersion`

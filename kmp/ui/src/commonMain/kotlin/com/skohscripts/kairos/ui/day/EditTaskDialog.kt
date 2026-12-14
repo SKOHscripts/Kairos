@@ -109,16 +109,16 @@ import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskTree
 import com.skohscripts.kairos.core.stats.SplitAdvice
 import com.skohscripts.kairos.core.model.TaskDependency
+import com.skohscripts.kairos.core.model.RecurrencePreset
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatUnit
 import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.ui.generated.resources.delete_series_body_rule
 import com.skohscripts.kairos.ui.generated.resources.delete_series_one
-import com.skohscripts.kairos.ui.generated.resources.rec_custom_item
 import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
 import com.skohscripts.kairos.ui.recurrence.RecurrenceMenuField
-import com.skohscripts.kairos.ui.recurrence.recurrenceSummary
+import com.skohscripts.kairos.ui.recurrence.recurrenceFieldText
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.data.Reassignment
 import com.skohscripts.kairos.data.TaskEdit
@@ -166,21 +166,12 @@ import com.skohscripts.kairos.ui.generated.resources.team_count_in_team_hint
 import com.skohscripts.kairos.ui.app.tabLeavesField
 import com.skohscripts.kairos.ui.settings.SwitchRow
 import com.skohscripts.kairos.ui.generated.resources.field_blockers_hint
-import com.skohscripts.kairos.ui.generated.resources.field_day_invalid
-import com.skohscripts.kairos.ui.generated.resources.field_day_of_month
-import com.skohscripts.kairos.ui.generated.resources.field_day_of_month_hint
 import com.skohscripts.kairos.ui.generated.resources.field_manual_time
 import com.skohscripts.kairos.ui.generated.resources.field_pin_hint
 import com.skohscripts.kairos.ui.generated.resources.field_pin_time
 import com.skohscripts.kairos.ui.generated.resources.field_recurrence
 import com.skohscripts.kairos.ui.generated.resources.field_scheduled
 import com.skohscripts.kairos.ui.generated.resources.field_subtasks
-import com.skohscripts.kairos.ui.generated.resources.task_rec_daily
-import com.skohscripts.kairos.ui.generated.resources.task_rec_monthly
-import com.skohscripts.kairos.ui.generated.resources.task_rec_monthly_on_day
-import com.skohscripts.kairos.ui.generated.resources.task_rec_none
-import com.skohscripts.kairos.ui.generated.resources.task_rec_weekdays
-import com.skohscripts.kairos.ui.generated.resources.task_rec_weekly
 import com.skohscripts.kairos.ui.generated.resources.time_invalid
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import com.skohscripts.kairos.core.engine.DurationEstimator
@@ -195,7 +186,6 @@ import com.skohscripts.kairos.core.settings.UiLanguage
 import com.skohscripts.kairos.ui.generated.resources.learned_use
 import com.skohscripts.kairos.ui.generated.resources.learned_weak
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Box
 import kotlinx.datetime.LocalTime
@@ -332,7 +322,8 @@ internal fun EditTaskDialog(
     // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : celle de la tâche, ou celle choisie dans le dialogue.
     var customRule by remember { mutableStateOf(task.repeatRule) }
     var editingRule by remember { mutableStateOf(false) }
-    var dayOfMonth by remember { mutableStateOf(task.recurrenceDayOfMonth?.toString().orEmpty()) }
+    // Jour du mois de « le N du mois » (et de l'ancre d'une « mensuelle ») : gardé tel quel tant qu'on ne choisit rien (§ Rien ne casse).
+    var dayOfMonth by remember { mutableStateOf(task.recurrenceDayOfMonth) }
     var pin by remember { mutableStateOf(task.pinnedStart?.time?.let(Dates::field).orEmpty()) }
     var habitOn by remember { mutableStateOf(task.habitSince != null) }
     var habitAfter by remember { mutableStateOf(task.habitAfter) }
@@ -386,12 +377,13 @@ internal fun EditTaskDialog(
     val scheduledInvalid = scheduled.isNotBlank() && parsedScheduled == null
     val parsedPin = Dates.parseTime(pin)
     val pinInvalid = pin.isNotBlank() && parsedPin == null
-    val parsedDayOfMonth = dayOfMonth.toIntOrNull()?.takeIf { it in 1..31 }
-    val dayOfMonthInvalid = recurrence == TaskRecurrence.MONTHLY_ON_DAY && parsedDayOfMonth == null
+    // Date de départ de la règle : échéance, sinon date programmée, sinon le jour affiché (les libellés du menu la suivent).
+    val recurrenceStart = parsedDeadline ?: parsedScheduled ?: day
+    val recurrencePreset = RecurrencePreset.ofTask(recurrence, dayOfMonth, customRule, recurrenceStart)
     // Vidé : inchangé (l'ancien « pas de temps saisi ») ; seul un « 0 » explicite ramène le total à zéro.
     val spentPlan = if (spent.isNotBlank() && spent != spentBaseline) TimeCorrection.plan(sessions, task.manualTimeSpentMinutes, spent.toIntOrNull() ?: 0, now, trimmable) else null
     val spentInvalid = spentPlan != null && (spent.toIntOrNull() ?: 0) < spentPlan.floor
-    val timeInvalid = deadlineInvalid || scheduledInvalid || pinInvalid || dayOfMonthInvalid || spentInvalid
+    val timeInvalid = deadlineInvalid || scheduledInvalid || pinInvalid || spentInvalid
     val invalid = timeInvalid
     // Une section qui contient une erreur ne se replie pas : « Enregistrer » serait grisé sans raison visible.
     fun toggle(section: SheetSection, locked: Boolean = false) {
@@ -642,34 +634,24 @@ internal fun EditTaskDialog(
                                         )
                                     }, below = { if (wide) DateShortcuts(scheduled, { scheduled = it }, today) })
                                     RecurrenceMenuField(
-                                        text = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }?.let { recurrenceSummary(it, forTask = true, today) }
-                                            ?: stringResource(recurrenceLabel(recurrence)),
+                                        text = recurrenceFieldText(
+                                            recurrencePreset,
+                                            customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM } ?: RepeatRule.ofTask(recurrence, dayOfMonth, recurrenceStart),
+                                            forTask = true,
+                                            start = recurrenceStart,
+                                            today = today,
+                                        ),
                                         label = stringResource(Res.string.field_recurrence),
-                                        options = TaskRecurrence.entries.filter { it != TaskRecurrence.CUSTOM }.map { it to stringResource(recurrenceLabel(it)) },
-                                        onPick = {
-                                            recurrence = it
-                                            // « Le … du mois » : proposer le jour de l'échéance (sinon du jour affiché) plutôt qu'un champ vide en erreur.
-                                            if (it == TaskRecurrence.MONTHLY_ON_DAY && dayOfMonth.isBlank()) {
-                                                dayOfMonth = ((Dates.parseDate(deadline, dayFirst) ?: day).day).toString()
-                                            }
+                                        start = recurrenceStart,
+                                        onPick = { preset ->
+                                            val picked = preset.forTask(recurrenceStart)
+                                            recurrence = picked.recurrence
+                                            picked.dayOfMonth?.let { dayOfMonth = it }
+                                            picked.rule?.let { customRule = it }
                                         },
                                         onCustom = { editingRule = true },
                                         modifier = Modifier.coachField(EditField.RECURRENCE, coach),
                                     )
-                                    if (recurrence == TaskRecurrence.MONTHLY_ON_DAY) {
-                                        OutlinedTextField(
-                                            dayOfMonth,
-                                            { value -> dayOfMonth = value.filter(Char::isDigit).take(2) },
-                                            label = { Text(stringResource(Res.string.field_day_of_month)) },
-                                            isError = dayOfMonthInvalid,
-                                            supportingText = {
-                                                Text(stringResource(if (dayOfMonthInvalid) Res.string.field_day_invalid else Res.string.field_day_of_month_hint))
-                                            },
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
                                     // Temps passé : le total, corrigeable dans les deux sens (docs/spec/fiche-tache.md § Temps passé).
                                     OutlinedTextField(
                                         spent,
@@ -815,7 +797,7 @@ internal fun EditTaskDialog(
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                         extra = if (c.current.preview) {
                             // La règle part de la date saisie : échéance, sinon date programmée, sinon aujourd'hui (issue #98).
-                            { RecurrencePreview(parsedDeadline ?: parsedScheduled ?: today, recurrence, parsedDayOfMonth, c.holidays, uiLanguage()) }
+                            { RecurrencePreview(parsedDeadline ?: parsedScheduled ?: today, recurrencePreset, c.holidays) }
                         } else {
                             null
                         },
@@ -850,7 +832,7 @@ internal fun EditTaskDialog(
                                     scheduledDate = parsedScheduled,
                                     recurrence = recurrence,
                                     recurrenceRule = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }?.encode().orEmpty(),
-                                    recurrenceDayOfMonth = parsedDayOfMonth,
+                                    recurrenceDayOfMonth = dayOfMonth,
                                     pinTime = parsedPin,
                                     pinDay = day,
                                     // Champ non touché : le temps saisi d'origine, aucune session ; changé : le plan de correction.
@@ -899,11 +881,10 @@ internal fun EditTaskDialog(
     }
 
     if (editingRule) {
-        // La règle part de la date saisie : échéance, sinon date programmée, sinon le jour affiché (comme l'aperçu du coach).
-        val start = parsedDeadline ?: parsedScheduled ?: day
+        val start = recurrenceStart
         CustomRecurrenceDialog(
             initial = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }
-                ?: RepeatRule.ofTask(recurrence, parsedDayOfMonth, start)
+                ?: RepeatRule.ofTask(recurrence, dayOfMonth, start)
                 ?: RepeatRule.from(RepeatUnit.WEEKS, start),
             start = start,
             forTask = true,
@@ -914,7 +895,7 @@ internal fun EditTaskDialog(
                 val legacy = RepeatRule.legacyTask(rule, parsedDeadline, day)
                 if (legacy != null) {
                     recurrence = legacy.first
-                    legacy.second?.let { dayOfMonth = it.toString() }
+                    legacy.second?.let { dayOfMonth = it }
                 } else {
                     recurrence = TaskRecurrence.CUSTOM
                     customRule = rule
@@ -955,17 +936,6 @@ internal fun EditTaskDialog(
             dismissButton = { KairosTextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.action_cancel)) } },
         )
     }
-}
-
-private fun recurrenceLabel(r: TaskRecurrence): StringResource = when (r) {
-    TaskRecurrence.NONE -> Res.string.task_rec_none
-    TaskRecurrence.DAILY -> Res.string.task_rec_daily
-    TaskRecurrence.WEEKDAYS -> Res.string.task_rec_weekdays
-    TaskRecurrence.WEEKLY -> Res.string.task_rec_weekly
-    TaskRecurrence.MONTHLY -> Res.string.task_rec_monthly
-    TaskRecurrence.MONTHLY_ON_DAY -> Res.string.task_rec_monthly_on_day
-    // Affichée par son résumé (RecurrenceMenuField) ; jamais proposée dans le menu.
-    TaskRecurrence.CUSTOM -> Res.string.rec_custom_item
 }
 
 /**

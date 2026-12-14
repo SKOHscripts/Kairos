@@ -150,8 +150,8 @@ différence entre points (l'ordre) et durée (le placement).
 **« Qualification »** : priorité, points (puis le
 conseil de découpage s'il y a lieu, `sous-taches.md` § Conseil, et le guide des points), type (dans l'essentiel depuis 3.14.0, issue #166 : il qualifie la tâche au même titre que priorité et
 points), projet, « Compter dans l'équipe » ; **« Dates et temps »** : échéance, durée, programmée pour, heure fixe
-(HH:MM, vide = aucune), récurrence (aucune, quotidienne, jours ouvrés, hebdomadaire, mensuelle, « le … du mois » avec le
-jour), temps passé (le total, corrigeable, `fiche-tache.md` § Temps passé) ; **« Découpage et enchaînement »** (issue
+(HH:MM, vide = aucune), récurrence (le menu de `recurrence-personnalisee.md` : « Aucune », « Tous les jours », « Tous les jours ouvrés »,
+« Chaque semaine », « Chaque mois », « Chaque année », « Personnaliser… »), temps passé (le total, corrigeable, `fiche-tache.md` § Temps passé) ; **« Découpage et enchaînement »** (issue
 #201, `sous-taches.md` § Section) : une phrase qui dit le rôle de chacun, les
 sous-tâches existantes, l'interrupteur « Enchaîner » (issue #209, `sous-taches.md` § File : chacune attend la précédente, dernier choix retenu sur l'appareil), nouvelles sous-tâches (une par ligne), « Bloquée par » (puces des tâches choisies et recherche
 à six résultats, `fiche-tache.md`).
