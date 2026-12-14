@@ -61,7 +61,7 @@ chaque lundi, sans jamais supprimer un label. Ce dépôt garde les siens :
 
 ### Une issue propre
 
-- Un **type** (`bug` ou `enhancement`), au moins un **domaine**.
+- Un **type** de la suite (`bug`, `enhancement`, `documentation`, `infrastructure`, `decision` ou `epic`), au moins un **domaine**.
 - Un **milestone** : une version quand l'issue est planifiée, `Backlog` sinon.
 - Une issue du `Backlog` porte un **label d'état** qui dit ce qui la retient ; une issue
   rangée dans **la prochaine version** n'en porte plus (`deferred` et `needs-*` sortent à la
