@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.7.0](https://github.com/SKOHscripts/Kairos/compare/v4.7.0-beta.1...v4.7.0) (2026-12-14)
+
+
+### Specs and documentation
+
+* **claude:** adopt the suite rules and shared skills of wip [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([bf74a3d](https://github.com/SKOHscripts/Kairos/commit/bf74a3dbaa9f9dcbbb1d3534829d0df5da4520a7))
+* **roadmap:** list the common issue types of the suite [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([29364d6](https://github.com/SKOHscripts/Kairos/commit/29364d656e37ffe6f202df234609690dac3353db))
+
+
+### CI
+
+* **codemap:** use the code map generator of wip [[#313](https://github.com/SKOHscripts/Kairos/issues/313)] ([6c69177](https://github.com/SKOHscripts/Kairos/commit/6c691778ef1a849d175eaa18bc0693d249e8dbda))
+* **labels:** apply the common labels of the suite every week [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([9ded7bb](https://github.com/SKOHscripts/Kairos/commit/9ded7bbf3452ac2b3401bc25b9a745026ec54f61))
+* **templates:** adopt the suite issue forms and PR template [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([f039b0e](https://github.com/SKOHscripts/Kairos/commit/f039b0ebae52b27b25609bfd848f14b3cd845c72))
+
 ## [4.7.0-beta.1](https://github.com/SKOHscripts/Kairos/compare/v4.6.1...v4.7.0-beta.1) (2026-12-14)
 
 
