@@ -273,7 +273,10 @@ On choisit le numéro d'après ce que la version **contient depuis la dernière 
   - à partir de là, **gel des fonctionnalités** : seuls des correctifs entrent dans la version. Une fonctionnalité
     prête attend, en PR ouverte, que la finale soit taguée (pas de branche de version : ce qui est fusionné dans
     `main` part avec la finale) ; une **exception** se décide explicitement et se consigne dans la spec de la
-    fonctionnalité (seule à ce jour : la file de sous-tâches, #209, en `4.1.0-beta.2`, `sous-taches.md`) ;
+    fonctionnalité (la file de sous-tâches, #209, en `4.1.0-beta.2`, `sous-taches.md` ; les fondations communes de
+    la suite et la carte du code, #312 et #313, pendant les betas de la 4.7.0, décision du propriétaire du 2026-12-14 :
+    outillage du dépôt, sans carte ni changement visible, qui ne retarde pas l'essai du chrono visible et des pauses,
+    `docs/ROADMAP.md`) ;
   - `beta.N+1` quand des correctifs ont été fusionnés et qu'il faut les faire essayer ;
   - la **finale** quand la dernière beta a tourné chez ses testeurs sans régression (repère : une semaine), notes de
     version écrites.
