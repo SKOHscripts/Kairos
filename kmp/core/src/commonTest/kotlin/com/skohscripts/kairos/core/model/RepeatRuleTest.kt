@@ -198,4 +198,38 @@ class RepeatRuleTest {
             }
         }
     }
+
+    @Test
+    fun aRuleThatHasALegacyCodeIsSavedWithIt() {
+        // « Rien ne casse » : l'éditeur rend le code d'avant la 4.8 quand la règle en a un, avec son ancre.
+        val friday = LocalDate(2026, 12, 4)
+        val today = LocalDate(2026, 12, 2)
+        for (r in TaskRecurrence.entries.filter { it != TaskRecurrence.NONE && it != TaskRecurrence.CUSTOM }) {
+            val day = if (r == TaskRecurrence.MONTHLY_ON_DAY) 23 else null
+            val rule = RepeatRule.ofTask(r, day, friday)!!.copy(start = friday)
+            assertEquals(r to day, RepeatRule.legacyTask(rule, friday, today), "$r")
+        }
+        // Sans échéance, hebdomadaire et mensuelle n'ont pas d'ancre : la règle reste personnalisée.
+        assertNull(RepeatRule.legacyTask(RepeatRule.ofTask(TaskRecurrence.WEEKLY, null, today)!!, null, today))
+        // Un autre jour que celui de l'échéance, un intervalle, une fin : personnalisée.
+        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.WEEKS, friday).copy(weekdays = setOf(1)), friday, today))
+        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.DAYS, friday).copy(interval = 2), friday, today))
+        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.DAYS, friday).copy(count = 3), friday, today))
+        for (r in BlockRecurrence.entries.filter { it != BlockRecurrence.NONE && it != BlockRecurrence.CUSTOM }) {
+            assertEquals(r, RepeatRule.legacyBlock(RepeatRule.ofBlock(r, friday)!!.copy(trigger = RepeatTrigger.AFTER_DONE), friday), "$r")
+        }
+        assertNull(RepeatRule.legacyBlock(RepeatRule.from(RepeatUnit.YEARS, friday), friday))
+    }
+
+    @Test
+    fun switchingUnitsTakesTheAnchorsOfTheStartDate() {
+        val start = LocalDate(2026, 12, 15) // 3e mardi
+        val weekly = RepeatRule(RepeatUnit.DAYS, interval = 3).copy(unit = RepeatUnit.WEEKS).anchoredAt(start)
+        assertEquals(setOf(1), weekly.weekdays)
+        val monthly = weekly.copy(unit = RepeatUnit.MONTHS).anchoredAt(start)
+        assertEquals(Triple(15, 3, 1), Triple(monthly.dayOfMonth, monthly.rank, monthly.rankWeekday))
+        // Les ancres de l'unité restent : « le 31 » ne redevient pas « le 15 ».
+        assertEquals(31, RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 31).anchoredAt(start).dayOfMonth)
+        assertEquals(12, monthly.copy(unit = RepeatUnit.YEARS).anchoredAt(start).month)
+    }
 }

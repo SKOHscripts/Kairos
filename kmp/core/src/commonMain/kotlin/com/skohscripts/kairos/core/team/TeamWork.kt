@@ -9,6 +9,7 @@ import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.recurrenceCode
 import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
@@ -75,7 +76,7 @@ object TeamWork {
         val settings = view.settings
         val holidays = Workdays.holidaysFor(day, view)
         val recurring = view.tasks.filter { it.space == TaskSpace.TEAM && it.status == TaskStatus.TODO && it.recurrence != TaskRecurrence.NONE && it.id > 0 }
-        val series = recurring.groupBy { Triple(it.title, it.recurrence, it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
+        val series = recurring.groupBy { Triple(it.title, it.recurrenceCode, it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
         val out = ArrayList<Task>()
         var nextId = -1L
         for (list in series) {

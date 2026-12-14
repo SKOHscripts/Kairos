@@ -954,10 +954,12 @@ fun DayScreen(
                     editingId = null
                 },
                 onDelete = { scope.launch { repository.deleteTask(id) }; editingId = null },
-                // Occurrence d'une série « le N du mois » (issue #282) : ce mois seulement, ou toute la série.
-                calendarSeries = task.recurrenceDayOfMonth?.takeIf { Recurrence.calendarSeriesOf(stored.tasks, task).isNotEmpty() }?.let { day ->
+                // Occurrence d'une série « le N du mois » (issue #282) : ce mois seulement, ou toute la série. Règle personnalisée à
+                // date fixe (docs/spec/recurrence-personnalisee.md) : celle-ci seulement, ou toute la série, sans jour du mois.
+                // `calendarSeriesOf` n'en rend que pour ces deux sortes de séries (une « le N du mois » a toujours son jour).
+                calendarSeries = Recurrence.calendarSeriesOf(stored.tasks, task).takeIf { it.isNotEmpty() }?.let {
                     CalendarSeriesDelete(
-                        day,
+                        task.recurrenceDayOfMonth.takeIf { task.recurrence != TaskRecurrence.CUSTOM },
                         onSkipMonth = { scope.launch { repository.skipCalendarMonth(id) }; editingId = null },
                         onStopSeries = { scope.launch { repository.stopCalendarSeries(id) }; editingId = null },
                     )

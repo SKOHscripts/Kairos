@@ -142,6 +142,9 @@ internal object Dates {
     /** Nom du jour de la semaine : « mardi », « Tuesday ». */
     fun weekdayName(date: LocalDate, language: String): String = names(language).days[date.dayOfWeek.ordinal]
 
+    /** Nom du mois (1 = janvier), au nominatif : « mai », « May », « май ». */
+    fun monthName(month: Int, language: String): String = names(language).monthsLong[month - 1]
+
     /** Nom du jour de la semaine (lundi = 0) : « mardi », « Tuesday ». */
     fun weekdayName(weekday: Int, language: String): String = names(language).days[weekday]
 

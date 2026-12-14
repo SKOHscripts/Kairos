@@ -132,4 +132,15 @@ class CustomRecurrenceTest {
         assertTrue(!Recurrence.occursOn(tpl, d(2026, 12, 22)))
         assertTrue(!Recurrence.occursOn(tpl, d(2026, 12, 8)))
     }
+
+    @Test
+    fun team_series_project_the_dates_of_their_custom_rule() {
+        // Charge de l'équipe (TeamWork.occurrences) : une série d'équipe personnalisée projette les dates de sa règle.
+        val rule = RepeatRule(RepeatUnit.WEEKS, interval = 2, weekdays = setOf(1, 4), start = d(2026, 12, 15))
+        val team = task(1, rule, d(2026, 12, 15)).copy(space = com.skohscripts.kairos.core.model.TaskSpace.TEAM, assigneeId = 7)
+        val view = com.skohscripts.kairos.core.model.KairosSnapshot(tasks = listOf(team))
+        val projected = com.skohscripts.kairos.core.team.TeamWork.occurrences(view, d(2026, 12, 14), d(2027, 1, 15))
+        assertEquals(listOf(d(2026, 12, 18), d(2026, 12, 29), d(2027, 1, 1), d(2027, 1, 12), d(2027, 1, 15)), projected.map { it.deadline })
+        assertTrue(projected.all { it.id < 0 && it.recurrenceRule == team.recurrenceRule })
+    }
 }

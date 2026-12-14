@@ -66,6 +66,45 @@ data class RepeatRule(
         until = if (count != null) null else until,
     )
 
+    /**
+     * La règle sans ce qui ne compte pas pour son unité (jours de semaine d'une règle mensuelle, jour du mois d'une règle par
+     * rang…) ni sa date de départ : deux règles qui donnent les mêmes dates à partir d'une même origine ont la même forme.
+     */
+    fun canonical(): RepeatRule {
+        val blank = RepeatRule(unit)
+        val monthly = unit == RepeatUnit.MONTHS || unit == RepeatUnit.YEARS
+        return blank.copy(
+            interval = interval,
+            workdaysOnly = workdaysOnly && unit == RepeatUnit.DAYS,
+            weekdays = if (unit == RepeatUnit.WEEKS) weekdays else emptySet(),
+            byRank = byRank && monthly,
+            dayOfMonth = if (monthly && !byRank) dayOfMonth else blank.dayOfMonth,
+            moveBack = if (monthly && !byRank) moveBack else blank.moveBack,
+            rank = if (monthly && byRank) rank else blank.rank,
+            rankWeekday = if (monthly && byRank) rankWeekday else blank.rankWeekday,
+            month = if (unit == RepeatUnit.YEARS) month else blank.month,
+            trigger = trigger,
+            until = until,
+            count = count,
+        )
+    }
+
+    /**
+     * Les ancres que l'unité n'utilise pas reprises de [anchor] (éditeur : passer de « semaines » à « mois » propose le jour de
+     * la date de départ, pas le 1er) ; celles de l'unité sont gardées.
+     */
+    fun anchoredAt(anchor: LocalDate): RepeatRule {
+        val b = from(unit, anchor)
+        val monthly = unit == RepeatUnit.MONTHS || unit == RepeatUnit.YEARS
+        return copy(
+            weekdays = if (unit == RepeatUnit.WEEKS && weekdays.isNotEmpty()) weekdays else b.weekdays,
+            dayOfMonth = if (monthly && !byRank) dayOfMonth else b.dayOfMonth,
+            rank = if (monthly && byRank) rank else b.rank,
+            rankWeekday = if (monthly && byRank) rankWeekday else b.rankWeekday,
+            month = if (unit == RepeatUnit.YEARS) month else b.month,
+        )
+    }
+
     /** Les occurrences à partir de [from] (incluse, sur la date d'occurrence), en partant de [origin] ; finies par [until] / [count]. */
     fun occurrences(origin: LocalDate, from: LocalDate, holidays: Set<LocalDate> = emptySet()): Sequence<RepeatOccurrence> {
         val all = when (unit) {
@@ -253,6 +292,50 @@ data class RepeatRule(
             month = anchor.month.ordinal + 1,
             trigger = trigger,
         )
+
+        /**
+         * La règle personnalisée qui donne les mêmes dates qu'une règle de tâche à code, partie de [start] (l'éditeur s'ouvre
+         * sur la règle actuelle) ; `null` pour « aucune » et pour une règle déjà personnalisée.
+         */
+        fun ofTask(recurrence: TaskRecurrence, dayOfMonth: Int?, start: LocalDate): RepeatRule? = when (recurrence) {
+            TaskRecurrence.NONE, TaskRecurrence.CUSTOM -> null
+            TaskRecurrence.DAILY -> from(RepeatUnit.DAYS, start)
+            TaskRecurrence.WEEKDAYS -> from(RepeatUnit.DAYS, start).copy(workdaysOnly = true)
+            TaskRecurrence.WEEKLY -> from(RepeatUnit.WEEKS, start)
+            TaskRecurrence.MONTHLY -> from(RepeatUnit.MONTHS, start).copy(dayOfMonth = dayOfMonth ?: start.day, moveBack = false)
+            TaskRecurrence.MONTHLY_ON_DAY -> from(RepeatUnit.MONTHS, start, RepeatTrigger.FIXED_DATE).copy(dayOfMonth = dayOfMonth ?: start.day)
+        }
+
+        /** Comme [ofTask], pour un créneau parti de [origin] (toujours à date fixe). */
+        fun ofBlock(recurrence: BlockRecurrence, origin: LocalDate): RepeatRule? = when (recurrence) {
+            BlockRecurrence.NONE, BlockRecurrence.CUSTOM -> null
+            BlockRecurrence.DAILY -> from(RepeatUnit.DAYS, origin, RepeatTrigger.FIXED_DATE)
+            BlockRecurrence.WEEKDAYS -> from(RepeatUnit.DAYS, origin, RepeatTrigger.FIXED_DATE).copy(workdaysOnly = true)
+            BlockRecurrence.WEEKLY -> from(RepeatUnit.WEEKS, origin, RepeatTrigger.FIXED_DATE)
+            BlockRecurrence.MONTHLY_DAY -> from(RepeatUnit.MONTHS, origin, RepeatTrigger.FIXED_DATE)
+            BlockRecurrence.MONTHLY_WEEKDAY -> from(RepeatUnit.MONTHS, origin, RepeatTrigger.FIXED_DATE).copy(byRank = true)
+        }
+
+        /**
+         * La règle de tâche à code qui donne exactement les dates de [rule] (« Rien ne casse » : une règle qui a un code d'avant la
+         * 4.8 s'enregistre avec ce code) et son jour du mois ; `null` si aucune. [deadline] est l'échéance de la tâche, ancre des
+         * règles hebdomadaire et mensuelle : sans elle, seules les autres sont reconnues.
+         */
+        fun legacyTask(rule: RepeatRule, deadline: LocalDate?, today: LocalDate): Pair<TaskRecurrence, Int?>? {
+            val target = rule.canonical()
+            val start = deadline ?: today
+            return TaskRecurrence.entries.asSequence()
+                .filter { it != TaskRecurrence.NONE && it != TaskRecurrence.CUSTOM }
+                .filter { deadline != null || (it != TaskRecurrence.WEEKLY && it != TaskRecurrence.MONTHLY) }
+                .map { r -> r to (if (r == TaskRecurrence.MONTHLY_ON_DAY) rule.dayOfMonth else null) }
+                .firstOrNull { (r, day) -> ofTask(r, day, start)?.canonical() == target }
+        }
+
+        /** La règle de créneau à code qui donne exactement les dates de [rule] parti de [origin] ; `null` si aucune. */
+        fun legacyBlock(rule: RepeatRule, origin: LocalDate): BlockRecurrence? {
+            val target = rule.copy(trigger = RepeatTrigger.FIXED_DATE).canonical()
+            return BlockRecurrence.entries.firstOrNull { ofBlock(it, origin)?.canonical() == target }
+        }
 
         /** Le [rank]-ième [weekday] (0 = lundi) du mois ; [Recurrence.LAST_RANK] : le dernier. */
         fun nthWeekday(year: Int, month: Int, weekday: Int, rank: Int): LocalDate {

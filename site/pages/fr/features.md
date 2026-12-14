@@ -116,6 +116,15 @@ supprimée.
 - **Récurrence** : quotidienne, jours ouvrés, hebdomadaire, mensuelle (terminer
   une occurrence crée la suivante), et « le N du mois » (décalée au jour ouvré
   précédent si week-end ou férié).
+- **Récurrence personnalisée** : choisis « personnalisée… » dans le menu
+  Récurrence d’une tâche ou d’un créneau pour le répéter tous les N jours,
+  semaines, mois ou ans : plusieurs jours de la semaine (toutes les 2 semaines le
+  mardi et le vendredi), les jours ouvrés seulement, le 3e mardi ou le dernier
+  vendredi du mois, la même date chaque année, jusqu’à une date ou un nombre de
+  fois. Pour une tâche, choisis quand la suivante apparaît : une fois celle-ci
+  faite, ou à date fixe. Tes tâches et créneaux récurrents gardent exactement les
+  mêmes dates. Mets à jour tous tes appareils : une version plus ancienne lit une
+  règle personnalisée comme « aucune ».
 - **Habitudes** : fais d’une tâche récurrente quotidienne, de jours ouvrés ou
   hebdomadaire une habitude, avec une heure fixe (Kairos propose l’heure où tu la
   fais d’habitude, puis ne la déplace plus) et une phrase « Après… » facultative
@@ -692,6 +701,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Organiser | Sous-tâches | 3.0.0 | Toutes |
 | Organiser | Sous-tâches modifiables | 3.3.0 | Toutes |
 | Organiser | Récurrence | 3.0.0 | Toutes |
+| Organiser | Récurrence personnalisée | 4.8.0 | Toutes |
 | Organiser | Habitudes | 4.6.0 | Toutes |
 | Organiser | Mois sautés | 3.13.0 | Toutes |
 | Organiser | Décaler et déplacer | 3.0.0 | Toutes |

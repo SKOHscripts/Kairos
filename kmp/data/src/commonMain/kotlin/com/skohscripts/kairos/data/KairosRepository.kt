@@ -462,7 +462,7 @@ class KairosRepository(
         val members = Recurrence.calendarSeriesOf(state.value.tasks, task).filter { it.id != taskId }
         deleteOccurrence(taskId)
         if (members.isEmpty()) return
-        write { for (m in members) updateRow(m.copy(recurrence = TaskRecurrence.NONE), touch = false) }
+        write { for (m in members) updateRow(m.copy(recurrence = TaskRecurrence.NONE, recurrenceRule = ""), touch = false) }
     }
 
     /** Séries sautées de l'espace Perso à [today], filigranes de « Ignorer » compris (docs/spec/recurrence.md § Avis des mois sautés). */
@@ -707,6 +707,7 @@ class KairosRepository(
             projectTag = pick(Task::projectTag),
             taskType = pick(Task::taskType),
             recurrence = pick(Task::recurrence),
+            recurrenceRule = pick(Task::recurrenceRule),
             recurrenceDayOfMonth = pick(Task::recurrenceDayOfMonth),
             recurrenceDayOfWeek = pick(Task::recurrenceDayOfWeek),
             pinnedStart = pick(Task::pinnedStart),

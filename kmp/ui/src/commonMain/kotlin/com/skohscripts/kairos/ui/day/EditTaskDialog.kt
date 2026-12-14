@@ -80,11 +80,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -114,6 +110,15 @@ import com.skohscripts.kairos.core.model.TaskTree
 import com.skohscripts.kairos.core.stats.SplitAdvice
 import com.skohscripts.kairos.core.model.TaskDependency
 import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatUnit
+import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.ui.generated.resources.delete_series_body_rule
+import com.skohscripts.kairos.ui.generated.resources.delete_series_one
+import com.skohscripts.kairos.ui.generated.resources.rec_custom_item
+import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
+import com.skohscripts.kairos.ui.recurrence.RecurrenceMenuField
+import com.skohscripts.kairos.ui.recurrence.recurrenceSummary
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.data.Reassignment
 import com.skohscripts.kairos.data.TaskEdit
@@ -324,6 +329,9 @@ internal fun EditTaskDialog(
     val timedMinutes = remember(task.id) { TimeTracking.totalMinutes(sessions, now) }
     var spent by remember { mutableStateOf(spentBaseline) }
     var recurrence by remember { mutableStateOf(task.recurrence) }
+    // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : celle de la tâche, ou celle choisie dans le dialogue.
+    var customRule by remember { mutableStateOf(task.repeatRule) }
+    var editingRule by remember { mutableStateOf(false) }
     var dayOfMonth by remember { mutableStateOf(task.recurrenceDayOfMonth?.toString().orEmpty()) }
     var pin by remember { mutableStateOf(task.pinnedStart?.time?.let(Dates::field).orEmpty()) }
     var habitOn by remember { mutableStateOf(task.habitSince != null) }
@@ -633,13 +641,21 @@ internal fun EditTaskDialog(
                                             modifier = it.coachField(EditField.PIN, coach),
                                         )
                                     }, below = { if (wide) DateShortcuts(scheduled, { scheduled = it }, today) })
-                                    RecurrenceField(recurrence, Modifier.coachField(EditField.RECURRENCE, coach)) {
-                                        recurrence = it
-                                        // « Le … du mois » : proposer le jour de l'échéance (sinon du jour affiché) plutôt qu'un champ vide en erreur.
-                                        if (it == TaskRecurrence.MONTHLY_ON_DAY && dayOfMonth.isBlank()) {
-                                            dayOfMonth = ((Dates.parseDate(deadline, dayFirst) ?: day).day).toString()
-                                        }
-                                    }
+                                    RecurrenceMenuField(
+                                        text = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }?.let { recurrenceSummary(it, forTask = true, today) }
+                                            ?: stringResource(recurrenceLabel(recurrence)),
+                                        label = stringResource(Res.string.field_recurrence),
+                                        options = TaskRecurrence.entries.filter { it != TaskRecurrence.CUSTOM }.map { it to stringResource(recurrenceLabel(it)) },
+                                        onPick = {
+                                            recurrence = it
+                                            // « Le … du mois » : proposer le jour de l'échéance (sinon du jour affiché) plutôt qu'un champ vide en erreur.
+                                            if (it == TaskRecurrence.MONTHLY_ON_DAY && dayOfMonth.isBlank()) {
+                                                dayOfMonth = ((Dates.parseDate(deadline, dayFirst) ?: day).day).toString()
+                                            }
+                                        },
+                                        onCustom = { editingRule = true },
+                                        modifier = Modifier.coachField(EditField.RECURRENCE, coach),
+                                    )
                                     if (recurrence == TaskRecurrence.MONTHLY_ON_DAY) {
                                         OutlinedTextField(
                                             dayOfMonth,
@@ -833,6 +849,7 @@ internal fun EditTaskDialog(
                                     taskType = type,
                                     scheduledDate = parsedScheduled,
                                     recurrence = recurrence,
+                                    recurrenceRule = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }?.encode().orEmpty(),
                                     recurrenceDayOfMonth = parsedDayOfMonth,
                                     pinTime = parsedPin,
                                     pinDay = day,
@@ -881,15 +898,44 @@ internal fun EditTaskDialog(
         )
     }
 
+    if (editingRule) {
+        // La règle part de la date saisie : échéance, sinon date programmée, sinon le jour affiché (comme l'aperçu du coach).
+        val start = parsedDeadline ?: parsedScheduled ?: day
+        CustomRecurrenceDialog(
+            initial = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }
+                ?: RepeatRule.ofTask(recurrence, parsedDayOfMonth, start)
+                ?: RepeatRule.from(RepeatUnit.WEEKS, start),
+            start = start,
+            forTask = true,
+            today = today,
+            onDismiss = { editingRule = false },
+            onConfirm = { rule ->
+                // Une règle qui a un code d'avant la 4.8 s'enregistre avec ce code (« Rien ne casse »).
+                val legacy = RepeatRule.legacyTask(rule, parsedDeadline, day)
+                if (legacy != null) {
+                    recurrence = legacy.first
+                    legacy.second?.let { dayOfMonth = it.toString() }
+                } else {
+                    recurrence = TaskRecurrence.CUSTOM
+                    customRule = rule
+                }
+                editingRule = false
+            },
+        )
+    }
+
     if (confirmDelete && calendarSeries != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(Res.string.delete_series_title, task.title)) },
-            text = { Text(stringResource(Res.string.delete_series_body, calendarSeries.dayOfMonth)) },
+            text = {
+                // Règle personnalisée à date fixe : pas de jour du mois à dire, « Seulement celle-ci ».
+                Text(calendarSeries.dayOfMonth?.let { stringResource(Res.string.delete_series_body, it) } ?: stringResource(Res.string.delete_series_body_rule))
+            },
             confirmButton = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(KairosSpacing.s)) {
                     KairosTextButton(onClick = calendarSeries.onSkipMonth, modifier = Modifier.testTag("delete-series-month")) {
-                        Text(stringResource(Res.string.delete_series_month))
+                        Text(stringResource(if (calendarSeries.dayOfMonth == null) Res.string.delete_series_one else Res.string.delete_series_month))
                     }
                     KairosTextButton(onClick = calendarSeries.onStopSeries, modifier = Modifier.testTag("delete-series-stop")) {
                         Text(stringResource(Res.string.delete_series_stop), color = MaterialTheme.colorScheme.error)
@@ -918,27 +964,8 @@ private fun recurrenceLabel(r: TaskRecurrence): StringResource = when (r) {
     TaskRecurrence.WEEKLY -> Res.string.task_rec_weekly
     TaskRecurrence.MONTHLY -> Res.string.task_rec_monthly
     TaskRecurrence.MONTHLY_ON_DAY -> Res.string.task_rec_monthly_on_day
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun RecurrenceField(value: TaskRecurrence, modifier: Modifier = Modifier, onChange: (TaskRecurrence) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
-        OutlinedTextField(
-            value = stringResource(recurrenceLabel(value)),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(Res.string.field_recurrence)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            TaskRecurrence.entries.forEach { r ->
-                DropdownMenuItem(text = { Text(stringResource(recurrenceLabel(r))) }, onClick = { onChange(r); expanded = false })
-            }
-        }
-    }
+    // Affichée par son résumé (RecurrenceMenuField) ; jamais proposée dans le menu.
+    TaskRecurrence.CUSTOM -> Res.string.rec_custom_item
 }
 
 /**
@@ -1071,4 +1098,4 @@ private fun FieldPair(wide: Boolean, first: @Composable (Modifier) -> Unit, seco
 }
 
 /** Supprimer une occurrence d'une série « le N du mois » (issue #282) : son jour, et les deux suites possibles. */
-internal class CalendarSeriesDelete(val dayOfMonth: Int, val onSkipMonth: () -> Unit, val onStopSeries: () -> Unit)
+internal class CalendarSeriesDelete(val dayOfMonth: Int?, val onSkipMonth: () -> Unit, val onStopSeries: () -> Unit)
