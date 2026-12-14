@@ -54,6 +54,9 @@ Le cycle est celui de la suite (skill `spec`, gabarit `.claude/skills/spec/templ
   « Removed » liste tout ce qui disparaît, « Decisions » chaque choix tranché avec l'alternative écartée et la spec qui
   le trace. Une section sans objet porte « None ». Sa case « Verification » renvoie à « Vérifier avant de pousser »
   ci-dessous.
+- **Versions de la suite** (décision 0005 de SKOHscripts/wip) : « Kairos tag » refuse une version dont l'épingle de
+  `wip` n'est pas la dernière version de wip de sa majeure (avancer l'épingle par une PR avant de taguer) ;
+  `suite.json` déclare les versions de HERMES acceptées (`docs/spec/distribution.md` § CI et release).
 - **PR de release** (Release Please, `docs/spec/distribution.md` § Release Please) : ouverte
   et tenue à jour sur `main` par « Kairos release PR » ; ne pas la modifier à la main, ni
   `CHANGELOG.md`, `version.txt` ou `.release-please-manifest.json`.
@@ -114,7 +117,8 @@ marqué « no spec » est une piste pour la bijectivité.
 
 - `cd kmp && ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest`.
 - `python3 -m unittest discover -s kmp/tools -p 'test_*.py'`, `python3 kmp/tools/validate_menu.py`,
-  `python3 kmp/tools/make_site_pages.py --check`, et `python3 wip/tools/sync_claude.py --check --into .` (copies de wip).
+  `python3 kmp/tools/make_site_pages.py --check`, `python3 wip/tools/sync_claude.py --check --into .` (copies de wip)
+  et `python3 wip/tools/versions.py suite --tool kairos` (`suite.json`).
 - Interface : `./gradlew :desktopApp:run --args=--self-test=/tmp/captures` (rendu hors écran, à regarder, clair et
   sombre, bureau et téléphone de 360 dp) ; captures des magasins régénérées si un écran capturé change
   (`--store-screenshots`) ; version web vérifiée dans Chromium depuis la sortie compilée, ou dire pourquoi non.
