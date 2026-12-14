@@ -1,0 +1,7 @@
+{
+  "repo": "https://github.com/SKOHscripts/Kairos",
+  "src": ["kmp/core", "kmp/data", "kmp/ui", "kmp/androidApp", "kmp/desktopApp", "kmp/webApp"],
+  "strip": "com.skohscripts.kairos.",
+  "graph": "package",
+  "template": "kmp/tools/code-map.html"
+}

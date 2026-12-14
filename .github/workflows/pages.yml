@@ -19,8 +19,9 @@ on:
   push:
     branches: [main]
     # La page ne dépend que de la version web, du site et des captures : ni Android, ni bureau, ni scripts ; la carte du
-    # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs et de son générateur, ré-inclus après « !kmp/tools/** ».
-    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/make_code_map.py", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
+    # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs, de son gabarit, de sa configuration et du
+    # générateur de wip (l'épingle du sous-module `wip`), ré-inclus après « !kmp/tools/** ».
+    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/code-map.html", "code-map.json", "wip", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   # La release créée par kmp-release.yml (jeton GITHUB_TOKEN) ne déclenche pas
@@ -54,6 +55,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+          # Le générateur de la carte du code vient de wip (décision 0003 de SKOHscripts/wip).
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -129,8 +132,13 @@ jobs:
           PY
       # Carte du code (docs/spec/carte-du-code.md) : paquets, fichiers, dépendances et specs, régénérée à chaque publication.
       # Elle lit aussi androidApp et desktopApp : une modification de ces seuls modules attend la prochaine publication.
+      # Le générateur remplit le gabarit kmp/tools/code-map.html (code-map.json) ; l'entrée « Version web » du menu se
+      # remplit ensuite, comme sur les autres pages.
       - name: Carte du code
-        run: python3 kmp/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA" --web "$KAIROS_WEB"
+        run: |
+          python3 wip/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA"
+          sed -i "s|@@WEB@@|$KAIROS_WEB|g" "$RUNNER_TEMP/site/code/index.html"
+          ! grep -q "@@" "$RUNNER_TEMP/site/code/index.html"
       # Pages « Habitudes » et « Pomodoro » (docs/spec/habitudes.md, docs/spec/pauses-pomodoro.md) : affirmations et
       # références de HabitScience.kt et PomodoroScience.kt, textes des six langues.
       - name: Pages des sources scientifiques

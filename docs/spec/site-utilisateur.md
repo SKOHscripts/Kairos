@@ -127,7 +127,7 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
   Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du code, Code
   source, Soutenir, sur les neuf pages versionnées ; en espagnol, allemand, russe et italien, les cinq entrées
   nouvelles mènent aux pages anglaises (`hreflang="en"`), marquées « (en inglés) », « (auf Englisch) »,
-  « (на английском) », « (in inglese) ». La carte du code (`make_code_map.py`, `menu()`) suit, en anglais.
+  « (на английском) », « (in inglese) ». La carte du code (gabarit `kmp/tools/code-map.html`) suit, en anglais.
 - **README** : `validate_badges.py` attend une rangée de boutons par README (l'en-tête) ;
   `test_make_site_pages.py::test_readme_renvoie_au_site` vérifie que chaque README garde ses titres, renvoie à chaque
   page et n'a aucune ancre `#…` orpheline.
