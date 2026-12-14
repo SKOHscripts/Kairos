@@ -2447,7 +2447,7 @@
     <string name="rec_count_invalid">Von 1 bis 999</string>
     <string name="rec_sum_day">jeden Tag</string>
     <string name="rec_sum_days">alle %1$d Tage</string>
-    <string name="rec_sum_workday">jeden Werktag</string>
+    <string name="rec_sum_workday">jeden Arbeitstag</string>
     <string name="rec_sum_workdays">alle %1$d Werktage</string>
     <string name="rec_sum_week">jede Woche</string>
     <string name="rec_sum_weeks">alle %1$d Wochen</string>

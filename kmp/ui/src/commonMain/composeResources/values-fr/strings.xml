@@ -2452,11 +2452,11 @@
     <string name="rec_sum_days">tous les %1$d jours</string>
     <string name="rec_sum_workday">tous les jours ouvrés</string>
     <string name="rec_sum_workdays">tous les %1$d jours ouvrés</string>
-    <string name="rec_sum_week">toutes les semaines</string>
+    <string name="rec_sum_week">chaque semaine</string>
     <string name="rec_sum_weeks">toutes les %1$d semaines</string>
-    <string name="rec_sum_month">tous les mois</string>
+    <string name="rec_sum_month">chaque mois</string>
     <string name="rec_sum_months">tous les %1$d mois</string>
-    <string name="rec_sum_year">tous les ans</string>
+    <string name="rec_sum_year">chaque année</string>
     <string name="rec_sum_years">tous les %1$d ans</string>
     <string name="rec_sum_on_weekdays">%1$s</string>
     <string name="rec_sum_weekday_item">le %1$s</string>
