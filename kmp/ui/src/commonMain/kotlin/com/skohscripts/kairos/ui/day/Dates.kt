@@ -130,6 +130,21 @@ internal object Dates {
         }
     }
 
+    /**
+     * Jour et mois en toutes lettres, sans année : « 14 mars » (« 1er mars »), « 14 de marzo », « 14. März », « 14 марта »,
+     * « 14 marzo » ; « March 14 » en anglais (la date d'une règle annuelle, docs/spec/recurrence-personnalisee.md).
+     */
+    fun dayMonthLong(date: LocalDate, language: String): String {
+        val month = names(language).monthsFull[date.month.ordinal]
+        return when (UiLanguage.lang(language)) {
+            Settings.LANGUAGE_FR -> "${dayOfMonth(date, language)} $month"
+            Settings.LANGUAGE_ES -> "${date.day} de $month"
+            Settings.LANGUAGE_DE -> "${date.day}. $month"
+            Settings.LANGUAGE_RU, Settings.LANGUAGE_IT -> "${date.day} $month"
+            else -> "$month ${date.day}"
+        }
+    }
+
     /** Mois et année : « novembre 2026 », « November 2026 », « noviembre de 2026 », « ноябрь 2026 ». */
     fun monthYear(date: LocalDate, language: String): String {
         val month = names(language).monthsLong[date.month.ordinal]
@@ -141,6 +156,9 @@ internal object Dates {
 
     /** Nom du jour de la semaine : « mardi », « Tuesday ». */
     fun weekdayName(date: LocalDate, language: String): String = names(language).days[date.dayOfWeek.ordinal]
+
+    /** Nom du mois (1 = janvier), au nominatif : « mai », « May », « май ». */
+    fun monthName(month: Int, language: String): String = names(language).monthsLong[month - 1]
 
     /** Nom du jour de la semaine (lundi = 0) : « mardi », « Tuesday ». */
     fun weekdayName(weekday: Int, language: String): String = names(language).days[weekday]

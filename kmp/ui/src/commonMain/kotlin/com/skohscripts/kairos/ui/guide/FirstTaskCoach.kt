@@ -1,12 +1,7 @@
 package com.skohscripts.kairos.ui.guide
 
-import com.skohscripts.kairos.ui.generated.resources.task_rec_monthly
-import com.skohscripts.kairos.ui.generated.resources.task_rec_weekly
-import com.skohscripts.kairos.ui.generated.resources.task_rec_weekdays
-import com.skohscripts.kairos.ui.generated.resources.task_rec_daily
 import com.skohscripts.kairos.ui.generated.resources.rec_preview_row_chosen
 import com.skohscripts.kairos.ui.generated.resources.rec_preview_row
-import com.skohscripts.kairos.ui.generated.resources.rec_preview_on_day
 import com.skohscripts.kairos.ui.generated.resources.rec_preview_title
 import com.skohscripts.kairos.ui.generated.resources.rec_coach_save_body
 import com.skohscripts.kairos.ui.generated.resources.rec_coach_save_title
@@ -19,9 +14,10 @@ import com.skohscripts.kairos.ui.generated.resources.rec_coach_date_title
 import com.skohscripts.kairos.ui.generated.resources.rec_coach_title_body
 import com.skohscripts.kairos.ui.generated.resources.rec_coach_title_title
 import kotlinx.datetime.LocalDate
+import com.skohscripts.kairos.ui.app.uiLanguage
 import com.skohscripts.kairos.ui.day.Dates
-import com.skohscripts.kairos.core.model.TaskRecurrence
-import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.ui.recurrence.recurrenceMenuLabel
+import com.skohscripts.kairos.core.model.RecurrencePreset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -214,25 +210,24 @@ internal object HabitCoach {
 }
 
 /**
- * Prochaine échéance de chaque règle à partir de [base] (`Recurrence.preview`), la règle [chosen] en gras et marquée « (ta règle) » :
- * c'est la comparaison qui explique la différence entre les règles. [dayOfMonth] : le N de « le N du mois » s'il est saisi.
+ * Prochaine échéance de chaque entrée du menu « Récurrence » à partir de [base] (`RecurrencePreset.preview`), libellée comme dans
+ * le menu, l'entrée [chosen] en gras et marquée « (ta règle) » : c'est la comparaison qui explique la différence entre les règles.
+ * Une règle hors menu ([chosen] `null`) n'en marque aucune.
  */
 @Composable
-internal fun RecurrencePreview(base: LocalDate, chosen: TaskRecurrence, dayOfMonth: Int?, holidays: Set<LocalDate>, language: String) {
-    val preview = remember(base, dayOfMonth, holidays) { Recurrence.preview(base, dayOfMonth, holidays) }
+internal fun RecurrencePreview(base: LocalDate, chosen: RecurrencePreset?, holidays: Set<LocalDate>) {
+    val language = uiLanguage()
+    val preview = remember(base, holidays) { RecurrencePreset.preview(base, holidays) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(Res.string.rec_preview_title, Dates.long(base, language)), style = MaterialTheme.typography.labelMedium)
-        preview.forEach { (rule, next) ->
-            val name = when (rule) {
-                TaskRecurrence.DAILY -> stringResource(Res.string.task_rec_daily)
-                TaskRecurrence.WEEKDAYS -> stringResource(Res.string.task_rec_weekdays)
-                TaskRecurrence.WEEKLY -> stringResource(Res.string.task_rec_weekly)
-                TaskRecurrence.MONTHLY -> stringResource(Res.string.task_rec_monthly)
-                else -> stringResource(Res.string.rec_preview_on_day, dayOfMonth ?: base.day)
-            }
-            val mine = rule == chosen
+        preview.forEach { (preset, next) ->
+            val mine = preset == chosen
             Text(
-                stringResource(if (mine) Res.string.rec_preview_row_chosen else Res.string.rec_preview_row, name, Dates.long(next, language)),
+                stringResource(
+                    if (mine) Res.string.rec_preview_row_chosen else Res.string.rec_preview_row,
+                    recurrenceMenuLabel(preset, base),
+                    Dates.long(next, language),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal,
             )

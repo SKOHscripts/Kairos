@@ -9,9 +9,13 @@ import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.recurrenceCode
+import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.datetime.atTime
 import kotlin.time.Instant
 
@@ -72,7 +76,7 @@ object TeamWork {
         val settings = view.settings
         val holidays = Workdays.holidaysFor(day, view)
         val recurring = view.tasks.filter { it.space == TaskSpace.TEAM && it.status == TaskStatus.TODO && it.recurrence != TaskRecurrence.NONE && it.id > 0 }
-        val series = recurring.groupBy { Triple(it.title, it.recurrence, it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
+        val series = recurring.groupBy { Triple(it.title, it.recurrenceCode, it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
         val out = ArrayList<Task>()
         var nextId = -1L
         for (list in series) {
@@ -112,6 +116,17 @@ object TeamWork {
                     if (due > horizonEnd) break
                     if (due >= day) dates += due
                 }
+            }
+            TaskRecurrence.CUSTOM -> {
+                // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : les dates de la règle après l'occurrence à faire,
+                // pour les deux déclencheurs (« à date fixe » : celle de la période courante est créée par le calendrier).
+                val rule = rep.repeatRule ?: return dates
+                val origin = rule.start ?: rep.deadline ?: day
+                val after = maxOf(rep.deadline ?: day, day)
+                rule.occurrences(origin, after.plus(DatePeriod(days = 1)), holidays)
+                    .map { it.date }
+                    .takeWhile { it <= horizonEnd && dates.size < MAX_OCCURRENCES_PER_SERIES }
+                    .forEach { dates += it }
             }
             else -> Unit
         }

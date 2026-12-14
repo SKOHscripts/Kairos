@@ -1,5 +1,7 @@
 package com.skohscripts.kairos.core.sync
 
+import com.skohscripts.kairos.core.model.recurrenceCode
+import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.BlockException
 import com.skohscripts.kairos.core.model.BlockKind
 import com.skohscripts.kairos.core.model.BlockRecurrence
@@ -80,7 +82,7 @@ object SyncRecords {
             "estimatedMinutes" to num(task.estimatedMinutes),
             "pinnedStart" to str(task.pinnedStart?.toString()),
             "parentId" to ref(uids, RecordKind.TASK, task.parentId),
-            "recurrence" to str(task.recurrence.code),
+            "recurrence" to str(task.recurrenceCode),
             "scheduledDate" to str(task.scheduledDate?.toString()),
             "recurrenceDayOfMonth" to num(task.recurrenceDayOfMonth),
             "recurrenceDayOfWeek" to num(task.recurrenceDayOfWeek),
@@ -105,7 +107,7 @@ object SyncRecords {
                 "start" to str(block.start.toString()),
                 "end" to str(block.end.toString()),
                 "kind" to str(block.kind.code),
-                "recurrence" to str(block.recurrence.code),
+                "recurrence" to str(block.recurrenceCode),
                 "sourceId" to ref(uids, RecordKind.CALENDAR, src?.calendarId),
                 "sourceUid" to str(src?.uid),
             ),
@@ -236,6 +238,7 @@ object SyncRecords {
             pinnedStart = f.string("pinnedStart")?.let(LocalDateTime::parse),
             parentId = f.string("parentId")?.let { ids.id(RecordKind.TASK, it) },
             recurrence = TaskRecurrence.fromCode(f.string("recurrence").orEmpty()),
+            recurrenceRule = RepeatRule.textOf(f.string("recurrence").orEmpty()),
             scheduledDate = f.string("scheduledDate")?.let(LocalDate::parse),
             recurrenceDayOfMonth = f.int("recurrenceDayOfMonth"),
             recurrenceDayOfWeek = f.int("recurrenceDayOfWeek"),
@@ -264,6 +267,7 @@ object SyncRecords {
             end = LocalDateTime.parse(f.string("end")!!),
             kind = BlockKind.fromCode(f.string("kind") ?: BlockKind.BUSY.code),
             recurrence = BlockRecurrence.fromCode(f.string("recurrence").orEmpty()),
+            recurrenceRule = RepeatRule.textOf(f.string("recurrence").orEmpty()),
             createdAt = l.createdAt,
             source = source,
         )

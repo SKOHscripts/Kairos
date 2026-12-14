@@ -144,6 +144,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_task_forecast_title
 import com.skohscripts.kairos.ui.generated.resources.card_points_body
 import com.skohscripts.kairos.ui.generated.resources.card_points_title
 import com.skohscripts.kairos.ui.generated.resources.card_recurrence_body
+import com.skohscripts.kairos.ui.generated.resources.card_recurrence_custom_body
+import com.skohscripts.kairos.ui.generated.resources.card_recurrence_custom_title
 import com.skohscripts.kairos.ui.generated.resources.card_recurrence_title
 import com.skohscripts.kairos.ui.generated.resources.card_skipped_months_body
 import com.skohscripts.kairos.ui.generated.resources.card_skipped_months_title
@@ -313,6 +315,8 @@ object FeatureCatalog {
         FeatureCard("subtasks", GuideChapter.ORGANIZE, { KairosIcons.Layers }, Res.string.card_subtasks_title, Res.string.card_subtasks_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_PARENTS)),
         FeatureCard("subtasks_edit", GuideChapter.ORGANIZE, { KairosIcons.Checklist }, Res.string.card_subtasks_edit_title, Res.string.card_subtasks_edit_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_PARENTS), since = "3.3.0"),
         FeatureCard("recurrence", GuideChapter.ORGANIZE, { KairosIcons.Repeat }, Res.string.card_recurrence_title, Res.string.card_recurrence_body, GuideTarget.Personal(Destination.DAY)),
+        // Récurrence personnalisée (docs/spec/recurrence-personnalisee.md, issue #335) : une carte à part, qui dit toutes les nouveautés.
+        FeatureCard("recurrence_custom", GuideChapter.ORGANIZE, { KairosIcons.EventRepeat }, Res.string.card_recurrence_custom_title, Res.string.card_recurrence_custom_body, GuideTarget.Personal(Destination.DAY), since = "4.8.0"),
         // Habitudes (docs/spec/habitudes.md, issue #284) : la carte lance l'accompagnement de la première habitude.
         FeatureCard("habits", GuideChapter.ORGANIZE, { KairosIcons.SelfImprovement }, Res.string.card_habits_title, Res.string.card_habits_body, GuideTarget.Habit(), since = "4.6.0"),
         FeatureCard("skipped_months", GuideChapter.ORGANIZE, { KairosIcons.EventRepeat }, Res.string.card_skipped_months_title, Res.string.card_skipped_months_body, GuideTarget.Personal(Destination.DAY), since = "3.13.0"),
@@ -410,6 +414,7 @@ object FeatureCatalog {
         "Keyboard shortcuts" to "shortcuts",
         "Subtasks" to "subtasks",
         "Recurrence" to "recurrence",
+        "Custom recurrence" to "recurrence_custom",
         "Skipped months" to "skipped_months",
         "Snooze and move" to "snooze",
         "Blockers" to "dependencies",

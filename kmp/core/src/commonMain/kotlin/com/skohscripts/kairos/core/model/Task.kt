@@ -26,6 +26,11 @@ data class Task(
     /** Tâche mère (référence « molle », jamais contrainte). */
     val parentId: Long? = null,
     val recurrence: TaskRecurrence = TaskRecurrence.NONE,
+    /**
+     * Texte `rrule:` d'une règle personnalisée ([TaskRecurrence.CUSTOM]) ; vide sinon. Stocké dans la même colonne que le code
+     * (`recurrence`), à sa place ([recurrenceCode]).
+     */
+    val recurrenceRule: String = "",
     val scheduledDate: LocalDate? = null,
     val recurrenceDayOfMonth: Int? = null,
     /** 0 = lundi … 6 = dimanche (convention du projet). */
@@ -151,10 +156,19 @@ enum class TaskRecurrence(val code: String) {
     WEEKLY("weekly"),
     MONTHLY("monthly"),
     MONTHLY_ON_DAY("monthly_on_day"),
+
+    /**
+     * Règle personnalisée (4.8.0, docs/spec/recurrence-personnalisee.md) : la règle elle-même est le texte `rrule:…` de
+     * [Task.recurrenceRule], stocké à la place du code. Jamais écrite pour une règle qui a un code ci-dessus.
+     */
+    CUSTOM(RepeatRule.PREFIX),
     ;
 
     companion object {
-        fun fromCode(code: String): TaskRecurrence = entries.firstOrNull { it.code == code } ?: NONE
+        /** Un texte `rrule:` lisible donne [CUSTOM] ; illisible, ou un code inconnu, « aucune ». */
+        fun fromCode(code: String): TaskRecurrence =
+            if (code.startsWith(RepeatRule.PREFIX)) (if (RepeatRule.decode(code) != null) CUSTOM else NONE)
+            else entries.firstOrNull { it.code == code && it != CUSTOM } ?: NONE
     }
 }
 
@@ -163,3 +177,14 @@ val FIBONACCI_SCALE: List<Int> = listOf(1, 2, 3, 5, 8, 13, 21)
 
 /** Priorités possibles, de la plus forte à la plus faible. */
 val PRIORITY_VALUES: List<Int> = listOf(0, 1, 2)
+
+/** La valeur stockée de la récurrence : le code, ou le texte `rrule:` d'une règle personnalisée. */
+val Task.recurrenceCode: String get() = if (recurrence == TaskRecurrence.CUSTOM) recurrenceRule else recurrence.code
+
+/** La règle personnalisée de la tâche ; `null` pour une règle à code (ou aucune). */
+val Task.repeatRule: RepeatRule? get() = if (recurrence == TaskRecurrence.CUSTOM) RepeatRule.decode(recurrenceRule) else null
+
+/** Récurrence et texte lus d'une valeur stockée (colonne, export, synchronisation). */
+fun Task.withRecurrenceCode(code: String): Task = TaskRecurrence.fromCode(code).let { r ->
+    copy(recurrence = r, recurrenceRule = if (r == TaskRecurrence.CUSTOM) code else "")
+}

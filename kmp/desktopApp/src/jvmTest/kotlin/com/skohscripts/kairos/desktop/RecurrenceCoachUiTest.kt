@@ -104,12 +104,14 @@ class RecurrenceCoachUiTest {
         // La règle : la prochaine échéance de chaque règle, à partir d'aujourd'hui faute d'échéance.
         waitText("The rule")
         waitText("From Tuesday, September 29, 2026, the next deadline would be:")
-        waitText("weekdays: Wednesday, September 30, 2026")
-        waitText("on day 29 of the month: Thursday, October 29, 2026")
+        // Une ligne par entrée du menu, libellée comme lui (docs/spec/recurrence-personnalisee.md § L'éditeur).
+        waitText("Every working day: Wednesday, September 30, 2026")
+        waitText("Every month (on day 29): Thursday, October 29, 2026")
+        waitText("Every year (on September 29): Wednesday, September 29, 2027")
         onNodeWithTag("edit-field-RECURRENCE").performScrollTo().performClick()
-        waitText("weekly")
-        onNodeWithText("weekly").performClick()
-        waitText("weekly: Tuesday, October 6, 2026 (your rule)")
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag("recurrence-preset-WEEKLY").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("recurrence-preset-WEEKLY").performClick()
+        waitText("Every week (on Tuesday): Tuesday, October 6, 2026 (your rule)")
         onNodeWithText("Next").performClick()
         waitText("What repeats")
         onNodeWithText("Next").performClick()

@@ -77,16 +77,19 @@ déroutant sans explication.
    prendre. » ou « « X » est « À faire » chez Léa : le Suivi montre son état et sa charge. », avec « Voir le Backlog »
    ou « Voir le Suivi », et « Fermer ». « Annuler » n'écrit rien. Rien de tout cela n'existe en mode solo.
 
-8. **Première tâche récurrente** (3.9.0, issue #98). La récurrence est là où l'on se perd : la différence entre
-   « hebdomadaire » et « le N du mois », pourquoi une tâche « jours ouvrés » saute un férié. Dans « Découvrir
+8. **Première tâche récurrente** (3.9.0, issue #98 ; menu de la 4.8.0, issue #335). La récurrence est là où l'on se
+   perd : ce qui revient à la coche et ce qui revient à date fixe, pourquoi une tâche « jours ouvrés » saute un férié. Dans « Découvrir
    Kairos », sous le chapitre « Organiser », l'entrée « Créer ma première tâche récurrente » (« Pas à pas : la règle,
    la première date et les suivantes. ») ouvre la vue Jour et la vraie fiche d'une nouvelle tâche avec le même
    panneau. Cinq étapes : ce qui revient (titre) ; la première date (échéance et date programmée : la règle part de
-   là) ; la règle (le champ « Récurrence » : quotidienne, jours ouvrés, hebdomadaire, mensuelle, le N du mois), avec,
-   **pour chaque règle, la prochaine échéance qu'elle produira** à partir de la date saisie (ou d'aujourd'hui), la
-   règle choisie marquée, fériés des réglages compris ; ce qui se répète (priorité, points, minutes valent pour
-   chaque occurrence, la durée apprise suit la série) ; enregistrer (terminer une occurrence crée la suivante, « le
-   N du mois » est posée chaque mois). Mêmes règles que la première tâche : « Annuler » n'écrit rien, les
+   là) ; la règle (le menu « Récurrence » de `recurrence-personnalisee.md` : « Tous les jours », « Tous les jours
+   ouvrés », « Chaque semaine (le mardi) » reviennent quand on termine une occurrence ; « Chaque mois (le 15) » et
+   « Chaque année (le 14 mars) » sont posées à leur date, faites ou non, et reculent au jour ouvré d'avant ;
+   « Personnaliser… » fait le reste : tous les N jours, plusieurs jours de la semaine, une fin), avec, **pour chaque
+   entrée, la prochaine échéance qu'elle produira** à partir de la date saisie (ou d'aujourd'hui), l'entrée choisie
+   marquée, fériés des réglages compris ; ce qui se répète (priorité, points, minutes valent pour chaque occurrence, la
+   durée apprise suit la série) ; enregistrer (terminer une occurrence crée la suivante ; une règle à date fixe pose la
+   sienne à sa date). Mêmes règles que la première tâche : « Annuler » n'écrit rien, les
    félicitations suivent la création réelle.
 9. **Visite des Réglages** (3.9.0, issue #98). Dans « Découvrir Kairos », sous le chapitre « Réglages », l'entrée
    « Régler Kairos pas à pas » (« Journée, horaires, contextes, meilleures heures : une carte à la fois. ») ouvre les
@@ -118,9 +121,9 @@ déroutant sans explication.
   `desktop-team-first-task-coach(-narrow).png` regardées.
 
 - Récurrente (3.9.0) : la marche part du titre, couvre « Récurrence », finit sur l'enregistrement, ses champs sont de
-  vrais champs de la fiche (`RecurrenceCoachTest`) ; l'aperçu donne une date par règle, « jours ouvrés » saute
-  week-end et fériés, « le N du mois » recule au jour ouvré précédent (`RecurrencePreviewTest`) ; parcours complet
-  qui crée une tâche hebdomadaire, abandon sans écriture (`RecurrenceCoachUiTest`).
+  vrais champs de la fiche (`RecurrenceCoachTest`) ; l'aperçu donne une date par entrée du menu, « jours ouvrés » saute
+  week-end et fériés, « Chaque mois » et « Chaque année » reculent au jour ouvré précédent (`RecurrencePresetTest`) ;
+  parcours complet qui crée une tâche « Chaque semaine », abandon sans écriture (`RecurrenceCoachUiTest`).
 - Visite des Réglages (3.9.0) : une carte des Réglages par étape puis l'enregistrement (`RecurrenceCoachTest`) ; chaque
   étape ouvre la catégorie de sa carte ; finir n'écrit rien ; le formulaire modifié pendant la visite ne s'enregistre
   qu'avec « Enregistrer » (`RecurrenceCoachUiTest.theSettingsTourGoesCardByCardAndWritesNothingUntilSave`).
@@ -203,12 +206,11 @@ cerne la ligne de la tâche (2 dp primaire) et la liste défile jusqu'à elle (`
   `DayScreen(firstTaskRecurring)` garde `coachRecurring` (`rememberSaveable`) et passe
   `CoachSession(steps = RecurrenceCoach.STEPS, holidays)`. La même création, les mêmes félicitations ; l'invitation
   de la première tâche n'est pas concernée (`firstTaskDone` n'est posé que par l'accompagnement de la première tâche).
-- **Aperçu** : `Recurrence.preview(base, dayOfMonth, holidays)` (`core`, pur) rend, pour chaque règle autre que
-  « aucune », la prochaine échéance après `base` : `nextDeadline` (ancre hebdomadaire = jour de `base`) ; « le N du
-  mois » = `calendarDeadline` du mois suivant (N = jour saisi, sinon celui de `base`). `base` = échéance saisie, sinon
-  date programmée, sinon aujourd'hui ; fériés = `Workdays.holidaysFor` des réglages. `CoachPanel(extra)` affiche
-  `RecurrencePreview` (une ligne par règle, la règle choisie en gras et suivie de « (ta règle) ») sous le texte de
-  l'étape.
+- **Aperçu** : `RecurrencePreset.preview(base, holidays)` (`core`, pur, `recurrence-personnalisee.md` § Entrées du
+  menu) rend, pour chaque entrée du menu autre que « Aucune », la prochaine échéance après `base`. `base` = échéance
+  saisie, sinon date programmée, sinon aujourd'hui ; fériés = `Workdays.holidaysFor` des réglages. `CoachPanel(extra)`
+  affiche `RecurrencePreview` (une ligne par entrée, libellée comme dans le menu, l'entrée choisie en gras et suivie de
+  « (ta règle) ») sous le texte de l'étape ; une règle hors menu n'en marque aucune.
 - **Visite des Réglages** (`ui/guide/SettingsTour.kt`) : `SettingsTour.STEPS` : `SETTINGS_WORKDAY` (nouvelle section,
   carte « Journée de travail »), `SETTINGS_HOURS`, `SETTINGS_CONTEXTS`, `SETTINGS_BEST_HOURS`, puis l'étape
   « Enregistrer » (sans section). Textes repris du catalogue (`card_hours_*`, `card_contexts_*`,

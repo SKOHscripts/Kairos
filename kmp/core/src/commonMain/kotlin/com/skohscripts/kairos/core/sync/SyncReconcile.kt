@@ -284,7 +284,8 @@ object SyncReconcile {
      */
     private fun taskUid(task: Task, scoped: SyncScope.Scoped, previous: KairosSnapshot?, uidOf: (Long) -> String?): String? {
         val series = task.seriesId ?: return null
-        if (task.recurrence == TaskRecurrence.MONTHLY_ON_DAY) {
+        // « Le N du mois » (période AAAA-MM) et règle personnalisée « à date fixe » (période = date nominale ISO, 4.8.0).
+        if (task.recurrence == TaskRecurrence.MONTHLY_ON_DAY || (task.recurrence == TaskRecurrence.CUSTOM && task.recurrencePeriod.isNotEmpty())) {
             if (task.recurrencePeriod.isEmpty()) return null
             return uidOf(series)?.let { bounded("cal:$it:${task.recurrencePeriod}") }
         }

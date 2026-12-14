@@ -104,9 +104,18 @@ also be edited, archived without follow-up, or deleted.
   sum of its subtasks' durations and time spent; rows show the whole lineage
   ("A › C › D"). A switch chains new subtasks into a queue, in line order: each
   one waits for the previous one (the switch remembers your last choice).
-- **Recurrence**: daily, weekdays, weekly, monthly (finishing an occurrence
-  creates the next one), and "on day N of the month" (moved to the previous
-  working day if it falls on a weekend or holiday).
+- **Recurrence**: one Repeat menu for tasks and slots: every day, every
+  working day and every week (finishing an occurrence creates the next one),
+  every month on the same day and every year on the same date (created on their
+  date, moved to the previous working day if it falls on a weekend or holiday).
+- **Custom recurrence**: pick "Customize…" in the Repeat menu of a task or a slot
+  to repeat it every N days, weeks, months or years: several days of the week
+  (every 2 weeks on Tuesday and Friday), working days only, the 3rd Tuesday or
+  the last Friday of the month, the same date every year, until a date or a
+  number of times. For a task, choose when the next one appears: once this one
+  is done, or on a fixed date. Your recurring tasks and slots keep exactly the
+  same dates. Update all your devices: an older version reads a custom rule as
+  no recurrence.
 - **Habits**: turn a daily, weekday or weekly recurring task into a habit, with
   a fixed hour (Kairos suggests the time you usually do it, then never moves it)
   and an optional "After..." phrase that ties it to your routine. Now and then,
@@ -638,6 +647,7 @@ version that brought it and the platforms it exists on.
 | Organize | Subtasks | 3.0.0 | All |
 | Organize | Editable subtasks | 3.3.0 | All |
 | Organize | Recurrence | 3.0.0 | All |
+| Organize | Custom recurrence | 4.8.0 | All |
 | Organize | Habits | 4.6.0 | All |
 | Organize | Skipped months | 3.13.0 | All |
 | Organize | Snooze and move | 3.0.0 | All |

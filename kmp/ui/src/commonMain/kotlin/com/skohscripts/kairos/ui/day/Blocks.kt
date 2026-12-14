@@ -2,6 +2,15 @@ package com.skohscripts.kairos.ui.day
 
 import com.skohscripts.kairos.ui.generated.resources.calendar_device_from
 import com.skohscripts.kairos.core.model.BlockSource
+import com.skohscripts.kairos.core.model.RecurrencePreset
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.model.RepeatUnit
+import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.ui.generated.resources.block_badge_yearly
+import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
+import com.skohscripts.kairos.ui.recurrence.RecurrenceMenuField
+import com.skohscripts.kairos.ui.recurrence.recurrenceFieldText
 import com.skohscripts.kairos.ui.generated.resources.calendar_imported_from
 import com.skohscripts.kairos.ui.generated.resources.calendar_block_delete
 import com.skohscripts.kairos.ui.generated.resources.calendar_block_delete_title
@@ -23,11 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -46,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.skohscripts.kairos.core.day.EditableBlock
-import com.skohscripts.kairos.core.engine.Recurrence
 import com.skohscripts.kairos.ui.theme.KairosSegmentedButton
 import com.skohscripts.kairos.ui.theme.KairosSegmentedRow
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -61,8 +64,6 @@ import com.skohscripts.kairos.ui.generated.resources.block_rank_2
 import com.skohscripts.kairos.ui.generated.resources.block_rank_3
 import com.skohscripts.kairos.ui.generated.resources.block_rank_4
 import com.skohscripts.kairos.ui.generated.resources.block_rank_last
-import com.skohscripts.kairos.ui.generated.resources.block_rec_monthly_day
-import com.skohscripts.kairos.ui.generated.resources.block_rec_monthly_weekday
 import com.skohscripts.kairos.ui.generated.resources.block_restore
 import com.skohscripts.kairos.ui.generated.resources.block_scope_all
 import com.skohscripts.kairos.ui.generated.resources.block_scope_one
@@ -88,10 +89,6 @@ import com.skohscripts.kairos.ui.generated.resources.block_edit_title
 import com.skohscripts.kairos.ui.generated.resources.block_end
 import com.skohscripts.kairos.ui.generated.resources.block_invalid
 import com.skohscripts.kairos.ui.generated.resources.block_placeholder
-import com.skohscripts.kairos.ui.generated.resources.block_rec_daily
-import com.skohscripts.kairos.ui.generated.resources.block_rec_none
-import com.skohscripts.kairos.ui.generated.resources.block_rec_weekdays
-import com.skohscripts.kairos.ui.generated.resources.block_rec_weekly
 import com.skohscripts.kairos.ui.generated.resources.block_recurrence
 import com.skohscripts.kairos.ui.generated.resources.block_start
 import com.skohscripts.kairos.ui.generated.resources.block_untitled
@@ -115,7 +112,15 @@ import org.jetbrains.compose.resources.stringResource
  * `datetime-local` du web n'a pas d'équivalent commun) ; la fin doit
  * suivre le début, le même jour.
  */
-internal class BlockFormState(title: String, day: LocalDate, start: LocalTime?, end: LocalTime?, deepwork: Boolean, recurrence: BlockRecurrence) {
+internal class BlockFormState(
+    title: String,
+    day: LocalDate,
+    start: LocalTime?,
+    end: LocalTime?,
+    deepwork: Boolean,
+    recurrence: BlockRecurrence,
+    rule: RepeatRule? = null,
+) {
     /** Le jour proposé à l'ouverture : le repli du sélecteur de date quand le champ est vide. */
     val initialDay: LocalDate = day
 
@@ -128,6 +133,9 @@ internal class BlockFormState(title: String, day: LocalDate, start: LocalTime?, 
     var deepwork by mutableStateOf(deepwork)
     var recurrence by mutableStateOf(recurrence)
 
+    /** Règle personnalisée (docs/spec/recurrence-personnalisee.md) : lue quand [recurrence] est [BlockRecurrence.CUSTOM]. */
+    var rule by mutableStateOf(rule)
+
     val parsedDay get() = Dates.parseDate(day, dayFirst)
     val parsedStart get() = Dates.parseTime(start)
     val parsedEnd get() = Dates.parseTime(end)
@@ -138,12 +146,13 @@ internal class BlockFormState(title: String, day: LocalDate, start: LocalTime?, 
         val s = parsedStart ?: return null
         val e = parsedEnd ?: return null
         if (e <= s) return null
-        return BlockEdit(title, d.atTime(s), d.atTime(e), if (deepwork) BlockKind.DEEPWORK else BlockKind.BUSY, recurrence)
+        val text = rule?.takeIf { recurrence == BlockRecurrence.CUSTOM }?.encode().orEmpty()
+        return BlockEdit(title, d.atTime(s), d.atTime(e), if (deepwork) BlockKind.DEEPWORK else BlockKind.BUSY, recurrence, text)
     }
 
     companion object {
         fun empty(day: LocalDate) = BlockFormState("", day, null, null, false, BlockRecurrence.NONE)
-        fun of(b: TimeBlock) = BlockFormState(b.title, b.start.date, b.start.time, b.end.time, b.kind == BlockKind.DEEPWORK, b.recurrence)
+        fun of(b: TimeBlock) = BlockFormState(b.title, b.start.date, b.start.time, b.end.time, b.kind == BlockKind.DEEPWORK, b.recurrence, b.repeatRule)
     }
 }
 
@@ -172,7 +181,7 @@ internal fun BlockFields(state: BlockFormState) {
         if (state.orderError) Text(stringResource(Res.string.block_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             LabeledCheckbox(state.deepwork, { state.deepwork = it }, stringResource(Res.string.block_deepwork))
-            BlockRecurrenceField(state.recurrence, state.parsedDay ?: state.initialDay) { state.recurrence = it }
+            BlockRecurrenceField(state)
         }
     }
 }
@@ -206,28 +215,7 @@ private fun TimeField(value: String, onChange: (String) -> Unit, label: StringRe
     )
 }
 
-/**
- * Libellé d'une règle pour un créneau qui commence le [day] : les mensuelles disent le jour qu'elles reprennent
- * (« mensuelle (le 15) », « mensuelle (3e mardi) », issue #108), tiré de la date saisie.
- */
-@Composable
-private fun recurrenceText(r: BlockRecurrence, day: LocalDate): String {
-    val language = uiLanguage()
-    return when (r) {
-        BlockRecurrence.NONE -> stringResource(Res.string.block_rec_none)
-        BlockRecurrence.DAILY -> stringResource(Res.string.block_rec_daily)
-        BlockRecurrence.WEEKDAYS -> stringResource(Res.string.block_rec_weekdays)
-        BlockRecurrence.WEEKLY -> stringResource(Res.string.block_rec_weekly)
-        BlockRecurrence.MONTHLY_DAY -> stringResource(Res.string.block_rec_monthly_day, Dates.dayOfMonth(day, language))
-        BlockRecurrence.MONTHLY_WEEKDAY -> stringResource(
-            Res.string.block_rec_monthly_weekday,
-            stringResource(rankLabel(Recurrence.weekdayRank(day))),
-            Dates.weekdayName(day, language),
-        )
-    }
-}
-
-private fun rankLabel(rank: Int) = when (rank) {
+internal fun rankLabel(rank: Int) = when (rank) {
     1 -> Res.string.block_rank_1
     2 -> Res.string.block_rank_2
     3 -> Res.string.block_rank_3
@@ -235,24 +223,54 @@ private fun rankLabel(rank: Int) = when (rank) {
     else -> Res.string.block_rank_last
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Champ « Récurrence » d'un créneau : le menu partagé avec les tâches (docs/spec/recurrence-personnalisee.md § L'éditeur), libellé
+ * d'après la date du créneau, puis « Personnaliser… », qui ouvre le dialogue (un créneau y est toujours à date fixe). Une règle qui
+ * a un code d'avant la 4.8 s'enregistre avec ce code.
+ */
 @Composable
-private fun BlockRecurrenceField(value: BlockRecurrence, day: LocalDate, onChange: (BlockRecurrence) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = recurrenceText(value, day),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(Res.string.block_recurrence)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.width(260.dp).menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+private fun BlockRecurrenceField(state: BlockFormState) {
+    val day = state.parsedDay ?: state.initialDay
+    var editing by remember { mutableStateOf(false) }
+    val rule = state.rule?.takeIf { state.recurrence == BlockRecurrence.CUSTOM }
+    RecurrenceMenuField(
+        text = recurrenceFieldText(
+            RecurrencePreset.ofBlock(state.recurrence, rule, day),
+            rule ?: RepeatRule.ofBlock(state.recurrence, day),
+            forTask = false,
+            start = day,
+            today = day,
+        ),
+        label = stringResource(Res.string.block_recurrence),
+        start = day,
+        onPick = { preset ->
+            val picked = preset.forBlock(day)
+            state.recurrence = picked.recurrence
+            picked.rule?.let { state.rule = it }
+        },
+        onCustom = { editing = true },
+        fieldModifier = Modifier.width(260.dp),
+    )
+    if (editing) {
+        CustomRecurrenceDialog(
+            initial = state.rule?.takeIf { state.recurrence == BlockRecurrence.CUSTOM }
+                ?: RepeatRule.ofBlock(state.recurrence, day)
+                ?: RepeatRule.from(RepeatUnit.WEEKS, day, RepeatTrigger.FIXED_DATE),
+            start = day,
+            forTask = false,
+            today = day,
+            onDismiss = { editing = false },
+            onConfirm = { rule ->
+                val legacy = RepeatRule.legacyBlock(rule, day)
+                if (legacy != null) {
+                    state.recurrence = legacy
+                } else {
+                    state.recurrence = BlockRecurrence.CUSTOM
+                    state.rule = rule
+                }
+                editing = false
+            },
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            BlockRecurrence.entries.forEach { r ->
-                DropdownMenuItem(text = { Text(recurrenceText(r, day)) }, onClick = { onChange(r); expanded = false })
-            }
-        }
     }
 }
 
@@ -299,7 +317,7 @@ internal fun DayBlockList(blocks: List<EditableBlock>, language: String, onEdit:
                             icon = KairosIcons.Layers,
                         )
                     }
-                    recurrenceBadge(b.recurrence)?.let { Badge(stringResource(it), icon = KairosIcons.Repeat) }
+                    recurrenceBadge(b)?.let { Badge(stringResource(it), icon = KairosIcons.Repeat) }
                     // L'exception du jour se lit en texte, pas seulement au trait barré (issue #110).
                     when {
                         eb.skipped -> Badge(stringResource(Res.string.block_badge_skipped))
@@ -318,11 +336,20 @@ internal fun DayBlockList(blocks: List<EditableBlock>, language: String, onEdit:
     }
 }
 
-private fun recurrenceBadge(r: BlockRecurrence) = when (r) {
+private fun recurrenceBadge(b: TimeBlock) = when (b.recurrence) {
     BlockRecurrence.DAILY -> Res.string.block_badge_daily
     BlockRecurrence.WEEKDAYS -> Res.string.block_badge_weekdays
     BlockRecurrence.WEEKLY -> Res.string.block_badge_weekly
     BlockRecurrence.MONTHLY_DAY, BlockRecurrence.MONTHLY_WEEKDAY -> Res.string.block_badge_monthly
+    // Règle personnalisée : le mot court de son unité.
+    BlockRecurrence.CUSTOM -> b.repeatRule?.let { rule ->
+        when (rule.unit) {
+            RepeatUnit.DAYS -> if (rule.workdaysOnly) Res.string.block_badge_weekdays else Res.string.block_badge_daily
+            RepeatUnit.WEEKS -> Res.string.block_badge_weekly
+            RepeatUnit.MONTHS -> Res.string.block_badge_monthly
+            RepeatUnit.YEARS -> Res.string.block_badge_yearly
+        }
+    }
     BlockRecurrence.NONE -> null
 }
 

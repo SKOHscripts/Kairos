@@ -21,6 +21,8 @@ data class TimeBlock(
     val recurrence: BlockRecurrence = BlockRecurrence.NONE,
     val createdAt: Instant,
     val source: BlockSource? = null,
+    /** Texte `rrule:` d'une règle personnalisée ([BlockRecurrence.CUSTOM]) ; vide sinon. */
+    val recurrenceRule: String = "",
 ) {
     /** Vient d'un calendrier externe : ne se modifie pas (le prochain import l'écraserait), se supprime. */
     val imported: Boolean get() = source != null
@@ -90,11 +92,28 @@ enum class BlockRecurrence(val code: String) {
     WEEKLY("weekly"),
     MONTHLY_DAY("monthly_day"),
     MONTHLY_WEEKDAY("monthly_weekday"),
+
+    /** Règle personnalisée (4.8.0) : le texte `rrule:` de [TimeBlock.recurrenceRule] ; toujours à date fixe. */
+    CUSTOM(RepeatRule.PREFIX),
     ;
 
     companion object {
-        fun fromCode(code: String): BlockRecurrence = entries.firstOrNull { it.code == code } ?: NONE
+        /** Un texte `rrule:` lisible donne [CUSTOM] ; illisible, ou un code inconnu, un créneau ponctuel. */
+        fun fromCode(code: String): BlockRecurrence =
+            if (code.startsWith(RepeatRule.PREFIX)) (if (RepeatRule.decode(code) != null) CUSTOM else NONE)
+            else entries.firstOrNull { it.code == code && it != CUSTOM } ?: NONE
     }
+}
+
+/** La valeur stockée de la récurrence d'un créneau : le code, ou le texte `rrule:` d'une règle personnalisée. */
+val TimeBlock.recurrenceCode: String get() = if (recurrence == BlockRecurrence.CUSTOM) recurrenceRule else recurrence.code
+
+/** La règle personnalisée du créneau ; `null` pour une règle à code (ou aucune). */
+val TimeBlock.repeatRule: RepeatRule? get() = if (recurrence == BlockRecurrence.CUSTOM) RepeatRule.decode(recurrenceRule) else null
+
+/** Récurrence et texte d'un créneau lus d'une valeur stockée. */
+fun TimeBlock.withRecurrenceCode(code: String): TimeBlock = BlockRecurrence.fromCode(code).let { r ->
+    copy(recurrence = r, recurrenceRule = if (r == BlockRecurrence.CUSTOM) code else "")
 }
 
 /**
