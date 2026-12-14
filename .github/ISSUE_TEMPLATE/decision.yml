@@ -1,0 +1,35 @@
+# Shared by the [wip] suite: maintained in SKOHscripts/wip, never edited in a copy (docs/spec/templates.md there).
+name: Decision to take (maintainers)
+description: A choice to make, with its options and a recommendation
+labels: ["decision"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A choice to make is an issue labelled `decision`; add `deferred` if it is postponed on purpose. Search `docs/decisions/` and the specs first: a recorded decision is reopened explicitly, never re-decided silently. Once decided, record it in a decision file or in the "Decisions and pitfalls" of its spec, then close this issue.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why a choice is needed now, what depends on it, and which decisions or specs are concerned.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Each option with its consequences. Mark the recommended one and say why.
+      placeholder: |
+        - **A (recommended)**: …
+        - **B**: …
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      placeholder: |
+        - [ ] Decision recorded in `docs/decisions/NNNN-….md` or in its spec
+        - [ ] Issues that depended on it updated
+    validations:
+      required: true

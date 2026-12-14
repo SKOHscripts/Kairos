@@ -11,7 +11,7 @@ changerait tel ou tel scénario. Fichiers couverts :
 `ScenarioEditor.kt`, `ScenarioComparison.kt`, `ForecastController.kt` et `ForecastState.kt` : § Exécution,
 `ModificationDialog.kt` : modifications d'un scénario). S'appuie sur le plan de
 charge de `equipe-charge.md`. Skill Claude Code associée :
-`.claude/skills/kairos-monte-carlo/`._
+`.claude/skills/monte-carlo/`._
 
 État : **jalon E5 implémenté (2026-10-01)**.
 

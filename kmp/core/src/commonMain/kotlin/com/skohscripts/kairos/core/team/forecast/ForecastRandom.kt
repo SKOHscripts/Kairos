@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 /**
  * Hasard des prévisions (docs/spec/equipe-simulation.md § Moteur, skill
- * `kairos-monte-carlo`). Pur et **reproductible au bit près** sur JVM, Android
+ * `monte-carlo`). Pur et **reproductible au bit près** sur JVM, Android
  * et wasm : la seule source est `kotlin.random.Random(graine)` (même suite sur
  * toutes les cibles), et les graines des sous-générateurs sont dérivées
  * d'identités **stables** (graine, numéro de tirage, domaine, clé, indice) par

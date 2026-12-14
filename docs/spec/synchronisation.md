@@ -823,7 +823,7 @@ Voir la skill `kairos-ecran` ; couleurs par rôles, aucun `Color(0x…)`.
 
 ### Tests (à créer)
 
-Dans `core` (pur, tournent aussi hors JVM), **à graine fixe** (comme `ForecastRandom`, skill `kairos-monte-carlo`), sans
+Dans `core` (pur, tournent aussi hors JVM), **à graine fixe** (comme `ForecastRandom`, skill `monte-carlo`), sans
 bibliothèque de test par propriétés :
 
 - `HlcTest` : `tick` monotone avec horloge qui recule, débordement du compteur, `receive`, ordre total des `Stamp`, aller-retour

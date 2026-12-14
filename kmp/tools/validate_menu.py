@@ -1,6 +1,6 @@
 """Vérifie le menu du site (docs/spec/publication.md § Menu du site) : chaque page versionnée porte les onze entrées, dans
 l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes (rangée `nav.menu` et bouton
-`details.menu-narrow`). La carte du code, générée, est vérifiée par test_make_code_map.py ; les pages générées depuis
+`details.menu-narrow`). La carte du code, générée depuis le gabarit code-map.html, est vérifiée par test_code_map_page.py ; les pages générées depuis
 `site/pages/` reprennent le menu de la page de téléchargement de leur langue (make_site_pages.py).
 
     python3 kmp/tools/validate_menu.py

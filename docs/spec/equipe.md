@@ -17,8 +17,8 @@ chantier détaillent chaque domaine :_
 _Fichiers prévus : `kmp/core/.../core/team/` (modèle et calculs purs),
 `kmp/data/` (migration `1.sqm`, dépôt), `kmp/ui/.../team/` (écrans).
 Skills Claude Code du chantier : `.claude/skills/kairos-equipe/`,
-`.claude/skills/kairos-monte-carlo/` (et, transverses,
-`.claude/skills/kairos-spec/`, `.claude/skills/kairos-ecran/`)._
+`.claude/skills/monte-carlo/` (et, transverses,
+`.claude/skills/spec/`, `.claude/skills/kairos-ecran/`)._
 
 État : **jalons E1 à E5 implémentés (2026-10-01)** — E3 : backlog,
 suivi et journal (`equipe-backlog-suivi.md`) ; E4 : capacité, charge et

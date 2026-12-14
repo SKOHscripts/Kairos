@@ -49,16 +49,19 @@ Une version n'est plus « brouillon » quand ses issues ont une spec à jour dan
 
 ### Labels
 
+Les familles communes à la suite (**type**, **état**, **étape de la suite** `suite: N`) viennent de
+`.github/labels.json` de SKOHscripts/wip, la seule liste qui fait foi ; « Kairos labels » (`labels.yml`) les applique
+chaque lundi, sans jamais supprimer un label. Ce dépôt garde les siens :
+
 | Famille | Labels |
 |---|---|
-| Type | `bug`, `enhancement` ; `documentation` (documentation seule) ; `feedback` (retour utilisateur à trier) |
+| Retour | `feedback` (retour utilisateur à trier) |
 | Domaine | `planning`, `guide`, `statistics`, `recurrence`, `week-view`, `team`, `settings`, `distribution`, `interface`, `accessibility`, `sync`, `android`, `i18n` |
-| État (issue non planifiée) | `deferred` (écarté pour l'instant par une spec, reprenable), `needs-decision` (choix produit ou conception à trancher avant de coder), `needs-spec` (spec à écrire avant de coder) |
 | Standard GitHub | `duplicate`, `invalid`, `wontfix`, `question`, `good first issue`, `help wanted` |
 
 ### Une issue propre
 
-- Un **type** (`bug` ou `enhancement`), au moins un **domaine**.
+- Un **type** de la suite (`bug`, `enhancement`, `documentation`, `infrastructure`, `decision` ou `epic`), au moins un **domaine**.
 - Un **milestone** : une version quand l'issue est planifiée, `Backlog` sinon.
 - Une issue du `Backlog` porte un **label d'état** qui dit ce qui la retient ; une issue
   rangée dans **la prochaine version** n'en porte plus (`deferred` et `needs-*` sortent à la
@@ -70,17 +73,19 @@ Une version n'est plus « brouillon » quand ses issues ont une spec à jour dan
 
 | Modèle | Pour | Labels posés |
 |---|---|---|
-| `bug_report.yml` | Un défaut : étapes, attendu, constaté, version, plateforme, rapport de plantage Android ; rappelle de ne pas joindre un export de la base | `bug` |
+| `bug_report.yml` | Un défaut : étapes, attendu, constaté, version, plateforme, rapport de plantage ou journaux ; rappelle de ne rien joindre de privé (gabarit commun de la suite) | `bug` |
 | `feature_request.yml` | Une idée d'utilisateur, en **Context / Need / Expected outcome** | `enhancement`, `feedback` |
 | `feedback.yml` | Un retour libre, souvent venu de Kairos (aide « ? » → « Donner un avis », `docs/spec/retours.md`) : **Context / Need, observation or comment**, version et plateforme préremplies par l'application | `feedback` |
-| `planned_work.yml` | Un élément de feuille de route écrit par un mainteneur, avec rappel du workflow et des contraintes du dépôt | `enhancement` |
+| `planned_work.yml` | Un travail planifié écrit par un mainteneur, en **Context / Need / Done when** ; rappelle de poser un type, un état, les domaines et l'étape de la suite (gabarit commun de la suite) | aucun |
+| `decision.yml` | Une décision à prendre : contexte, options avec une recommandation, **Done when** (gabarit commun de la suite) | `decision` |
 
-`config.yml` désactive les issues vides et renvoie vers l'index des specs et vers ce
+Les gabarits communs (et celui des PR) sont des copies de wip, vérifiées par « Kairos checks » : on les change dans
+wip, jamais ici. `config.yml` désactive les issues vides et renvoie vers l'index des specs et vers ce
 document. Les formulaires sont en anglais, comme les issues.
 
-Les issues de suivi suivent le gabarit **Context / Need / Expected outcome** : le
+Les issues de suivi suivent le gabarit **Context / Need / Done when** : le
 contexte (ce qui existe, la décision déjà consignée), le besoin (ce que vit
-l'utilisateur) et la cible attendue (critères vérifiables : tests, export inchangé,
+l'utilisateur) et les cases à cocher de la cible (critères vérifiables : tests, export inchangé,
 FR/EN, spec à mettre à jour).
 
 ## Mise en place du GitHub Project (à faire dans l'interface)

@@ -1,46 +1,45 @@
 # Workflow de développement du dépôt Kairos
 
-Ce dépôt suit un cycle **spécification-d'abord**. Toute contribution respecte les
-quatre étapes ci-dessous, dans cet ordre.
+Les règles communes aux trois dépôts de la suite [wip] viennent d'abord, de `.claude/suite.md` (copie vérifiée de
+SKOHscripts/wip) ; celles qui suivent sont propres à Kairos et l'emportent en cas d'écart.
 
-## Les quatre étapes
+@.claude/suite.md
 
-1. **Spécifier d'abord.** Avant d'implémenter, rédiger une spécification — ou un
-   « plan » au sens Claude Code. Pour un petit changement, ce peut être un ajout
-   à une spec existante ; pour un chantier, une nouvelle spec de domaine.
-2. **Implémenter.**
-3. **Tracer dans la spec.** Une fois le code écrit, consigner dans `docs/spec/`.
-   La spec doit rester **exhaustive et bijective** avec le code : tout
-   comportement du code y est décrit, et rien dans la spec ne décrit du code
-   inexistant. Y consigner aussi les **petites prises de décision** qui ne
-   méritent pas un document dédié mais qu'il faut tracer pour ne pas les
-   re-trancher plus tard. Ces micro-décisions vivent souvent en commentaire de
-   code (le commentaire porte le « pourquoi » local) ; la spec en est le
-   registre consolidé au niveau conception.
-4. **Documenter sur le site si — et seulement si — c'est une feature.** Depuis le
-   2026-12-06 (décision wip 0002, choix du propriétaire), tout ce qui sert à
-   l'utilisateur va **d'abord sur le site** (fonctionnalités, utilisation,
-   installation, réglages, feuille de route, histoire), en français et en anglais ;
-   les README (`README.md` anglais, `README.fr.md` français, section pour section)
-   n'en gardent que les titres, une phrase et un lien vers la page du site, plus les
-   boutons de téléchargement et les sections pour contributeurs (Traduire,
-   Développement, Licence). Sources des pages : `site/pages/<fr|en>/*.md`
-   (`docs/spec/site-utilisateur.md`, `make_site_pages.py --check`). Une fonctionnalité =
-   **une carte** du catalogue (`FeatureCatalog` : `since` = la version, `platforms`,
-   textes dans les six langues), **une puce** en gras de « Features in detail » et
-   **une ligne** du tableau « Feature list » de la page Fonctionnalités, en anglais
-   (`site/pages/en/features.md`) et en français (`site/pages/fr/features.md`,
-   `docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue sinon. Un correctif
-   de bug, un refactor ou une décision technique interne n'y vont **pas** (ils sont
-   tracés en spec).
+## Langues
+
+- **Anglais** : specs nouvelles ou réécrites, commits, pull requests, issues et réponses aux revues (règles de la
+  suite), page de la carte du code.
+- **Français** : commentaires de code, ce fichier, et les specs à l'ancien format tant qu'elles ne changent pas.
+- **Six langues** pour les textes d'interface et le catalogue (`docs/spec/i18n.md`) ; **français et anglais** pour les
+  pages du site.
+
+## Les quatre étapes, à la manière de Kairos
+
+Le cycle est celui de la suite (skill `spec`, gabarit `.claude/skills/spec/template.md`). Ce qui est propre à Kairos :
+
+- **Chercher** : `docs/spec/README.md` (index des domaines), puis la carte du code (§ Carte du code) et
+  `grep -rn "<mot-clé>" docs/spec/ kmp/*/src/commonMain/`.
+- **Implémenter** : respecter « Kairos : Kotlin Multiplatform » et le design system ci-dessous ; pour un écran, suivre
+  la skill `kairos-ecran`.
+- **Documenter sur le site si — et seulement si — c'est une feature.** Depuis le 2026-12-06 (décision wip 0002, choix
+  du propriétaire), tout ce qui sert à l'utilisateur va **d'abord sur le site** (fonctionnalités, utilisation,
+  installation, réglages, feuille de route, histoire), en français et en anglais ; les README (`README.md` anglais,
+  `README.fr.md` français, section pour section) n'en gardent que les titres, une phrase et un lien vers la page du
+  site, plus les boutons de téléchargement et les sections pour contributeurs (Traduire, Développement, Licence).
+  Sources des pages : `site/pages/<fr|en>/*.md` (`docs/spec/site-utilisateur.md`, `make_site_pages.py --check`). Une
+  fonctionnalité = **une carte** du catalogue (`FeatureCatalog` : `since` = la version, `platforms`, textes dans les six
+  langues), **une puce** en gras de « Features in detail » et **une ligne** du tableau « Feature list » de la page
+  Fonctionnalités, en anglais (`site/pages/en/features.md`) et en français (`site/pages/fr/features.md`,
+  `docs/spec/liste-fonctionnalites.md`) : `FeatureCatalogTest` échoue sinon. Une version publiée a ses notes Fastlane
+  (`fastlane/metadata/android/*/changelogs/<versionCode>.txt`). Un correctif de bug, un refactor ou une décision
+  technique interne n'y vont **pas** (ils sont tracés en spec).
 
 ## Pull requests
 
 - **Titre et description des pull requests en anglais** (ainsi que les réponses
   aux revues sur la PR), même si le code, les specs et les commits restent en
   français. Les issues des utilisateurs sont en anglais : la PR qui les traite
-  doit se lire de la même façon. Si un gabarit de PR existe, on remplit ses
-  sections en anglais.
+  doit se lire de la même façon. On remplit en anglais chaque section du gabarit.
 - **Messages de commit en anglais** aussi, depuis le 2026-11-11 : conventional commits
   `type(scope): description [#<issue>]`, un changement logique par commit, sans mention
   d'IA (skill `commit`). Les anciens commits en français ne sont pas réécrits. Le sujet
@@ -49,66 +48,83 @@ quatre étapes ci-dessous, dans cet ordre.
   section (`feat`, `fix`, `perf`, `revert`, `refactor`, `docs`, `build`, `ci`, `deps`
   visibles ; `chore`, `test`, `style` cachés) ; un format de fichier qu'une version plus
   ancienne ne lit plus porte `!` et un pied `BREAKING CHANGE:`.
-- **Description de PR** (gabarit `.github/pull_request_template.md`, 2026-11-28) : un
-  « Summary » de deux à quatre phrases, puis des sections **Added**, **Changed**,
-  **Removed** et **Decisions**, une puce par élément, chacune commençant par ce qui change
-  (nom de fonction, d'écran, de fichier ou de réglage) puis le pourquoi ; « Removed » liste
-  tout ce qui disparaît (code, réglage, texte, fichier), « Decisions » chaque choix tranché
-  avec l'alternative écartée et la spec qui le trace. Une section sans objet porte « None ».
+- **Description de PR** : le gabarit commun de la suite (`.github/pull_request_template.md`, copie de wip) : un
+  « Summary » de deux à quatre phrases, puis **Added**, **Changed**, **Removed** et **Decisions**, une puce par élément,
+  chacune commençant par ce qui change (nom de fonction, d'écran, de fichier ou de réglage) puis le pourquoi ;
+  « Removed » liste tout ce qui disparaît, « Decisions » chaque choix tranché avec l'alternative écartée et la spec qui
+  le trace. Une section sans objet porte « None ». Sa case « Verification » renvoie à « Vérifier avant de pousser »
+  ci-dessous.
 - **PR de release** (Release Please, `docs/spec/distribution.md` § Release Please) : ouverte
   et tenue à jour sur `main` par « Kairos release PR » ; ne pas la modifier à la main, ni
   `CHANGELOG.md`, `version.txt` ou `.release-please-manifest.json`.
 
 ## Où vivent les specs
 
-- `docs/spec/` : **une spec par domaine fonctionnel** (ordonnancement,
-  dépendances, temps réel, vue Jour, distribution, publication, réglages,
-  etc.), index dans `docs/spec/README.md`.
-- **Chaque spec est découpée en deux parties**, dans cet ordre :
-  1. **Besoin métier** (cahier des charges) : le problème, le comportement
-     attendu du point de vue de l'utilisateur, les critères de succès, le
-     hors-périmètre. Le « quoi » et le « pourquoi », sans détail d'implémentation.
-  2. **Solution technique** : l'implémentation retenue, les fichiers/fonctions
-     concernés, les invariants, les décisions techniques et les alternatives
-     écartées. Le « comment ».
-- `docs/DESIGN_SYSTEM.md` (charte visuelle) reste une **référence transverse**,
-  citée par les specs de domaine plutôt que dupliquée.
+- `docs/spec/` : **une spec par domaine fonctionnel** (ordonnancement, dépendances, temps réel, vue Jour, distribution,
+  publication, réglages, etc.), index dans `docs/spec/README.md`, qui tient les deux formats pendant la transition.
+- **Format commun de la suite** (décision 0004 de SKOHscripts/wip) pour toute spec nouvelle, en anglais : besoin métier
+  avec exigences numérotées `R1…`, puis solution technique avec tableau de traçabilité. Chaque test qui prouve une
+  exigence commence son KDoc par elle (`/** day-view R3: … */`) ; un test Python de `kmp/tools/`, sa docstring.
+- **Ancien format, en français** : la plupart des specs existantes (« Besoin métier (cahier des charges) » puis
+  « Solution technique », « Décisions et pièges tracés », sans exigences numérotées ; leurs tests ne citent rien).
+  Elles restent ainsi tant que rien ne doit y changer ; une spec qui doit changer est **réécrite entière** au format
+  commun, en anglais, dans la même PR que le changement (jamais une section seule).
+- `docs/DESIGN_SYSTEM.md` (charte visuelle) reste une **référence transverse**, citée par les specs de domaine plutôt
+  que dupliquée.
 - `docs/plan-v3-kotlin.md` garde l'historique des décisions de la réécriture.
 
 ## Carte du code
 
 Avant de parcourir le code pour situer une fonctionnalité, lancer
-`python3 kmp/tools/make_code_map.py --index <filtre>` (filtre : un bout de nom de paquet ou de chemin, par exemple
-`guide`, `core/stats`, `team.forecast`) : paquets, fichiers, déclarations de premier niveau, dépendances et specs qui
-les citent, en quelques centaines de lignes. Sans filtre, l'index entier est long (~70 Ko) : filtrer. La même source
-publie la page `https://skohscripts.github.io/Kairos/code/` (`docs/spec/carte-du-code.md`). Un fichier marqué
-« sans spec » est une piste pour la bijectivité.
+`python3 wip/tools/make_code_map.py --index <filtre>` depuis la racine (filtre : un bout de nom de paquet ou de chemin,
+par exemple `guide`, `core/stats`, `team.forecast`) : paquets, fichiers, déclarations de premier niveau, dépendances et
+specs qui les citent, en quelques centaines de lignes. Sans filtre, l'index entier est long : filtrer. Le générateur est
+celui de la suite, dans le sous-module `wip` (`git submodule update --init` s'il est vide), réglé par `code-map.json` ;
+la même source publie la page `https://skohscripts.github.io/Kairos/code/` (`docs/spec/carte-du-code.md`). Un fichier
+marqué « no spec » est une piste pour la bijectivité.
 
-## Skills du dépôt (`.claude/skills/`)
+## Skills (`.claude/skills/`)
 
-- `kairos-spec` : le workflow ci-dessus, pas à pas (gabarit de spec,
-  checklist de bijectivité).
-- `commit` : conventions des commits (anglais, `type(scope): … [#issue]`,
-  commits atomiques, indexation partielle sans `git add -p`).
-- `kairos-ecran` : checklist d'un écran ou composant conforme au design
-  system.
-- `kairos-equipe` : implémentation de l'espace Équipe et isolation du mode
-  solo (`docs/spec/equipe.md`).
-- `kairos-monte-carlo` : simulations probabilistes reproductibles
-  (`docs/spec/equipe-simulation.md`).
-- `kairos-retours` : routine hebdomadaire de tri des retours utilisateurs
-  (labels, milestones, plan de réponse), circuit dans `docs/ROADMAP.md`.
+- **Partagés par la suite**, copiés depuis le sous-module `wip` et vérifiés par la CI (jamais modifiés ici :
+  `python3 wip/tools/sync_claude.py --into .` après avoir avancé l'épingle) : `spec` (le cycle et le gabarit),
+  `commit` (commits), `monte-carlo` (simulations probabilistes). Les gabarits d'issue communs (`bug_report.yml`,
+  `planned_work.yml`, `decision.yml`) et de PR suivent la même règle ; `feature_request.yml`, `feedback.yml` et
+  `config.yml` sont propres à Kairos.
+- **Propres à Kairos** : `kairos-ecran` (checklist d'un écran ou composant conforme au design system), `kairos-equipe`
+  (espace Équipe et isolation du mode solo, `docs/spec/equipe.md`), `kairos-retours` (tri hebdomadaire des retours
+  utilisateurs, circuit dans `docs/ROADMAP.md`).
+- **Simulations de Kairos** (pour `monte-carlo`) : spec `docs/spec/equipe-simulation.md` et plan de charge rejoué
+  (`docs/spec/equipe-charge.md` § Plan de charge) ; moteur dans `kmp/core/.../team/forecast/` (`ForecastData`,
+  `MonteCarlo` et son agrégateur incrémental, `Percentiles`, `Scenario`), le modèle par effort rejouant `LoadPlan` ;
+  tests dans `kmp/core/src/jvmTest/.../team/forecast/`, plus un test `commonTest` de reproductibilité. Budget :
+  200 tâches × 10 membres × 5 000 tirages < 2 s sur JVM. Interface : la graine tirée côté `ui`, tranches de
+  250 tirages séparées par `yield()` (wasm), histogramme en `Box` sans bibliothèque, écran selon `kairos-ecran`.
 
-## Règles de traçabilité
+## Commits
 
-- **Bijectivité** : à tout comportement du code correspond une trace de spec, et
-  toute affirmation de spec correspond à du code réel. Un écart constaté se
-  corrige (spec ou code) dans le même changement.
-- **Ne jamais re-trancher** une décision déjà consignée sans la rouvrir
-  explicitement : chercher d'abord dans `docs/spec/` puis dans les commentaires
-  de code avant de reprendre une conception.
-- Les commentaires de code portent le « pourquoi » local non évident (invariant,
-  piège, décision produit) ; la spec de domaine en est le registre consolidé.
+- **Portées** courantes : `spec`, `core`, `data`, `ui`, `android`, `desktop`, `web`, et les domaines (`day`, `week`,
+  `timer`, `guide`, `recap`, `notes`, `settings`, `sync`, `forecast`, `stats`, `recurrence`…) ; distribution et dépôt :
+  `release`, `version`, `store`, `fastlane`, `fdroid`, `site`, `roadmap`, `readme`, `build`, `ci`, `tools`, `codemap`,
+  `claude`, `templates`, `labels`, `license`. Sinon, celles de `git log`.
+- Le sujet est la ligne du `CHANGELOG.md` (§ Pull requests) : le type choisit la section.
+- Partent dans le même commit que le code : la spec, les textes des six langues, les pages du site et le catalogue
+  d'une fonctionnalité, le code généré versionné (icônes, thème).
+
+## Vérifier avant de pousser
+
+- `cd kmp && ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest`.
+- `python3 -m unittest discover -s kmp/tools -p 'test_*.py'`, `python3 kmp/tools/validate_menu.py`,
+  `python3 kmp/tools/make_site_pages.py --check`, et `python3 wip/tools/sync_claude.py --check --into .` (copies de wip).
+- Interface : `./gradlew :desktopApp:run --args=--self-test=/tmp/captures` (rendu hors écran, à regarder, clair et
+  sombre, bureau et téléphone de 360 dp) ; captures des magasins régénérées si un écran capturé change
+  (`--store-screenshots`) ; version web vérifiée dans Chromium depuis la sortie compilée, ou dire pourquoi non.
+- Code : `core` pur (ni Compose, ni plateforme, ni horloge, ni I/O) ; aucun texte d'interface en dur
+  (`StringsParityTest`) ; rôles `MaterialTheme.colorScheme` seulement, composants Material 3, cibles de 48 dp, aucun
+  débordement à 360 dp ; dépendances libres seulement, versions dans `kmp/gradle/libs.versions.toml`, aucun accès réseau
+  nouveau (F-Droid, `docs/spec/connexions-en-ligne.md`) ; mode solo intact sauf si l'Équipe est le sujet
+  (`TeamIsolationTest`) ; réglages nouveaux nuls par défaut et absents des exports tant qu'inutilisés ; migrations,
+  export, import et synchronisation pris en compte si les données stockées changent.
+- Version **finale** seulement : notes Fastlane dans les six langues (`ReleaseNotesTest`).
 
 ---
 
@@ -150,14 +166,8 @@ bureau Windows/Linux/macOS (JVM), web (Kotlin/Wasm).
 - **Textes** : aucun texte d'interface en dur. Français (`values-fr/`) **et**
   anglais (`values/`, langue de repli) à chaque ajout, apostrophe typographique `’`
   (`StringsParityTest`, `docs/spec/i18n.md`).
-- **Vérifier avant de pousser** : `cd kmp && ./gradlew :core:jvmTest :data:jvmTest
-  :ui:jvmTest :desktopApp:jvmTest`, et pour l'interface `./gradlew :desktopApp:run
-  --args=--self-test=/tmp/captures` (rendu hors écran, à regarder). La version
-  web se teste dans Chromium à partir de la sortie compilée
-  (`docs/spec/architecture.md` § Décisions). Une modification visible sur
-  téléphone se regarde aussi sur les captures des magasins
-  (`--store-screenshots`, `docs/spec/publication.md`), à régénérer si l'écran
-  capturé change.
+- **Vérifier avant de pousser** : § Vérifier avant de pousser, plus haut ; la version web se teste dans Chromium à
+  partir de la sortie compilée (`docs/spec/architecture.md` § Décisions).
 
 ---
 

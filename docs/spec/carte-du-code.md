@@ -1,126 +1,135 @@
-# Carte du code
+# Code map
 
-_Rôle : donner l'organisation du code de Kairos (modules, paquets, fichiers, dépendances entre paquets, specs qui
-les décrivent) sous deux formes tirées d'une seule source : un index compact pour Claude Code et une page publique qui
-se met à jour seule. Fichiers couverts : `kmp/tools/make_code_map.py`, `kmp/tools/test_make_code_map.py`,
-`.github/workflows/pages.yml` (étape « Carte du code »), `.github/workflows/metadata.yml` (déclencheurs), `CLAUDE.md`
-(§ Carte du code), `README.md` et `README.fr.md` (lien de la section des documents). Tests :
-`test_make_code_map.py` (`python3 -m unittest discover -s kmp/tools -p 'test_*.py'`)._
+_Role: give the organisation of the Kairos code (modules, packages, files, dependencies between packages, and the
+specs that describe them) as a compact index for coding agents and a public page that updates itself. The generator is
+the suite's, in the `wip` submodule ([its spec](https://github.com/SKOHscripts/wip/blob/main/docs/spec/code-map.md));
+this spec covers what is Kairos's own. Files covered: `code-map.json`, `kmp/tools/code-map.html`,
+`kmp/tools/test_code_map_page.py`, `.github/workflows/pages.yml` (step "Carte du code"), `CLAUDE.md` (§ Carte du code),
+`README.md` and `README.fr.md` (link in the documents section). Tests: `kmp/tools/test_code_map_page.py`
+(`python3 -m unittest discover -s kmp/tools -p 'test_*.py'`)._
 
-État : demande du propriétaire du 2026-11-15, spécifiée et implémentée le 2026-11-15 ; la page paraît à la première publication du site après la fusion.
+Status: implemented on 2026-11-15 (owner's request); generator moved to wip on 2026-12-14
+([#313](https://github.com/SKOHscripts/Kairos/issues/313), SKOHscripts/wip#17). Rewritten in the common format of the
+suite on the same day (decision 0004 of SKOHscripts/wip).
 
-## 1. Besoin métier (cahier des charges)
+## 1. Business need
 
-### Objectif / problème
+### Problem and goal
 
-- **Pour Claude Code** : comprendre où vit une fonctionnalité oblige aujourd'hui à parcourir des dizaines de fichiers
-  (`grep`, lectures), ce qui coûte du temps et des tokens. Il faut un résumé court et toujours juste : pour chaque paquet,
-  ses fichiers, ce qu'ils déclarent, de quels paquets il dépend, et quelle spec de `docs/spec/` le décrit.
-- **Pour les contributeurs et les curieux** : voir l'organisation du dépôt d'un coup d'œil, sans cloner ni installer
-  d'outil, sur une page publique toujours à jour.
+- **Coding agents** must locate a feature without reading dozens of files: for each package, its files, what they
+  declare, what the package depends on, and which spec describes it.
+- **Contributors and curious readers** want to see how the repository is organised at a glance, without cloning it or
+  installing a tool, on a public page that is always up to date.
+- **One generator for the suite**: Kairos and HERMES each kept a copy, and the copies drifted.
 
-### Comportement attendu (utilisateur)
+### Users and roles
 
-1. **Page publique** `https://skohscripts.github.io/Kairos/code/`, régénérée à chaque publication du site depuis `main` :
-   - un **graphe** des paquets, rangés par module (`core`, `data`, `ui`, `androidApp`, `desktopApp`, `webApp`), avec
-     les dépendances entre paquets (un paquet qui en importe un autre) ; toucher un paquet met en valeur ses dépendances
-     et ses dépendants, et estompe le reste ;
-   - sous le graphe, la **liste des paquets**, chacun dépliable : ses fichiers (lien vers le fichier sur GitHub, nombre
-     de lignes, déclarations de premier niveau), les specs qui en parlent (liens), les paquets dont il dépend ;
-   - une **recherche** qui filtre paquets, fichiers et déclarations ;
-   - la date et le commit de génération ; le texte de la page en anglais (public large), les titres de specs tels quels.
-   - Page autonome : ni police distante, ni bibliothèque, ni ressource d'un tiers (règle du site, `publication.md`) ;
-     thème clair et sombre suivant le système ; lisible à 360 px (le graphe défile horizontalement, la liste non).
-2. **Index pour Claude Code** : `python3 kmp/tools/make_code_map.py --index [filtre]` écrit en Markdown, sur la sortie
-   standard, un paquet par section : fichiers, lignes, déclarations, dépendances, specs. Le filtre (sous-chaîne du nom de
-   paquet ou du chemin, par exemple `guide` ou `core/stats`) limite la sortie à ce qui concerne la tâche. `CLAUDE.md` dit
-   de commencer par là avant de parcourir le code.
-3. **Lien avec les specs** : un fichier est relié à une spec quand la spec le cite (`Tips.kt`, `ui/guide/TipDialog.kt`,
-   chemin complet ou nom seul) ; un paquet est relié aux specs de ses fichiers. Un fichier qu'aucune spec ne cite est
-   signalé (« sans spec ») : c'est une piste pour la règle de bijectivité.
+Contributors and coding agents read the index and the page; the "Pages" workflow publishes the page.
 
-### Critères de succès
+### Requirements
 
-- Le même code produit la même page et le même index, octet pour octet, hors date et commit
-  (`test_make_code_map.CodeMapTest.test_output_is_deterministic`).
-- Paquets, fichiers, déclarations publiques et internes (pas les privées), dépendances et liens vers les specs sont
-  justes sur un petit arbre de test (`test_reads_packages_declarations_and_imports`, `test_links_files_to_specs`,
-  `test_package_edges_skip_self_and_external`).
-- Le filtre de l'index ne garde que les paquets visés (`test_index_filter`).
-- La page ne charge aucune ressource externe (`test_page_is_self_contained`), porte le menu du site et les polices du
-  site (`test_page_carries_the_site_menu`), et se publie avec le site.
+- **R1.** `python3 wip/tools/make_code_map.py --index [filter]`, run from the root, writes the index of the Kotlin
+  production code of `kmp/core`, `kmp/data`, `kmp/ui`, `kmp/androidApp`, `kmp/desktopApp` and `kmp/webApp`, with
+  package names without `com.skohscripts.kairos.`.
+- **R2.** The page `https://skohscripts.github.io/Kairos/code/` shows one column per module in the order of their
+  dependencies (`core`, `data`, `ui`, then the three applications), one box per package, and a curve when a package
+  imports another; selecting a package highlights what it depends on and what depends on it, and dims the rest. Below,
+  the list of packages, each one folding: its files (link to GitHub at the published commit, line count, top-level
+  declarations, specs), its dependencies and its specs. A search filters packages, files and declarations. The page
+  shows the commit it was generated from.
+- **R3.** The page is in English, carries the site's header and menu (eleven entries, "Code map" current, "Web version"
+  as on the other pages, `publication.md` § Menu du site) and the site's fonts, and loads nothing from a third party.
+  Light and dark themes follow the system; readable at 360 px (the graph scrolls horizontally, the list does not).
+- **R4.** The page is regenerated at each publication of the site, from `main`.
 
-### Hors périmètre / différé
+### Business rules and data
 
-- Classes, fonctions et appels entre fonctions (graphe d'appels) : trop lourd et fragile en Kotlin multiplateforme
-  sans compilateur ; les paquets et fichiers suffisent (choix du propriétaire du 2026-11-15).
-- Tests, ressources, scripts et code généré hors `src/*/kotlin` (sauf `KairosIcons.kt`, versionné, qui est du code).
-- Fichier d'index versionné dans le dépôt (il vieillirait entre deux commits) ; carte par branche ou par PR.
-- Plugin ou skill tiers (code-map, code-graph…) : produits par Claude à chaque fois, non déterministes, coûteux.
+- `code-map.json`: the repository URL, the six source directories in column order, the prefix
+  `com.skohscripts.kairos.`, a "package" graph and the template `kmp/tools/code-map.html`.
+- The template holds the page's chrome (header, menu, style, script) and the generator's placeholders; its menu keeps
+  `@@WEB@@`, which `pages.yml` fills like on the other pages.
+- A file is linked to a spec when the spec cites it (full path, path tail or bare name), and a package to the specs of
+  its files; a file that no spec cites is marked "no spec": a lead for bijectivity.
 
-## 2. Solution technique
+### Errors and edge cases
 
-### Générateur (`kmp/tools/make_code_map.py`)
+- `wip/` empty (clone without submodules): the command fails with "No such file"; run `git submodule update --init`.
+- An import of generated code (`Res`, `KairosBuild`) is not a dependency: no source file declares it.
 
-Python 3, bibliothèque standard seulement, comme les autres outils de `kmp/tools/`.
+### Non-functional requirements
 
-- **Lecture** : chaque `kmp/<module>/src/<sourceSet>/kotlin/**/*.kt` des source sets de production (ceux dont le nom ne
-  finit pas par `Test`) ; le paquet vient de la ligne `package`, les dépendances des lignes `import
-  com.skohscripts.kairos.…` (ramenées au paquet connu le plus long qui les préfixe), les déclarations des lignes de
-  premier niveau (colonne 0) `class`, `interface`, `object`, `fun`, `val`, `typealias`, avec leurs modificateurs, sauf
-  `private`. Pas d'analyse syntaxique : des expressions régulières sur des lignes, suffisantes pour un code formaté de
-  façon constante.
-- **Paquet** : son nom court (sans `com.skohscripts.kairos.`), son module, ses source sets, ses fichiers.
-- **Specs** : chaque `docs/spec/*.md` ; les jetons entre accents graves qui finissent par `.kt` (nom seul ou chemin
-  partiel) relient la spec aux fichiers dont le chemin se termine par ce jeton ; le titre de la spec (première ligne
-  `# …`) est gardé pour la page.
-- **Sorties** : `--index [filtre]` (Markdown, sortie standard), `--html FICHIER` (page), `--json FICHIER` (données, pour
-  un usage futur). `--root` désigne le dépôt (par défaut, deux dossiers au-dessus du script). Date et commit viennent de
-  `--stamp` (la CI passe `$GITHUB_SHA`), sinon rien : la sortie reste déterministe. `--web` (`preview/` par défaut) donne
-  la cible de l'entrée « Web version » du menu du site ; `pages.yml` passe la même valeur qu'aux autres pages.
+- Standard library only; well under a second for the whole code.
 
-### Page (`--html`)
+### Success criteria
 
-- Un seul fichier HTML : CSS et JavaScript en ligne, données en JSON dans un `<script type="application/json">`,
-  polices Roboto servies par le site (`../fonts/roboto_regular.ttf`, `roboto_medium.ttf`, `roboto_bold.ttf`, les noms de
-  `composeResources/font/` copiés par `pages.yml` ; corrigé le 2026-11-15, la première version cherchait
-  `Roboto-Regular.ttf` et se rabattait sur la police du système) avec repli sur la police du système.
-- En-tête du site : logo (`../icon.png`), nom, et le **menu du site** en anglais (onze entrées depuis le
-  2026-12-06, `site-utilisateur.md`), entrée « Code map » courante
-  (`publication.md` § Menu du site ; `menu()`, `test_page_carries_the_site_menu`).
-- **Graphe en SVG**, calculé par le script (pas de mise en page au navigateur) : une colonne par module dans l'ordre des
-  dépendances (`core`, `data`, `ui`, puis les trois applications), une boîte par paquet triée par nom, des courbes de
-  Bézier pour les dépendances ; le JavaScript ne fait que mettre en valeur (classes CSS) au toucher et filtrer.
-- Couleurs : neutres, et le primaire de la charte pour la mise en valeur (`#485D92` clair, `#B1C5FF` sombre, rôles de
-  `docs/DESIGN_SYSTEM.md`) ; aucune autre couleur.
-- Liens vers GitHub : `https://github.com/SKOHscripts/Kairos/blob/main/<chemin>`.
+- R1, R2: the generator's tests in wip (`tools/test_make_code_map.py` of SKOHscripts/wip), and its parity check on
+  this repository on 2026-12-14 (same packages, files, declarations and spec links as the former generator).
+- R3: placeholders, no third-party resource, the menu
+  (`kmp/tools/test_code_map_page.py::CodeMapPageTest::test_holds_the_generator_placeholders`,
+  `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_is_self_contained`,
+  `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_carries_the_site_menu`).
+- R4: the "Pages" workflow is green on `main`, and the page shows the published commit.
 
-### Publication (`pages.yml`)
+### Out of scope / deferred
 
-- Étape « Carte du code » après l'assemblage : `python3 kmp/tools/make_code_map.py --html "$out/code/index.html"
-  --stamp "$GITHUB_SHA"`.
-- Déclencheurs : `docs/spec/**` et `kmp/tools/make_code_map.py` s'ajoutent aux chemins (le code `kmp/**` y est déjà) ;
-  `!kmp/tools/**` reste, le script étant ré-inclus après lui.
-- `metadata.yml` (« Kairos checks », job `metadata`) lance `unittest` sur `kmp/tools/test_*.py` à chaque PR.
+- A call graph between functions: heavy and fragile without a compiler (owner's choice of 2026-11-15).
+- Tests, resources and generated code outside the source sets.
+- An index committed to the repository, or a map per branch or pull request.
+- `--check` of spec citations: the older French specs cite files loosely; it starts when they are rewritten.
 
-### Décisions et pièges tracés
+## 2. Technical solution
 
-- **Générateur maison plutôt qu'un plugin** (choix du propriétaire du 2026-11-15) : une page qui se met à jour seule doit
-  être produite par la CI, sans Claude ; un même script donne aussi l'index de Claude, donc une seule source.
-- **Paquets et fichiers, pas de graphe d'appels** (choix du propriétaire) : lisible, stable d'un commit à l'autre.
-- **Expressions régulières, pas de compilateur** : aucune dépendance, quelques millisecondes ; la convention de
-  formatage du dépôt (déclarations de premier niveau en colonne 0) suffit. Prix : une déclaration écrite autrement
-  (annotation sur la même ligne, par exemple) peut manquer à la liste ; la dépendance reste juste, elle vient des imports.
-- **Index produit à la demande, pas versionné** : toujours juste, rien à régénérer avant un commit.
-- **Graphe calculé en Python** : la page reste statique, déterministe et légère ; pas de bibliothèque de graphes
-  (interdite par la règle « aucune ressource tierce » du site).
-- **Page en anglais** : public des contributeurs ; les specs restent en français (leurs titres sont cités tels quels).
-- **La page n'embarque que les liens entre paquets** en JSON (décidé à l'implémentation) : fichiers, déclarations et specs
-  sont déjà dans le HTML ; embarquer tout doublait le poids (environ 410 Ko contre 330 Ko).
-- **Arcs bornés** : une dépendance entre deux paquets d'un même module est un arc par la droite, borné à l'écart entre
-  deux colonnes pour ne pas passer sur la suivante.
-- **Jeton « … »** : une spec qui abrège un chemin (`kmp/ui/.../ui/guide/TipDialog.kt`) est lue à partir du dernier
-  « ... » ou « … » ; un nom seul (`Tips.kt`) relie tous les fichiers de ce nom.
-- **Déclenchement de `pages.yml`** : `androidApp` et `desktopApp` restent exclus des déclencheurs (ils ne changent pas la
-  page de téléchargement) ; leur carte se met à jour à la publication suivante. Les specs (`docs/spec/**`) et le
-  générateur déclenchent la publication.
+### Design
+
+- The generator, `wip/tools/make_code_map.py`, at the pinned commit of the `wip` submodule, reads `code-map.json`.
+- `kmp/tools/code-map.html`: the former page of `kmp/tools/make_code_map.py` (fonts, palette of the charter, header,
+  menu, search script), turned into a template.
+- `pages.yml`, step "Carte du code": checkout with `submodules: true`, then
+  `python3 wip/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA"`, then `@@WEB@@`
+  replaced by the web entry and a check that no placeholder is left.
+
+### Data model and migrations
+
+None.
+
+### Interfaces
+
+| Command | Effect |
+|---|---|
+| `python3 wip/tools/make_code_map.py --index <filter>` | Index for agents (`CLAUDE.md` § Carte du code). |
+| `python3 wip/tools/make_code_map.py --html <file> --stamp <commit>` | The page, from the template. |
+
+### Traceability
+
+| Req. | Code | Tests |
+|------|------|-------|
+| R1 | `code-map.json` | wip `tools/test_make_code_map.py` |
+| R2 | `code-map.json`, `kmp/tools/code-map.html` | wip `tools/test_make_code_map.py` |
+| R3 | `kmp/tools/code-map.html` | `kmp/tools/test_code_map_page.py::CodeMapPageTest` |
+| R4 | `.github/workflows/pages.yml` | the workflow run |
+
+### Decisions and pitfalls
+
+- **In-house generator rather than a plugin** (owner's choice of 2026-11-15): a page that updates itself is produced by
+  CI, and the same script gives the agents' index, one source.
+- **Packages and files, no call graph** (owner's choice of 2026-11-15): readable and stable from one commit to the next.
+- **The generator of wip, the page of Kairos** (2026-12-14, #313): Kairos keeps its menu, fonts and colours in its
+  template, so wip holds no tool's identity.
+- **Links at the published commit** (2026-12-14): the former page linked to `main`; a page published from a commit now
+  links to the files as they were.
+- **Imports of generated code are not dependencies** (2026-12-14): the former generator matched them by package
+  prefix, which added 17 dependency lines toward `core` and `ui` that do not exist in the sources.
+- **The page embeds only the links between packages** as JSON: files, declarations and specs are already in the HTML
+  (embedding everything doubled the weight, about 410 KB against 330 KB).
+- **Triggers of `pages.yml`**: `androidApp` and `desktopApp` stay out of the triggers (they do not change the download
+  page); their map updates at the next publication. The specs, the template, `code-map.json` and the `wip` pin trigger
+  the publication.
+
+### Open questions
+
+None.
+
+### Impacts on existing specs
+
+- `publication.md` § Menu du site: the menu of the code map is checked by `test_code_map_page.py`.
+- `architecture.md` § tools: `code-map.html` replaces `make_code_map.py`.

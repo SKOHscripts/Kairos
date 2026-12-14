@@ -178,7 +178,7 @@ Résultat : **61 cartes pour 61 fonctionnalités du README**, une à une.
 - « Features in detail » garde ses puces en gras (`readmeFeaturesAreCovered` lit la page entre « ## Features in detail » et
   « ## Feature list ») ; le tableau n'en change pas la lecture (le test ne lit
   que les lignes qui commencent par `- **`).
-- **Procédure à chaque version** (consignée dans `CLAUDE.md`, étape 4, et la skill `kairos-spec`, § 4) : une fonctionnalité visible de
+- **Procédure à chaque version** (consignée dans `CLAUDE.md`, § Les quatre étapes) : une fonctionnalité visible de
   l'utilisateur = une carte (`since` = la version, `platforms`), ses textes dans les six langues, une puce de la page Fonctionnalités (EN et
   FR), une ligne du tableau (EN et FR). Le test échoue sinon.
 
@@ -216,5 +216,5 @@ Résultat : **61 cartes pour 61 fonctionnalités du README**, une à une.
 ### Impacts sur les specs existantes
 
 `visite-guidee.md` (catalogue : `platforms`, une carte par fonctionnalité, le hub inchangé), `accueil.md` (le bouton),
-`navigation-theme.md` (écran secondaire `FEATURES`), `i18n.md` (nouveaux textes, rien d'autre), `CLAUDE.md` et la skill `kairos-spec`
+`navigation-theme.md` (écran secondaire `FEATURES`), `i18n.md` (nouveaux textes, rien d'autre), `CLAUDE.md`
 (procédure de version), `docs/spec/README.md` (index).

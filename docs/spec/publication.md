@@ -414,8 +414,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   en français, `en/features/`… en anglais ; en espagnol, allemand, russe et italien, les pages anglaises, libellé
   suivi de la langue, `hreflang="en"`, jusqu'à leur traduction, #323), **Histoire** (la page « histoire » de la langue ; en espagnol, allemand, russe et italien,
   la page anglaise, libellé suivi de la langue, `hreflang="en"`), **Version web** (`app/`, ou `preview/` tant qu'aucune
-  version stable n'existe : le marqueur `@@WEB@@` que `pages.yml` remplace, aussi dans les pages « histoire » ; la carte
-  du code le reçoit par `--web`), **Carte du code** (`code/`), **Code source** (le dépôt GitHub), **Soutenir** (la page de
+  version stable n'existe : le marqueur `@@WEB@@` que `pages.yml` remplace, aussi dans les pages « histoire » et dans
+  la carte du code), **Carte du code** (`code/`), **Code source** (le dépôt GitHub), **Soutenir** (la page de
   don, la même que l'application, `soutien.md`). L'entrée de la page affichée porte `aria-current="page"`.
   - Forme : à 720 px et plus, une rangée de liens dans l'en-tête ; en dessous, un **bouton « Menu »** (icône Material
     Symbols `menu`, SVG en ligne) qui déplie la liste (`<details>` / `<summary>`), sans JavaScript, comme le reste du
@@ -432,8 +432,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
     quatre langues, les six entrées qui mènent à une page anglaise (Fonctionnalités à Histoire) sont suivies de
     « (en inglés) », « (auf Englisch) », « (на английском) », « (in inglese) ». La carte du code est en anglais.
   - `kmp/tools/validate_menu.py` (lancé par `metadata.yml`) vérifie que chaque page versionnée porte les onze entrées, dans
-    l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes ; `test_make_code_map.py` vérifie le
-    menu de la carte du code.
+    l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes ; `test_code_map_page.py` vérifie le
+    menu du gabarit de la carte du code (`kmp/tools/code-map.html`).
 - `site/index.html` (français), `site/en/`, `site/es/`, `site/de/`, `site/ru/` et `site/it/` (`index.html` chacun, 3.11.0),
   versionnés ; chaque page relie les cinq autres (`<nav>`, `hreflang`) et affiche les captures de `screens/en/`,
   en HTML et CSS seuls (`style.css`) ; `os.js` (facultatif) ajoute `current`
@@ -474,8 +474,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   préversion web sous `preview/`, les polices de
   `kmp/ui/src/commonMain/composeResources/font/` sous `fonts/`, les captures
   des fiches Fastlane sous `screens/fr/` et `screens/en/` (une seule source),
-  la version web stable sous `app/`, et la carte du code sous `code/` (générée par `kmp/tools/make_code_map.py`,
-  `carte-du-code.md`).
+  la version web stable sous `app/`, et la carte du code sous `code/` (générée par le générateur de wip,
+  `wip/tools/make_code_map.py`, depuis le gabarit `kmp/tools/code-map.html`, `carte-du-code.md`).
 - Cible des liens :
   - une release stable de la version 3 ou plus récente (`v3.*`, `v4.*`…) existe : `releases/download/<son tag>`, pas de
     bandeau, « Utiliser Kairos en ligne » vers `app/` ;
@@ -484,7 +484,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
     avant, une app « Kairos Preview » à côté), lien web vers `preview/` ; le texte du bandeau, par langue, est dans le
     script Python de `pages.yml`.
 - Déclenchement : push sur `main` touchant `kmp/**` (hors `androidApp`, `desktopApp` et `tools`, sauf
-  `tools/make_code_map.py`), `docs/spec/**`, `site/**`, `fastlane/**` ou `pages.yml` ; release publiée à la main ; **fin du workflow « Kairos 3
+  le gabarit `tools/code-map.html` et les scripts des pages générées), `code-map.json`, l'épingle `wip`, `docs/spec/**`, `site/**`, `fastlane/**` ou `pages.yml` ; release publiée à la main ; **fin du workflow « Kairos 3
   release »** ; lancement manuel.
 
 ### Politique de confidentialité (`site/en/privacy/index.html`, 2026-11-25, #215)

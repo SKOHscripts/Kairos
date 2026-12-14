@@ -8,7 +8,7 @@ description: Checklist pour ajouter ou modifier un écran, une carte ou un compo
 Références : `CLAUDE.md` (résumé de la charte), `docs/DESIGN_SYSTEM.md`
 (charte complète), `docs/spec/navigation-theme.md` (mise en œuvre Compose),
 `docs/spec/accessibilite.md`, `docs/spec/i18n.md`. Commencer par la skill
-`kairos-spec` : l'écran doit d'abord être décrit dans la spec de son
+`spec` : l'écran doit d'abord être décrit dans la spec de son
 domaine.
 
 ## 1. Composant Material 3 d'abord

@@ -1,11 +1,11 @@
+# Shared by the [wip] suite: maintained in SKOHscripts/wip, never edited in a copy (docs/spec/templates.md there).
 name: Planned work (maintainers)
-description: A scoped follow-up or roadmap item, written as Context / Need / Expected outcome
-labels: ["enhancement"]
+description: A scoped piece of work, written as Context / Need / Done when
 body:
   - type: markdown
     attributes:
       value: |
-        For roadmap items. Follow the repository workflow: specify first in `docs/spec/`, implement, then make the spec match the code (see `CLAUDE.md` and `docs/ROADMAP.md`). Add a **domain label** and, while it is not scheduled, **`needs-decision`** or **`needs-spec`** (or `deferred` for something a spec explicitly leaves out), then pick a milestone.
+        For planned work. Follow the workflow of `CLAUDE.md`: specify first in `docs/spec/`, implement, then make the spec match the code. Add **one type label** (`enhancement`, `bug`, `documentation`, `infrastructure`), a state label while it cannot start (`needs-decision`, `needs-spec`, `deferred`), the domain labels of the repository, and the `suite: N` label when it belongs to the plan of the suite. Then pick a milestone.
   - type: textarea
     id: context
     attributes:
@@ -17,45 +17,16 @@ body:
     id: need
     attributes:
       label: Need
-      description: What a user lives through today, in their words.
+      description: What a user or a contributor lives through today, in their words.
     validations:
       required: true
   - type: textarea
-    id: outcome
+    id: done
     attributes:
-      label: Expected outcome
-      description: Verifiable criteria. Mention the tests, "null by default" settings and unchanged exports, FR/EN strings, and the specs, README and catalogue card to update.
+      label: Done when
+      description: Verifiable criteria, as checkboxes. Name the tests, the specs and the site pages to update.
       placeholder: |
-        - …
-        - Spec updated (`docs/spec/….md`), FR/EN strings, `StringsParityTest` green
+        - [ ] …
+        - [ ] Spec updated (`docs/spec/….md`)
     validations:
       required: true
-  - type: dropdown
-    id: area
-    attributes:
-      label: Domain
-      description: Also apply the matching label (`planning`, `guide`, `statistics`, `recurrence`, `week-view`, `team`, `settings`, `distribution`, `interface`, `accessibility`, `sync`, `android`, `i18n`).
-      options:
-        - planning
-        - guide
-        - statistics
-        - recurrence
-        - week-view
-        - team
-        - settings
-        - distribution
-        - interface
-        - accessibility
-        - sync
-        - android
-        - i18n
-    validations:
-      required: true
-  - type: checkboxes
-    id: constraints
-    attributes:
-      label: Repository constraints checked
-      options:
-        - label: No network permission, free dependencies only (F-Droid), reproducible APK
-        - label: Solo mode stays untouched (export and `TeamIsolationTest`) unless the Team space is the point
-        - label: New settings are "null by default" and absent from exports until used

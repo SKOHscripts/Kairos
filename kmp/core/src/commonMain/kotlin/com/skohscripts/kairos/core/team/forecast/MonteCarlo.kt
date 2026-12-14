@@ -54,7 +54,7 @@ data class ForecastRequest(
 
 /**
  * Simulation de Monte Carlo (docs/spec/equipe-simulation.md § Moteur, skill
- * `kairos-monte-carlo`). Deux temps :
+ * `monte-carlo`). Deux temps :
  *
  * 1. [prepare] fait le travail **unique** : périmètre, calibration, répartition du
  *    backlog si demandée (coûteuse : un plan rejoué par candidat et par tâche ;

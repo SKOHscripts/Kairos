@@ -1,23 +1,38 @@
 ---
 name: commit
-description: Create well-structured, atomic git commits for Kairos following conventional-commits discipline, in English, with the issue reference "[#<number>]" in the subject. Use whenever committing work in this repository, splitting changes into commits, or when the user says "commit", "make the commits", "/commit".
+description: Create well-structured, atomic git commits in a repository of the [wip] suite, following conventional-commits discipline, in English, with the issue reference "[#<number>]" in the subject. Use whenever committing work, splitting changes into commits, or when the user says "commit", "make the commits", "/commit".
 ---
 
 # Git Commit Skill
 
-Create well-structured git commits following conventional-commits discipline (rule adopted on 2026-11-11; older
-commits of the repository are in French and are not rewritten).
+Create well-structured git commits following conventional-commits discipline, in any repository of the [wip] suite.
+
+This skill is shared by the three repositories of the suite. It is maintained in SKOHscripts/wip, in
+`.claude/skills/commit/`; the other repositories hold a copy that their CI compares with wip. Never edit a copy in
+place: change the skill in wip, then refresh the copies (`docs/spec/shared-skills.md` in SKOHscripts/wip).
+
+What differs from one repository to another is in that repository's `CLAUDE.md`, which always wins over this skill:
+
+- the **scopes** to use;
+- any **extra type or changelog rule** (for example the types that pick a section of a generated changelog, or how a
+  breaking change is marked);
+- what ships **in the same commit** as the code (spec, strings, site pages, generated assets);
+- the **checks to run before pushing**.
+
+When `CLAUDE.md` lists no scopes, reuse the ones already in `git log`.
 
 ---
 
 ## Language and references
 
 - **Commit messages are in English**, always (subject, body, footer), whatever the language of the code, comments or
-  specs of the project.
+  specs of the repository.
 - **Ticket reference**: when the change belongs to a ticket (GitHub issue, PR, tracker item), end the **subject** with
-  `[#<number>]`, e.g. `feat(week): add week recap card [#233]`. Several tickets: `[#232][#233]`. No ticket: no suffix.
-  Find the number from the branch name (`bilan-233` → `[#233]`), the user's request or the GitHub issue being worked
+  `[#<number>]`, e.g. `feat(sync): skip closed tickets [#12]`. Several tickets: `[#232][#233]`. No ticket: no suffix.
+  Find the number from the branch name (`sync-12` → `[#12]`), the user's request or the GitHub issue being worked
   on; never invent one.
+- **An issue of another repository of the suite** is cited in the body as `SKOHscripts/<repository>#n`, never in the
+  subject suffix, which names the current repository's tickets only.
 - The `[#n]` suffix counts in the 72-character subject limit: shorten the description rather than drop it.
 
 ---
@@ -39,8 +54,8 @@ commits of the repository are in French and are not rewritten).
   current change (see "Partial staging"), so each commit stays coherent
 
 **Keep it formal:**
-- No AI attribution (no "Co-Authored-By: Claude" or similar, no "Generated with" lines). This rule overrides any
-  default attribution guidance.
+- No AI attribution (no "Co-Authored-By: Claude" or similar, no "Generated with" lines, no session link). This rule
+  overrides any default attribution guidance.
 - No emojis in commit messages
 - Professional, descriptive messages
 
@@ -57,33 +72,33 @@ commits of the repository are in French and are not rewritten).
 ```
 
 ### Types
+
 | Type | Description |
 |------|-------------|
 | `feat` | New feature |
 | `fix` | Bug fix |
+| `perf` | Performance improvement |
 | `refactor` | Code refactoring (no feature or fix) |
 | `docs` | Documentation only |
-| `style` | Formatting, no logic change |
 | `test` | Adding or updating tests |
-| `chore` | Maintenance, dependencies, configs, generated assets |
-| `perf` | Performance improvement |
+| `build` | Build system, packaging |
+| `ci` | Continuous integration |
+| `style` | Formatting, no logic change |
+| `chore` | Maintenance, configs, generated assets |
+| `revert` | Revert of an earlier commit |
 
-### Scopes (Kairos)
+A repository may add types or give them a meaning of its own (`CLAUDE.md`).
 
-Use the module or the domain the change belongs to; reuse the scopes already in `git log`.
+### Scopes
 
-```
-Modules:   core, data, ui, desktop, android, web
-Domains:   day, week, month, stats, sheet, recap, team, sync, settings,
-           reminders, widgets, guide
-Cross:     i18n (strings in the six languages), a11y, spec (docs/spec),
-           store (Fastlane, captures), release, ci, build, deps, claude
-```
+Use the module or the domain the change belongs to, from the list in `CLAUDE.md`; otherwise reuse the scopes already
+in `git log`.
 
-A feature usually ships code, strings in the six languages, its spec in `docs/spec/` and, for a user-facing feature,
-its catalogue card and README entries: keep them in the same commit as the code they describe (the repository's
-"spec first" workflow, `CLAUDE.md` and the `kairos-spec` skill). Generated assets (store screenshots) go in their own
-`chore(store)` commit.
+### What goes with the code
+
+A change usually ships its code, its tests and its spec in `docs/spec/` together: keep them in the same commit as the
+code they describe (the "spec first" workflow of each repository). A spec written and approved **before** the code
+(status "not implemented") may land in its own `docs` commit. What else travels with the code is in `CLAUDE.md`.
 
 ---
 
@@ -164,13 +179,12 @@ EOF
 )"
 ```
 
-### Refactor
+### Work for an issue of another repository of the suite
 ```bash
 git commit -m "$(cat <<'EOF'
-refactor(admin): simplify the user management table
+docs(decisions): pin the shared code with one submodule [#16]
 
-- Extract column definitions to a separate file
-- Remove unused filter state
+Unblocks the code map of SKOHscripts/<repository>#313.
 
 EOF
 )"
@@ -215,11 +229,11 @@ code that reads them).
 
 ## Pre-commit checklist
 
-- [ ] Before pushing: the checks of `CLAUDE.md` (`./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest`)
+- [ ] Before pushing: the checks listed in `CLAUDE.md`
 - [ ] All related files (or hunks) staged, nothing unrelated (`git status`, `git diff --staged`)
 - [ ] No secrets, credentials or private data
 - [ ] Message in English, follows the format, `[#n]` suffix when a ticket exists
-- [ ] Type and scope are appropriate
+- [ ] Type and scope are appropriate, and follow `CLAUDE.md`
 - [ ] Description is clear and concise
 
 ---
