@@ -11,9 +11,9 @@ Specs (à lire **avant** de coder, dans cet ordre) :
    questions ouvertes.
 2. La spec du jalon : `equipe-backlog-suivi.md` (E3), `equipe-charge.md`
    (E4), `equipe-simulation.md` (E5, voir aussi la skill
-   `kairos-monte-carlo`), `equipe-echanges.md` (E6).
+   `monte-carlo`), `equipe-echanges.md` (E6).
 
-Workflow : skill `kairos-spec` (spec d'abord, bijectivité) ; interface :
+Workflow : skill `spec` (spec d'abord, bijectivité) ; interface :
 skill `kairos-ecran`.
 
 ## Décisions de cadrage à ne pas re-trancher

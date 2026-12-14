@@ -179,4 +179,4 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 - `conseils.md` : la concordance avec « le README » devient la concordance avec la page Fonctionnalités.
 - `estimateur-modele.md` : le schéma de l'estimation est une liste sur la page Apprentissage.
 - `carte-du-code.md` : le menu de la carte du code a onze entrées.
-- `CLAUDE.md` et la skill `kairos-spec` : étape 4, une fonctionnalité = carte, puce et ligne de la page Fonctionnalités.
+- `CLAUDE.md` (§ Les quatre étapes) : étape 4, une fonctionnalité = carte, puce et ligne de la page Fonctionnalités.

@@ -83,7 +83,7 @@ sélecteur, coquille ; membres et absences ; backlog, suivi et journal ;
 capacité, charge et répartition ; prévisions et scénarios) et **E6**
 (échanges par fichier : paquets et rapports) ; chacune liste en fin de
 document ses impacts sur les specs ci-dessus, reportés. Skills Claude Code associées : `.claude/skills/kairos-equipe/` et
-`.claude/skills/kairos-monte-carlo/`.
+`.claude/skills/monte-carlo/`.
 
 | Spec | Couvre | Jalon |
 |---|---|---|

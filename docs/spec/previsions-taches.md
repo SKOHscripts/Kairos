@@ -2,7 +2,7 @@
 
 _Rôle : répondre « quand sera-t-elle finie ? » tâche par tâche, en solo comme en équipe, sans jamais donner une date ou
 une durée sans fourchette ; et dire ce qui reste quand une tâche dérape. Fichiers couverts : voir chaque étape (§ 2).
-Skill associée : `.claude/skills/kairos-monte-carlo/`._
+Skill associée : `.claude/skills/monte-carlo/`._
 
 État : **issue #232**, spécifiée et **implémentée le 2026-11-11**, par étapes A à G (une par commit), livrée en 4.1.0.
 
@@ -271,7 +271,7 @@ ligne de tableau dans les deux README (`FeatureCatalogTest`).
   appris sans calendrier ni réglage, et s'expliquent en une phrase (« tes huit derniers mardis »). Écarté : la fenêtre
   de travail des réglages (ce qu'on voudrait faire, pas ce qu'on fait).
 - **Graine = le numéro du jour, non affichée** (écart assumé à la règle « la graine s'affiche », skill
-  `kairos-monte-carlo`) : la phrase ne clignote pas d'une ouverture à l'autre et reste refaisable ; le nombre de tirages
+  `monte-carlo`) : la phrase ne clignote pas d'une ouverture à l'autre et reste refaisable ; le nombre de tirages
   est écrit. Une graine dans une infobulle de 300 dp n'aiderait personne.
 - **Calcul à la demande** (`Lazy`) : la vue Jour se recalcule chaque minute, la prévision seulement au premier
   « Pourquoi ? » ouvert après un changement de données.

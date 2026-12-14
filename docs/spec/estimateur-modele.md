@@ -704,7 +704,7 @@ Décidées le 2026-10-26 à la rédaction de la spec ; **l'activation par défau
   (« d'après ces tâches »). Utilisée seulement faute de voisins, elle garde une explication courte (type, points, effectif).
   Écarté : régression en cœur (moins explicable, plus sensible aux types rares).
 - **Racine plutôt que logarithme** (idf et cible de la régression) : `sqrt` est exacte sur toutes les cibles, `ln` / `exp`
-  ne le sont pas, et la reproductibilité au bit près est une règle (`kairos-monte-carlo`).
+  ne le sont pas, et la reproductibilité au bit près est une règle (`monte-carlo`).
 - **Trigrammes de caractères et idf plutôt que lemmatiseur et mots vides** : six langues à servir, sans dépendance ni liste à
   tenir ; l'idf fait le travail des mots vides à la volée. Écartés : lemmatiseur par langue, liste de mots vides, plongements
   de mots (poids lourds, opaques).

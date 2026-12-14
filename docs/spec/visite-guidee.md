@@ -415,7 +415,7 @@ Fichiers : `ui/app/Demo.kt` (`DemoSource`, `DemoSession`, `openDemo`, `forDemo`)
 ### Règle de livraison
 
 Toute fonctionnalité visible par l'utilisateur (donc dans le README) ajoute ou
-met à jour une carte dans le même changement ; `FeatureCatalogTest` casse sinon (règle consignée dans la skill `kairos-spec`, § 4).
+met à jour une carte dans le même changement ; `FeatureCatalogTest` casse sinon (règle consignée dans `CLAUDE.md`, § Les quatre étapes).
 
 ### Décisions et pièges tracés
 

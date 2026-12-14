@@ -57,7 +57,7 @@ Pour chacun, dans cet ordre :
 2. **Bug, demande ou question ?** Un bug se corrige à part, hors milestone
    de fonctionnalité (voir ROADMAP) ; reproduire par lecture du code et des
    tests quand c'est possible.
-3. **Spec et code** : suivre la skill `kairos-spec` § 0
+3. **Spec et code** : suivre la skill `spec` § 0
    (`grep -rn "<mot-clé>" docs/spec/ kmp/*/src/commonMain/`, sections
    « Décisions et pièges tracés » et « Hors périmètre »). Citer fichier et
    section.
