@@ -267,7 +267,8 @@ data class RepeatRule(
 - **Les semaines ignorent les fériés** : décision de `recurrence.md` (« quotidien et hebdomadaire ignorent les fériés »)
   conservée ; les jours ouvrés passent par l'unité jours.
 - **Beta d'abord** (propriétaire, 2026-12-14) : refonte d'un comportement central et nouveau codage, le cas que
-  `distribution.md` réserve aux betas. `main` passe en `4.8.0-beta.1` quand la refonte est fusionnée.
+  `distribution.md` réserve aux betas. `main` porte `4.8.0-beta.1` dès l'ouverture de la 4.8 (PR #334, 2026-12-14) ; le tag de la beta attend que la refonte
+  soit fusionnée.
 - **Ancien calcul gardé comme oracle de test** plutôt que supprimé sans trace : la seule preuve que « rien ne casse »
   est de comparer, date par date, l'ancien et le nouveau calcul. Il vit dans les tests, jamais dans le code livré.
 - **Carte à part** plutôt que seulement la carte « Récurrence » mise à jour : « Nouveau dans cette version » ne montre
