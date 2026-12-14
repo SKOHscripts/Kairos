@@ -49,11 +49,14 @@ Une version n'est plus « brouillon » quand ses issues ont une spec à jour dan
 
 ### Labels
 
+Les familles communes à la suite (**type**, **état**, **étape de la suite** `suite: N`) viennent de
+`.github/labels.json` de SKOHscripts/wip, la seule liste qui fait foi ; « Kairos labels » (`labels.yml`) les applique
+chaque lundi, sans jamais supprimer un label. Ce dépôt garde les siens :
+
 | Famille | Labels |
 |---|---|
-| Type | `bug`, `enhancement` ; `documentation` (documentation seule) ; `feedback` (retour utilisateur à trier) |
+| Retour | `feedback` (retour utilisateur à trier) |
 | Domaine | `planning`, `guide`, `statistics`, `recurrence`, `week-view`, `team`, `settings`, `distribution`, `interface`, `accessibility`, `sync`, `android`, `i18n` |
-| État (issue non planifiée) | `deferred` (écarté pour l'instant par une spec, reprenable), `needs-decision` (choix produit ou conception à trancher avant de coder), `needs-spec` (spec à écrire avant de coder) |
 | Standard GitHub | `duplicate`, `invalid`, `wontfix`, `question`, `good first issue`, `help wanted` |
 
 ### Une issue propre

@@ -1,0 +1,24 @@
+# Labels communs de la suite (type, état, étape) : ceux de wip/.github/labels.json, à l'épingle du sous-module, appliqués
+# à ce dépôt avec son propre jeton ; crée ou met à jour, ne supprime jamais un label (les domaines restent).
+# docs/spec/labels.md de SKOHscripts/wip, docs/spec/distribution.md § CI.
+name: Kairos labels
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+      - name: Labels communs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 wip/tools/apply_labels.py --repo "$GITHUB_REPOSITORY"
