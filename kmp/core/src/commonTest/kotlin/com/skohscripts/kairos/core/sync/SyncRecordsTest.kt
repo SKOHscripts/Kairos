@@ -1,7 +1,9 @@
 package com.skohscripts.kairos.core.sync
 
+import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
+import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.sync.SyncFixtures.rich
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,6 +27,21 @@ class SyncRecordsTest {
         for (n in scoped.notes) assertEquals(n, SyncRecords.buildNote(n.id, SyncRecords.lift(n, uidOf), idOf))
         for (c in scoped.calendars) assertEquals(c, SyncRecords.buildCalendar(c.id, SyncRecords.lift(c)))
         for (m in scoped.dayMarks) assertEquals(m, SyncRecords.buildDayMark(m.id, SyncRecords.lift(m, uidOf), idOf))
+    }
+
+    @Test
+    fun aCustomRuleTravelsAsItsTextAndAnUnreadableOneReadsNone() {
+        // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : le champ `recurrence` porte son texte, comme un code.
+        val rule = "rrule:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,FR;X-KAIROS-FROM=20261201;X-KAIROS-TRIGGER=DATE"
+        val task = scoped.tasks.first().copy(recurrence = TaskRecurrence.CUSTOM, recurrenceRule = rule, recurrencePeriod = "2026-12-04")
+        val lifted = SyncRecords.lift(task, uidOf)
+        assertEquals("\"$rule\"", lifted.fields["recurrence"])
+        assertEquals(task, SyncRecords.buildTask(task.id, lifted, idOf, task))
+        val block = scoped.blocks.first().copy(recurrence = BlockRecurrence.CUSTOM, recurrenceRule = "rrule:FREQ=DAILY;INTERVAL=3")
+        assertEquals(block, SyncRecords.buildBlock(block.id, SyncRecords.lift(block, uidOf), idOf))
+        // Un texte qu'une autre version ne sait pas lire : « aucune », jamais une erreur.
+        val odd = lifted.copy(fields = lifted.fields + ("recurrence" to "\"rrule:FREQ=HOURLY\""))
+        assertEquals(TaskRecurrence.NONE to "", SyncRecords.buildTask(task.id, odd, idOf, task).let { it.recurrence to it.recurrenceRule })
     }
 
     @Test

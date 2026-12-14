@@ -1,5 +1,7 @@
 package com.skohscripts.kairos.data
 
+import com.skohscripts.kairos.core.model.recurrenceCode
+import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.habit.Habits
 import com.skohscripts.kairos.core.model.ExchangeNote
 import com.skohscripts.kairos.core.model.BlockException
@@ -515,6 +517,7 @@ private data class TaskJson(
         pinnedStart = pinnedStart?.let(LocalDateTime::parse),
         parentId = parentId,
         recurrence = TaskRecurrence.fromCode(recurrence),
+        recurrenceRule = RepeatRule.textOf(recurrence),
         scheduledDate = scheduledDate?.let(LocalDate::parse),
         recurrenceDayOfMonth = recurrenceDayOfMonth,
         recurrenceDayOfWeek = recurrenceDayOfWeek,
@@ -545,7 +548,7 @@ private data class TaskJson(
     companion object {
         fun from(t: Task) = TaskJson(
             t.id, t.title, t.description, t.priority, t.deadline?.toString(), t.projectTag, t.status.code,
-            t.estimatedMinutes, t.pinnedStart?.toString(), t.parentId, t.recurrence.code, t.scheduledDate?.toString(),
+            t.estimatedMinutes, t.pinnedStart?.toString(), t.parentId, t.recurrenceCode, t.scheduledDate?.toString(),
             t.recurrenceDayOfMonth, t.recurrenceDayOfWeek, t.recurrencePeriod, t.taskType, t.fibonacciPoints,
             t.manualTimeSpentMinutes, t.createdAt.toString(), t.updatedAt.toString(),
             encodeSpace(t.space), t.assigneeId, t.progressPercent, t.startedOn?.toString(), t.teamUid,
@@ -588,13 +591,14 @@ private data class BlockJson(
         id, title, LocalDateTime.parse(start), LocalDateTime.parse(end),
         BlockKind.fromCode(kind), BlockRecurrence.fromCode(recurrence), Instant.parse(createdAt),
         sourceId?.let { BlockSource.Imported(it, sourceUid.orEmpty()) },
+        RepeatRule.textOf(recurrence),
     )
 
     companion object {
         fun from(b: TimeBlock): BlockJson {
             val src = b.source as? BlockSource.Imported
             return BlockJson(
-                b.id, b.title, b.start.toString(), b.end.toString(), b.kind.code, b.recurrence.code, b.createdAt.toString(), src?.calendarId, src?.uid,
+                b.id, b.title, b.start.toString(), b.end.toString(), b.kind.code, b.recurrenceCode, b.createdAt.toString(), src?.calendarId, src?.uid,
             )
         }
     }

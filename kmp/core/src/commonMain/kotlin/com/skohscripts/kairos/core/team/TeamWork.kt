@@ -9,9 +9,12 @@ import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
+import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
 import kotlinx.datetime.atTime
 import kotlin.time.Instant
 
@@ -112,6 +115,17 @@ object TeamWork {
                     if (due > horizonEnd) break
                     if (due >= day) dates += due
                 }
+            }
+            TaskRecurrence.CUSTOM -> {
+                // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : les dates de la règle après l'occurrence à faire,
+                // pour les deux déclencheurs (« à date fixe » : celle de la période courante est créée par le calendrier).
+                val rule = rep.repeatRule ?: return dates
+                val origin = rule.start ?: rep.deadline ?: day
+                val after = maxOf(rep.deadline ?: day, day)
+                rule.occurrences(origin, after.plus(DatePeriod(days = 1)), holidays)
+                    .map { it.date }
+                    .takeWhile { it <= horizonEnd && dates.size < MAX_OCCURRENCES_PER_SERIES }
+                    .forEach { dates += it }
             }
             else -> Unit
         }

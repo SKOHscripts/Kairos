@@ -1,0 +1,135 @@
+package com.skohscripts.kairos.core.engine
+
+import com.skohscripts.kairos.core.model.BlockException
+import com.skohscripts.kairos.core.model.BlockRecurrence
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.model.RepeatUnit
+import com.skohscripts.kairos.core.model.Task
+import com.skohscripts.kairos.core.model.TaskRecurrence
+import com.skohscripts.kairos.core.model.TaskStatus
+import com.skohscripts.kairos.core.model.TimeBlock
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.atTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** Règles personnalisées dans le moteur de récurrence (docs/spec/recurrence-personnalisee.md, issue #335). */
+class CustomRecurrenceTest {
+    private val now = Instant.parse("2026-12-14T08:00:00Z")
+    private fun d(y: Int, m: Int, day: Int) = LocalDate(y, m, day)
+
+    private fun task(id: Long, rule: RepeatRule, deadline: LocalDate?, status: TaskStatus = TaskStatus.TODO, seriesId: Long? = null, period: String = "") = Task(
+        id = id, title = "Arroser", recurrence = TaskRecurrence.CUSTOM, recurrenceRule = rule.encode(), deadline = deadline,
+        status = status, seriesId = seriesId, recurrencePeriod = period, priority = 1, fibonacciPoints = 2, createdAt = now, updatedAt = now,
+    )
+
+    @Test
+    fun after_done_gives_the_next_date_of_the_grid_and_restarts_from_today_when_late() {
+        val rule = RepeatRule(RepeatUnit.WEEKS, interval = 2, weekdays = setOf(1, 4), start = d(2026, 12, 15))
+        val done = task(1, rule, d(2026, 12, 15), TaskStatus.DONE)
+        val next = Recurrence.nextOccurrence(done, d(2026, 12, 15), listOf(done), now)!!
+        assertEquals(d(2026, 12, 18), next.deadline)
+        assertEquals(TaskRecurrence.CUSTOM, next.recurrence)
+        assertEquals(done.recurrenceRule, next.recurrenceRule)
+        assertEquals(1L, next.seriesId)
+        // Faite en retard le mercredi 23 : la grille continue (sans dérive), au mardi 29.
+        assertEquals(d(2026, 12, 29), Recurrence.nextOccurrence(done.copy(deadline = d(2026, 12, 18)), d(2026, 12, 23), listOf(done), now)!!.deadline)
+    }
+
+    @Test
+    fun after_n_occurrences_the_series_stops() {
+        val rule = RepeatRule(RepeatUnit.DAYS, count = 2, start = d(2026, 12, 14))
+        val first = task(1, rule, d(2026, 12, 14), TaskStatus.DONE)
+        val second = task(2, rule, d(2026, 12, 15), TaskStatus.DONE, seriesId = 1)
+        assertEquals(d(2026, 12, 15), Recurrence.nextOccurrence(first, d(2026, 12, 14), listOf(first), now)!!.deadline)
+        assertNull(Recurrence.nextOccurrence(second, d(2026, 12, 15), listOf(first, second), now))
+        // Une date de fin passée arrête aussi la série.
+        val until = task(3, RepeatRule(RepeatUnit.DAYS, until = d(2026, 12, 14), start = d(2026, 12, 14)), d(2026, 12, 14), TaskStatus.DONE)
+        assertNull(Recurrence.nextOccurrence(until, d(2026, 12, 14), listOf(until), now))
+    }
+
+    @Test
+    fun a_fixed_date_rule_never_comes_back_on_completion() {
+        val rule = RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(0), trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 12, 14))
+        val done = task(1, rule, d(2026, 12, 14), TaskStatus.DONE, period = "2026-12-14")
+        assertNull(Recurrence.nextOccurrence(done, d(2026, 12, 14), listOf(done), now))
+    }
+
+    @Test
+    fun fixed_date_occurrences_appear_at_the_start_of_their_period_once() {
+        // Toutes les semaines, le mardi et le vendredi, à date fixe, depuis le mardi 15 décembre.
+        val rule = RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(1, 4), trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 12, 15))
+        val first = task(1, rule, d(2026, 12, 15), period = "2026-12-15")
+        // Le mardi 15 : le vendredi de la même semaine apparaît aussi.
+        val week = Recurrence.calendarOccurrences(listOf(first), d(2026, 12, 15), emptySet(), now)
+        assertEquals(listOf(d(2026, 12, 18)), week.map { it.deadline })
+        assertEquals("2026-12-18", week.single().recurrencePeriod)
+        assertEquals(1L, week.single().seriesId)
+        // Une fois créée, rien de plus cette semaine-là ; le lundi suivant, les deux de la semaine, même si rien n'est fait.
+        val friday = week.single().copy(id = 2)
+        assertTrue(Recurrence.calendarOccurrences(listOf(first, friday), d(2026, 12, 17), emptySet(), now).isEmpty())
+        assertEquals(
+            listOf(d(2026, 12, 22), d(2026, 12, 25)),
+            Recurrence.calendarOccurrences(listOf(first, friday), d(2026, 12, 21), emptySet(), now).map { it.deadline },
+        )
+        // « Seulement celle-ci » : le filigrane de la série écarte l'occurrence.
+        assertEquals(
+            listOf(d(2026, 12, 25)),
+            Recurrence.calendarOccurrences(listOf(first, friday), d(2026, 12, 21), emptySet(), now, mapOf(Recurrence.customSeriesKey(1) to "2026-12-22"))
+                .map { it.deadline },
+        )
+    }
+
+    @Test
+    fun a_fixed_date_month_moves_back_to_the_previous_workday_and_keeps_its_nominal_key() {
+        // Le 1er de chaque mois à date fixe : août 2026 commence un samedi, l'occurrence recule au vendredi 31 juillet,
+        // et sa clé reste le 1er août.
+        val rule = RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 1, trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 6, 1))
+        val june = task(1, rule, d(2026, 6, 1), period = "2026-06-01")
+        val july = task(2, rule, d(2026, 7, 1), period = "2026-07-01", seriesId = 1)
+        val august = Recurrence.calendarOccurrences(listOf(june, july), d(2026, 8, 3), emptySet(), now).single()
+        assertEquals(d(2026, 7, 31), august.deadline)
+        assertEquals("2026-08-01", august.recurrencePeriod)
+    }
+
+    @Test
+    fun the_first_fixed_date_occurrence_is_the_one_whose_period_is_not_over() {
+        val monthly = RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 10, trigger = RepeatTrigger.FIXED_DATE)
+        // Partie le 10 décembre, enregistrée le 14 : décembre n'est pas fini, la tâche est celle de décembre (déjà en retard).
+        assertEquals(d(2026, 12, 10), Recurrence.firstCustomOccurrence(monthly, d(2026, 12, 10), d(2026, 12, 14), emptySet())!!.nominal)
+        val daily = RepeatRule(RepeatUnit.DAYS, trigger = RepeatTrigger.FIXED_DATE)
+        assertEquals(d(2026, 12, 14), Recurrence.firstCustomOccurrence(daily, d(2026, 12, 10), d(2026, 12, 14), emptySet())!!.nominal)
+    }
+
+    @Test
+    fun legacy_series_are_untouched_by_custom_series() {
+        val legacy = Task(
+            id = 5, title = "Note de frais", recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 23,
+            deadline = d(2026, 11, 23), recurrencePeriod = "2026-11", createdAt = now, updatedAt = now,
+        )
+        val custom = task(1, RepeatRule(RepeatUnit.DAYS, trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 12, 14)), d(2026, 12, 14), period = "2026-12-14")
+        val created = Recurrence.calendarOccurrences(listOf(legacy, custom), d(2026, 12, 15), emptySet(), now)
+        assertEquals(listOf(TaskRecurrence.MONTHLY_ON_DAY to d(2026, 12, 23), TaskRecurrence.CUSTOM to d(2026, 12, 15)), created.map { it.recurrence to it.deadline })
+        assertEquals("2026-12", created.first().recurrencePeriod)
+    }
+
+    @Test
+    fun a_custom_slot_follows_its_rule_and_its_exceptions() {
+        val rule = RepeatRule(RepeatUnit.WEEKS, interval = 2, weekdays = setOf(1, 3))
+        val tpl = TimeBlock(
+            7, "Sport", d(2026, 12, 15).atTime(LocalTime(18, 0)), d(2026, 12, 15).atTime(LocalTime(19, 0)),
+            recurrence = BlockRecurrence.CUSTOM, recurrenceRule = rule.encode(), createdAt = now,
+        )
+        val skip = BlockException(1, 7, d(2026, 12, 17), skipped = true, createdAt = now)
+        val days = Recurrence.expandRecurringBlocks(listOf(tpl), d(2026, 12, 14), d(2027, 1, 3), exceptions = listOf(skip)).map { it.start.date }
+        assertEquals(listOf(d(2026, 12, 15), d(2026, 12, 29), d(2026, 12, 31)), days)
+        assertTrue(Recurrence.occursOn(tpl, d(2026, 12, 29)))
+        assertTrue(!Recurrence.occursOn(tpl, d(2026, 12, 22)))
+        assertTrue(!Recurrence.occursOn(tpl, d(2026, 12, 8)))
+    }
+}

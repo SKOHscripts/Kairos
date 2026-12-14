@@ -1,5 +1,6 @@
 package com.skohscripts.kairos.data
 
+import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.connections.CalendarConnection
 import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.ConnectionError
@@ -75,6 +76,7 @@ internal fun TaskRow.toModel() = Task(
     pinnedStart = pinned_start.localDateTime(),
     parentId = parent_id,
     recurrence = TaskRecurrence.fromCode(recurrence),
+    recurrenceRule = RepeatRule.textOf(recurrence),
     scheduledDate = scheduled_date.localDate(),
     recurrenceDayOfMonth = recurrence_day_of_month?.toInt(),
     recurrenceDayOfWeek = recurrence_day_of_week?.toInt(),
@@ -150,6 +152,7 @@ internal fun BlockRow.toModel() = TimeBlock(
     end = LocalDateTime.parse(end),
     kind = BlockKind.fromCode(kind),
     recurrence = BlockRecurrence.fromCode(recurrence),
+    recurrenceRule = RepeatRule.textOf(recurrence),
     createdAt = created_at.instant(),
     source = source_id?.let { BlockSource.Imported(it, source_uid.orEmpty()) },
 )

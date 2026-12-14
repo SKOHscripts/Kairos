@@ -2,11 +2,14 @@ package com.skohscripts.kairos.core.engine
 
 import com.skohscripts.kairos.core.model.BlockException
 import com.skohscripts.kairos.core.model.BlockRecurrence
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatTrigger
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.core.model.TimeBlock
+import com.skohscripts.kairos.core.model.repeatRule
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -106,6 +109,7 @@ object Recurrence {
      * L'identifiant rendu vaut 0 (attribué par la base).
      */
     fun nextOccurrence(task: Task, today: LocalDate, existing: List<Task>, now: Instant, holidays: Set<LocalDate> = emptySet()): Task? {
+        if (task.recurrence == TaskRecurrence.CUSTOM) return nextCustomOccurrence(task, today, existing, now, holidays)
         if (task.recurrence !in COMPLETION_RULES) return null
         val base = maxOf(task.deadline ?: today, today)
         val anchor = if (task.recurrence == TaskRecurrence.WEEKLY) {
@@ -151,6 +155,57 @@ object Recurrence {
             updatedAt = now,
         )
     }
+
+    /**
+     * Occurrence suivante d'une tâche à règle personnalisée « une fois celle-ci faite » (docs/spec/recurrence-personnalisee.md) :
+     * la première date de la règle après `max(échéance, aujourd'hui)` (pas de rattrapage en rafale), sur la grille partie de la
+     * date de départ de la règle (sans dérive) ; `null` pour une règle « à date fixe » (le calendrier les crée,
+     * [calendarOccurrences]), une série finie (date de fin passée, ou [RepeatRule.count] occurrences déjà dans la série) ou une
+     * occurrence identique déjà à faire.
+     */
+    private fun nextCustomOccurrence(task: Task, today: LocalDate, existing: List<Task>, now: Instant, holidays: Set<LocalDate>): Task? {
+        val rule = task.repeatRule ?: return null
+        if (rule.trigger != RepeatTrigger.AFTER_DONE) return null
+        val origin = rule.start ?: task.deadline ?: today
+        val series = task.seriesId ?: task.id
+        rule.count?.let { count ->
+            val members = existing.count { it.id == series || it.seriesId == series }.coerceAtLeast(1)
+            if (members >= count) return null
+        }
+        val base = maxOf(task.deadline ?: today, today)
+        val deadline = rule.copy(count = null).nextAfter(origin, base, holidays) ?: return null
+        val duplicate = existing.any {
+            it.title == task.title && it.recurrence == task.recurrence && it.deadline == deadline && it.status == TaskStatus.TODO
+        }
+        if (duplicate) return null
+        return copyForOccurrence(task, deadline, now).copy(
+            seriesId = if (task.origin == null) task.seriesId ?: task.id else null,
+            habitSince = task.habitSince,
+            habitAfter = task.habitAfter,
+        )
+    }
+
+    /** Copie d'une occurrence de série personnalisée : mêmes champs que les autres règles, règle comprise, échéance [deadline]. */
+    private fun copyForOccurrence(rep: Task, deadline: LocalDate, now: Instant): Task = Task(
+        id = 0,
+        title = rep.title,
+        description = rep.description,
+        priority = rep.priority,
+        fibonacciPoints = rep.fibonacciPoints,
+        taskType = rep.taskType,
+        deadline = deadline,
+        scheduledDate = deadline,
+        pinnedStart = shiftPinned(rep.pinnedStart, deadline),
+        projectTag = rep.projectTag,
+        estimatedMinutes = rep.estimatedMinutes,
+        recurrence = TaskRecurrence.CUSTOM,
+        recurrenceRule = rep.recurrenceRule,
+        parentId = rep.parentId,
+        space = rep.space,
+        assigneeId = rep.assigneeId,
+        createdAt = now,
+        updatedAt = now,
+    )
 
     /** « Décaler » : jour ouvré suivant l'échéance, ou aujourd'hui si absente ou dépassée. */
     fun nextSnoozeDate(deadline: LocalDate?, today: LocalDate, holidays: Set<LocalDate> = emptySet()): LocalDate {
@@ -224,8 +279,65 @@ object Recurrence {
                 createdAt = now,
                 updatedAt = now,
             )
-        }
+        } + customCalendarOccurrences(tasks, today, holidays, now, dismissed)
     }
+
+    /**
+     * Occurrences « à date fixe » des séries personnalisées (docs/spec/recurrence-personnalisee.md § Quand la suivante apparaît) :
+     * chaque date de la règle dont la période ([RepeatRule.periodStart] … [RepeatRule.periodEnd]) contient [today], jamais avant
+     * la date de départ, pas encore couverte (une occurrence de la série a cette clé, la date nominale ISO, dans
+     * `recurrencePeriod`) ni écartée (filigrane `rule:<série>` ≥ clé, « Seulement celle-ci »). Champs hérités du membre le plus
+     * récent, règle comprise. Jamais de rattrapage des périodes passées.
+     */
+    private fun customCalendarOccurrences(
+        tasks: List<Task>,
+        today: LocalDate,
+        holidays: Set<LocalDate>,
+        now: Instant,
+        dismissed: Map<String, String>,
+    ): List<Task> = customCalendarSeries(tasks).flatMap { (series, members) ->
+        val rep = members.maxBy { it.id }
+        val rule = rep.repeatRule ?: return@flatMap emptyList()
+        val origin = rule.start ?: members.mapNotNull { it.deadline }.minOrNull() ?: return@flatMap emptyList()
+        val covered = members.map { it.recurrencePeriod }.filter { it.isNotEmpty() }.toSet()
+        val watermark = dismissed[customSeriesKey(series)].orEmpty()
+        rule.occurrences(origin, today.plus(DatePeriod(days = -CUSTOM_LOOKBACK_DAYS)), holidays)
+            .takeWhile { rule.periodStart(it.nominal) <= today }
+            .filter { today < rule.periodEnd(it.nominal) }
+            .filter { it.nominal.toString().let { key -> key !in covered && key > watermark } }
+            .map { occ ->
+                copyForOccurrence(rep, occ.date, now).copy(
+                    recurrencePeriod = occ.nominal.toString(),
+                    seriesId = if (rep.origin == null) rep.seriesId ?: rep.id else null,
+                )
+            }
+            .toList()
+    }
+
+    /** Une période (au plus un mois et quelques jours de recul) : bornes de la recherche des occurrences « à date fixe » du jour. */
+    private const val CUSTOM_LOOKBACK_DAYS = 45
+
+    /**
+     * Séries personnalisées « à date fixe » de premier niveau : tâches [TaskRecurrence.CUSTOM] dont la règle est
+     * [RepeatTrigger.FIXED_DATE], groupées par série (`seriesId`, sinon l'identifiant de la première tâche). Une série dont un
+     * membre a une mère est écartée, comme pour « le N du mois » (issue #282).
+     */
+    private fun customCalendarSeries(tasks: List<Task>): Map<Long, List<Task>> {
+        val series = LinkedHashMap<Long, MutableList<Task>>()
+        tasks.filter { it.recurrence == TaskRecurrence.CUSTOM && it.repeatRule?.trigger == RepeatTrigger.FIXED_DATE }
+            .forEach { series.getOrPut(it.seriesId ?: it.id) { mutableListOf() } += it }
+        return series.filterValues { members -> members.none { it.parentId != null } }
+    }
+
+    /** Clé du filigrane d'une série personnalisée (`Settings.recurrence.skipIgnored`), « Seulement celle-ci ». */
+    fun customSeriesKey(series: Long): String = "rule:$series"
+
+    /**
+     * La première occurrence « à date fixe » d'une règle personnalisée enregistrée à partir de [origin] : celle dont la période
+     * n'est pas finie à [today] (elle naîtrait sinon en retard) ; `null` si la série est déjà finie.
+     */
+    fun firstCustomOccurrence(rule: RepeatRule, origin: LocalDate, today: LocalDate, holidays: Set<LocalDate>) =
+        rule.occurrences(origin, origin, holidays).firstOrNull { today < rule.periodEnd(it.nominal) }
 
     /** Fenêtre de l'avis des mois sautés : douze mois en arrière au plus (docs/spec/recurrence.md § Avis des mois sautés). */
     const val SKIPPED_LOOKBACK_MONTHS = 12
@@ -301,6 +413,7 @@ object Recurrence {
 
     /** Les membres de la série « le N du mois » de [task] (elle comprise) ; vide si elle n'en est pas un (issue #282). */
     fun calendarSeriesOf(tasks: List<Task>, task: Task): List<Task> {
+        if (task.recurrence == TaskRecurrence.CUSTOM) return customCalendarSeries(tasks)[task.seriesId ?: task.id].orEmpty()
         val day = task.recurrenceDayOfMonth ?: return emptyList()
         if (task.recurrence != TaskRecurrence.MONTHLY_ON_DAY) return emptyList()
         return calendarSeries(tasks)[SeriesKey(task.title, day, task.space)].orEmpty()
@@ -315,8 +428,12 @@ object Recurrence {
      * 0, mère à poser par le dépôt, sans récurrence, échéance et jour de l'occurrence. Vide si aucune occurrence n'en avait.
      */
     fun calendarSubtasks(tasks: List<Task>, occurrence: Task, now: Instant): List<Task> {
-        val day = occurrence.recurrenceDayOfMonth ?: return emptyList()
-        val members = calendarSeries(tasks)[SeriesKey(occurrence.title, day, occurrence.space)].orEmpty()
+        val members = if (occurrence.recurrence == TaskRecurrence.CUSTOM) {
+            occurrence.seriesId?.let { customCalendarSeries(tasks)[it] }.orEmpty()
+        } else {
+            val day = occurrence.recurrenceDayOfMonth ?: return emptyList()
+            calendarSeries(tasks)[SeriesKey(occurrence.title, day, occurrence.space)].orEmpty()
+        }
         val withChildren = members.sortedByDescending { it.id }.firstOrNull { m -> tasks.any { it.parentId == m.id } } ?: return emptyList()
         return tasks.filter { it.parentId == withChildren.id }.sortedBy { it.id }.map { c ->
             Task(
@@ -360,6 +477,15 @@ object Recurrence {
         val out = mutableListOf<TimeBlock>()
         for (tpl in templates) {
             if (tpl.recurrence == BlockRecurrence.NONE) continue
+            if (tpl.recurrence == BlockRecurrence.CUSTOM) {
+                // Règle personnalisée : ses dates sur la plage, d'un coup (docs/spec/recurrence-personnalisee.md).
+                val rule = tpl.repeatRule ?: continue
+                for (day in rule.dates(tpl.start.date, maxOf(rangeStart, tpl.start.date), rangeEnd, holidays)) {
+                    val exception = byDay[tpl.id to day]
+                    if (exception?.skipped != true) out += occurrence(tpl, day, exception)
+                }
+                continue
+            }
             var day = maxOf(rangeStart, tpl.start.date)
             while (day <= rangeEnd) {
                 if (occursOn(tpl, day, holidays)) {
@@ -398,6 +524,7 @@ object Recurrence {
                 monthlyDayOccurrence(origin, day, holidays) == day || monthlyDayOccurrence(origin, next, holidays) == day
             }
             BlockRecurrence.MONTHLY_WEEKDAY -> Workdays.weekday(day) == Workdays.weekday(origin) && hasRank(day, weekdayRank(origin))
+            BlockRecurrence.CUSTOM -> tpl.repeatRule?.dates(origin, day, day, holidays)?.isNotEmpty() == true
         }
     }
 

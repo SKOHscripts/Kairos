@@ -5,6 +5,10 @@ import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.team.exchange.ProposalState
 import com.skohscripts.kairos.core.team.exchange.ProposalDecision
 import com.skohscripts.kairos.core.model.ExchangeNote
+import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.core.model.recurrenceCode
+import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.model.RepeatRule
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.skohscripts.kairos.core.KairosBuild
@@ -432,6 +436,15 @@ class KairosRepository(
      */
     suspend fun skipCalendarMonth(taskId: Long) {
         val task = find(taskId) ?: return
+        if (task.recurrence == TaskRecurrence.CUSTOM) {
+            // Règle personnalisée « à date fixe » (4.8.0) : « Seulement celle-ci », filigrane de la série à la clé de l'occurrence.
+            val period = task.recurrencePeriod
+            deleteOccurrence(taskId)
+            if (period.isEmpty()) return
+            val key = Recurrence.customSeriesKey(task.seriesId ?: task.id)
+            updateRecurrence { r -> r.copy(skipIgnored = r.skipIgnored + (key to maxOf(period, r.skipIgnored[key].orEmpty()))) }
+            return
+        }
         val month = Recurrence.occurrencePeriod(task)
         val day = task.recurrenceDayOfMonth
         deleteOccurrence(taskId)
@@ -518,7 +531,10 @@ class KairosRepository(
                     estimatedMinutes = edit.estimatedMinutes?.takeIf { it > 0 },
                     projectTag = edit.projectTag.trim(),
                     taskType = edit.taskType.trim(),
-                    recurrence = edit.recurrence,
+                    // Règle personnalisée (4.8.0) : son texte, toujours parti d'une date (celle de l'échéance, sinon d'aujourd'hui) ;
+                    // illisible, la tâche n'a pas de règle (elle se relirait « aucune »).
+                    recurrence = if (edit.recurrence == TaskRecurrence.CUSTOM && customRuleText(edit).isEmpty()) TaskRecurrence.NONE else edit.recurrence,
+                    recurrenceRule = if (edit.recurrence == TaskRecurrence.CUSTOM) customRuleText(edit) else "",
                     // Le jour du mois saisi ne vaut que pour la série calendaire ; les ancres de la récurrence
                     // hebdomadaire et mensuelle sont le jour de l'échéance (recurrence.md, issue #197).
                     // Échéance inchangée (fiche de l'occurrence de février enregistrée telle quelle) : l'ancre reste, sinon
@@ -564,6 +580,24 @@ class KairosRepository(
                     deadline = Recurrence.calendarDeadline(seriesDay, month, holidays)
                 }
                 updated = updated.copy(deadline = deadline, scheduledDate = updated.scheduledDate ?: deadline, recurrencePeriod = Recurrence.period(month))
+            }
+            // Règle personnalisée « à date fixe » enregistrée sans période (docs/spec/recurrence-personnalisee.md) : la tâche EST la
+            // première occurrence dont la période n'est pas finie ; sinon le calendrier en créerait une seconde.
+            // Règle changée vers ou depuis une règle personnalisée : l'ancienne clé de période ne vaut plus (mois « 2026-12 » d'une
+            // série « le N du mois », date nominale d'une règle personnalisée) ; la tâche est replacée sur la nouvelle règle.
+            if ((updated.recurrence == TaskRecurrence.CUSTOM || task.recurrence == TaskRecurrence.CUSTOM) && updated.recurrenceCode != task.recurrenceCode) {
+                updated = updated.copy(recurrencePeriod = "")
+            }
+            val customRule = updated.repeatRule
+            if (customRule != null && customRule.trigger == RepeatTrigger.FIXED_DATE && updated.recurrencePeriod.isEmpty()) {
+                val origin = customRule.start ?: updated.deadline ?: today()
+                Recurrence.firstCustomOccurrence(customRule, origin, today(), holidaysNow())?.let { first ->
+                    updated = updated.copy(
+                        deadline = first.date,
+                        scheduledDate = updated.scheduledDate ?: first.date,
+                        recurrencePeriod = first.nominal.toString(),
+                    )
+                }
             }
             // Priorité imposée (docs/spec/sous-taches.md) : jamais moins prioritaire que ses ancêtres.
             // Échéance bornée (§ Échéance) : une sous-tâche ne finit jamais après ses ancêtres.
@@ -735,7 +769,7 @@ class KairosRepository(
     /** Créneau (réunion ou deep work, ponctuel ou modèle récurrent) ; refusé si la fin n'est pas après le début. */
     suspend fun createBlock(edit: BlockEdit): Boolean {
         if (edit.end <= edit.start) return false
-        write { queries.insertTimeBlock(edit.title.trim(), edit.start.toString(), edit.end.toString(), edit.kind.code, edit.recurrence.code, now()) }
+        write { queries.insertTimeBlock(edit.title.trim(), edit.start.toString(), edit.end.toString(), edit.kind.code, edit.recurrenceCode, now()) }
         return true
     }
 
@@ -747,7 +781,7 @@ class KairosRepository(
         // Un créneau importé ne se modifie pas : le prochain import l'écraserait (docs/spec/connexions-externes.md).
         if (edit.end <= edit.start || state.value.timeBlocks.none { it.id == blockId && !it.imported }) return false
         write {
-            queries.updateTimeBlock(edit.title.trim(), edit.start.toString(), edit.end.toString(), edit.kind.code, edit.recurrence.code, blockId)
+            queries.updateTimeBlock(edit.title.trim(), edit.start.toString(), edit.end.toString(), edit.kind.code, edit.recurrenceCode, blockId)
             if (edit.recurrence == BlockRecurrence.NONE) queries.deleteExceptionsOfBlock(blockId)
         }
         return true
@@ -901,7 +935,7 @@ class KairosRepository(
             } else {
                 val title = if (hideTitles) "" else event.title
                 if (b.title != title || b.end != event.end) {
-                    queries.updateTimeBlock(title, b.start.toString(), event.end.toString(), b.kind.code, b.recurrence.code, b.id)
+                    queries.updateTimeBlock(title, b.start.toString(), event.end.toString(), b.kind.code, b.recurrenceCode, b.id)
                     changed = true
                 }
             }
@@ -2034,7 +2068,7 @@ class KairosRepository(
         for (t in snapshot.tasks) {
             queries.insertTaskWithId(
                 t.id, t.title, t.description, t.priority?.toLong(), t.deadline.store(), t.projectTag, t.status.code,
-                t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrence.code,
+                t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrenceCode,
                 t.scheduledDate.store(), t.recurrenceDayOfMonth?.toLong(), t.recurrenceDayOfWeek?.toLong(),
                 t.recurrencePeriod, t.taskType, t.fibonacciPoints?.toLong(), t.manualTimeSpentMinutes?.toLong(),
                 t.createdAt.store(), t.updatedAt.store(), t.space.code.toLong(), t.assigneeId,
@@ -2062,7 +2096,7 @@ class KairosRepository(
         }
         for (b in snapshot.timeBlocks) {
             queries.insertTimeBlockWithId(
-                b.id, b.title, b.start.toString(), b.end.toString(), b.kind.code, b.recurrence.code, b.createdAt.store(),
+                b.id, b.title, b.start.toString(), b.end.toString(), b.kind.code, b.recurrenceCode, b.createdAt.store(),
                 (b.source as? BlockSource.Imported)?.calendarId, (b.source as? BlockSource.Imported)?.uid,
             )
         }
@@ -2130,7 +2164,7 @@ class KairosRepository(
         val t = if (task.space == TaskSpace.TEAM && task.teamUid == null) task.copy(teamUid = Uuid.random().toString()) else task
         queries.insertTask(
             t.title, t.description, t.priority?.toLong(), t.deadline.store(), t.projectTag, t.status.code,
-            t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrence.code,
+            t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrenceCode,
             t.scheduledDate.store(), t.recurrenceDayOfMonth?.toLong(), t.recurrenceDayOfWeek?.toLong(),
             t.recurrencePeriod, t.taskType, t.fibonacciPoints?.toLong(), t.manualTimeSpentMinutes?.toLong(),
             now(), now(), t.space.code.toLong(), t.assigneeId, t.progressPercent?.toLong(), t.startedOn.store(), t.teamUid,
@@ -2177,7 +2211,7 @@ class KairosRepository(
     private suspend fun updateRow(t: Task, touch: Boolean = true) {
         queries.updateTask(
             t.title, t.description, t.priority?.toLong(), t.deadline.store(), t.projectTag, t.status.code,
-            t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrence.code,
+            t.estimatedMinutes?.toLong(), t.pinnedStart.store(), t.parentId, t.recurrenceCode,
             t.scheduledDate.store(), t.recurrenceDayOfMonth?.toLong(), t.recurrenceDayOfWeek?.toLong(),
             t.recurrencePeriod, t.taskType, t.fibonacciPoints?.toLong(), t.manualTimeSpentMinutes?.toLong(),
             if (touch) now() else t.updatedAt.store(), t.space.code.toLong(), t.assigneeId, t.progressPercent?.toLong(),
@@ -2602,6 +2636,15 @@ class KairosRepository(
  */
 data class EditBase(val task: Task, val blockers: Set<Long>)
 
+/**
+ * Le texte de la règle personnalisée de [edit] : celui de la fiche, avec une date de départ (l'échéance, sinon aujourd'hui) s'il
+ * n'en a pas ; vide s'il est illisible (la tâche n'a alors pas de règle lisible et se lit « aucune »).
+ */
+private fun customRuleText(edit: TaskEdit): String {
+    val rule = RepeatRule.decode(edit.recurrenceRule) ?: return ""
+    return (if (rule.start != null) rule else rule.copy(start = edit.deadline ?: edit.pinDay)).encode()
+}
+
 data class TaskEdit(
     val title: String,
     val description: String = "",
@@ -2613,6 +2656,8 @@ data class TaskEdit(
     val taskType: String = "",
     val scheduledDate: LocalDate? = null,
     val recurrence: TaskRecurrence = TaskRecurrence.NONE,
+    /** Texte `rrule:` d'une règle personnalisée ([TaskRecurrence.CUSTOM]) ; ignoré sinon. */
+    val recurrenceRule: String = "",
     val recurrenceDayOfMonth: Int? = null,
     val pinTime: LocalTime? = null,
     val pinDay: LocalDate,
@@ -2712,4 +2757,9 @@ data class BlockEdit(
     val end: LocalDateTime,
     val kind: BlockKind = BlockKind.BUSY,
     val recurrence: BlockRecurrence = BlockRecurrence.NONE,
-)
+    /** Texte `rrule:` d'une règle personnalisée ([BlockRecurrence.CUSTOM]) ; ignoré sinon. */
+    val recurrenceRule: String = "",
+) {
+    /** La valeur stockée : le code, ou le texte de la règle personnalisée (illisible : ponctuel). */
+    val recurrenceCode: String get() = if (recurrence == BlockRecurrence.CUSTOM) RepeatRule.textOf(recurrenceRule) else recurrence.code
+}
