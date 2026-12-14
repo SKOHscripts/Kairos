@@ -1,22 +1,44 @@
 # Changelog
 
-## [4.7.0](https://github.com/SKOHscripts/Kairos/compare/v4.6.1...v4.7.0) (2026-12-06)
+## [4.7.0-beta.1](https://github.com/SKOHscripts/Kairos/compare/v4.6.1...v4.7.0-beta.1) (2026-12-14)
 
 
 ### Features
 
-* **site:** add a Roadmap page built from the version milestones [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([7aad07e](https://github.com/SKOHscripts/Kairos/commit/7aad07e0cc5f2d6468325fb637ff86569f760980))
+* **android:** add Interrupted to the timer notification [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([26712bf](https://github.com/SKOHscripts/Kairos/commit/26712bf6b376e21e1b179b1b9bf702d8476446ee))
+* **recap:** add a Period mode over the last 7 or 30 days or a range ([9376b41](https://github.com/SKOHscripts/Kairos/commit/9376b4193ea729277b28a5624c51b64c163b4f2f))
 * **site:** add Features, Install, Machine learning and Settings pages [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([38369ff](https://github.com/SKOHscripts/Kairos/commit/38369fff71cb17cf52ce5edc06a3ed051ebbc8a6))
+* **site:** add a Roadmap page built from the version milestones [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([7aad07e](https://github.com/SKOHscripts/Kairos/commit/7aad07e0cc5f2d6468325fb637ff86569f760980))
 * **site:** publish the user pages and add them to the site menu [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([16ec261](https://github.com/SKOHscripts/Kairos/commit/16ec26129785002f18c3a46b14a11738430920e2))
+* **timer:** add a resume note written from the Now card or the mini window ([9760e1e](https://github.com/SKOHscripts/Kairos/commit/9760e1e52bddd4a23ce9ddb6481fd57f06ff7059))
+* **timer:** count continuous work across tasks and ring the break at the task end ([929f343](https://github.com/SKOHscripts/Kairos/commit/929f3436b0cc962ab47d3256f4bbebdebd6039d3))
+* **timer:** show the running timer in a mini window on desktop [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([4dc26cd](https://github.com/SKOHscripts/Kairos/commit/4dc26cd2c655ff5ed3dd18b6fc022a1cab094179))
+* **timer:** show the scientific sources behind the pomodoro breaks ([49ef524](https://github.com/SKOHscripts/Kairos/commit/49ef5240961ae411c08e143425f655c7f4d9daae))
+
+
+### Bug fixes
+
+* **guide:** list the resume note and the Android Interrupted action on the mini window card ([a66da6e](https://github.com/SKOHscripts/Kairos/commit/a66da6e23a47c4307d6cfcbdb7f345a94cf6289f))
+* **settings:** explain what the pomodoro setting does [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([7e07526](https://github.com/SKOHscripts/Kairos/commit/7e0752661a4d6908a3fd4e7b821e75415a7d8862))
 
 
 ### Specs and documentation
 
 * **claude:** document user content on the site first [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([bf262fe](https://github.com/SKOHscripts/Kairos/commit/bf262feaf4cf8600ce20db73274b9ea35846c901))
 * **readme:** link each user section to its page on the site [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([c13c107](https://github.com/SKOHscripts/Kairos/commit/c13c10745f030b7043c7ae8b29449fb8add32487))
+* **roadmap:** plan CalDAV tasks in 4.11.0 [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([4b81bb4](https://github.com/SKOHscripts/Kairos/commit/4b81bb44731c4e017674a588ea561696858d0023))
 * **roadmap:** plan the [wip] suite issues in 4.7.0 to 4.10.0 [[#312](https://github.com/SKOHscripts/Kairos/issues/312)] ([05cf906](https://github.com/SKOHscripts/Kairos/commit/05cf906d470878986b35f9e51e2d975ebc208cc1))
+* **roadmap:** plan the visible timer in 4.7.0 [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([9ce02da](https://github.com/SKOHscripts/Kairos/commit/9ce02dab776cee259dd2545a1cc5419a7344c08a))
+* **roadmap:** ship 4.7.0 as a beta first, [#312](https://github.com/SKOHscripts/Kairos/issues/312) and [#313](https://github.com/SKOHscripts/Kairos/issues/313) during the betas [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([e9ae64f](https://github.com/SKOHscripts/Kairos/commit/e9ae64f07b7603f08ac85df3ca95846d3d654379))
+* **spec:** specify CalDAV tasks with one writer per list, inbox then mirror [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([0112390](https://github.com/SKOHscripts/Kairos/commit/011239088b93f9d752e7c383915855c17ee03b38))
+* **spec:** specify evidence-based pomodoro breaks and the resume note ([cad99e0](https://github.com/SKOHscripts/Kairos/commit/cad99e0546434b344fb2fab7c603ec3a6f225162))
+* **spec:** specify the recap over the last 7 or 30 days or a chosen range ([91a1329](https://github.com/SKOHscripts/Kairos/commit/91a132987dccc9256293e712f96321c5638017db))
+* **spec:** specify the timer mini window and Interrupted in the timer notification [[#324](https://github.com/SKOHscripts/Kairos/issues/324)] ([1c79e68](https://github.com/SKOHscripts/Kairos/commit/1c79e68349391ef5940073b7809679dbf43ed836))
 * **spec:** specify the user site in French and English [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([48c8cf9](https://github.com/SKOHscripts/Kairos/commit/48c8cf9883524a68fd21303a0bd15be066b7e437))
+* **spec:** trace the evidence-based pomodoro breaks as implemented ([051b3b7](https://github.com/SKOHscripts/Kairos/commit/051b3b761ac7e7d060b854dd5893e119f73b15b4))
 * **spec:** trace the user site and move the feature list rule to it [[#321](https://github.com/SKOHscripts/Kairos/issues/321)] ([a648ff8](https://github.com/SKOHscripts/Kairos/commit/a648ff88608f2e9a34080cf50287c4eb9d835a93))
+* **store:** show the period recap and the pomodoro sources in the screenshots ([54965fe](https://github.com/SKOHscripts/Kairos/commit/54965fe29b61cb9d7b4143393e0c3d4aedaff5ec))
+* **store:** write the 4.7.0 release notes and describe the breaks and the mini window ([c971a96](https://github.com/SKOHscripts/Kairos/commit/c971a96c9da65370dadee4f22901faf70f3294b0))
 
 ## [4.6.1](https://github.com/SKOHscripts/Kairos/compare/v4.6.0...v4.6.1) (2026-12-03)
 

@@ -337,6 +337,14 @@ On choisit le numéro d'après ce que la version **contient depuis la dernière 
   Release Please peut donner à un correctif) : « fusionne la PR de release ». Après le tag, il passe la PR de release fusionnée de
   `autorelease: pending` à `autorelease: tagged` : sinon Release Please, qui n'a pas créé la release, refuserait
   d'ouvrir la suivante.
+- **PR de release fusionnée trop tôt** (2026-12-14, `4.7.0-beta.1`) : fusionnée avant que « Kairos release PR » l'ait mise
+  à jour après un passage de `set_version.py`, elle écrit une section pour l'ancienne version (`4.7.0` au lieu de
+  `4.7.0-beta.1`, sans les derniers commits) ; « Kairos tag » refuse alors la version de `main`, et Release Please
+  s'arrête (« untagged, merged release PRs outstanding »). Réparation, seule exception à « jamais à la main » (choix du
+  propriétaire) : une PR remet la section au nom de la version de `main`, avec tous les commits depuis la dernière
+  version publiée, au format de Release Please, et met `.release-please-manifest.json` et `version.txt` à cette version ;
+  puis « Kairos tag », qui passe la PR de release en `autorelease: tagged` et débloque Release Please. Pour l'éviter :
+  attendre que la PR de release porte le titre de la version de `main` avant de la fusionner.
 - **Release GitHub** (`kmp-release.yml`, job `release`) : notes = la section de `CHANGELOG.md` pour ce tag, extraite par
   `awk` d'une copie partielle du dépôt (`body_path`) ; sans section (build d'un ancien tag), les notes générées comme avant
   (`generate_release_notes`).
