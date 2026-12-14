@@ -106,7 +106,7 @@ class ChronoNotifyUiTest {
         assertEquals(listOf("POMODORO"), chrono)
         assertTrue(plain.isEmpty())
         assertTrue(titles.none { it != null && it.startsWith("⚠") })
-        onNodeWithText("Write the report · 1 min of continuous focus: time for a short break?").assertExists()
+        onNodeWithText("Write the report · 1 min in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are.").assertExists()
         // Les alertes sont déjà actives : démarrer le chrono ne demande rien.
         onNodeWithText("Get timer alerts?").assertDoesNotExist()
     }
@@ -148,7 +148,7 @@ class ChronoNotifyUiTest {
         // Android : le canal de la notification sonne la cloche ; la veille ne la rejoue pas.
         val android = RingingNotifier(ringsWithNotification = true)
         crossBreakAndForgottenTimer(services(android, sound = true, idle = 2))
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min of continuous focus: time for a short break?").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are.").fetchSemanticsNodes().isNotEmpty() }
         mainClock.advanceTimeBy(2_000)
         assertTrue(android.rings.isEmpty())
     }
@@ -157,7 +157,7 @@ class ChronoNotifyUiTest {
     fun noBellWhenTurnedOff() = runComposeUiTest {
         val desktop = RingingNotifier(ringsWithNotification = false)
         crossBreakAndForgottenTimer(services(desktop, sound = false, idle = 2))
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min of continuous focus: time for a short break?").fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Write the report · 1 min in a row: a few minutes away from the screen, walking or catching your breath; 10 min or more after a long session. Note first where you are.").fetchSemanticsNodes().isNotEmpty() }
         mainClock.advanceTimeBy(2_000)
         assertTrue(desktop.rings.isEmpty())
     }

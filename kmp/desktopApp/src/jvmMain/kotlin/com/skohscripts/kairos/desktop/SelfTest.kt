@@ -39,6 +39,7 @@ import com.skohscripts.kairos.core.engine.SkippedSeries
 import kotlinx.datetime.LocalDate
 import com.skohscripts.kairos.ui.screens.HomeScreen
 import com.skohscripts.kairos.ui.navigation.NavState
+import com.skohscripts.kairos.ui.navigation.RecapMode
 import com.skohscripts.kairos.ui.notes.NotesScreen
 import com.skohscripts.kairos.ui.screens.AboutScreen
 import com.skohscripts.kairos.ui.stats.StatsScreen
@@ -53,6 +54,9 @@ import com.skohscripts.kairos.ui.settings.SettingsCategory
 import com.skohscripts.kairos.ui.settings.SettingsNav
 import com.skohscripts.kairos.ui.settings.SettingsScreen
 import kotlinx.coroutines.runBlocking
+import com.skohscripts.kairos.ui.chrono.MiniTimer
+import com.skohscripts.kairos.ui.recap.PeriodScreen
+import com.skohscripts.kairos.ui.chrono.rememberMiniTimerTask
 import com.skohscripts.kairos.ui.theme.KairosTheme
 import androidx.compose.ui.unit.Density
 import com.skohscripts.kairos.core.AppVersion
@@ -145,13 +149,28 @@ object SelfTest {
             { KairosTheme { Surface { SettingsScreen(s, remember { SettingsNav().apply { this.category = category } }) {} } } }
         }
         val about: @Composable () -> Unit = { KairosTheme { Surface { AboutScreen() } } }
-        // Seconde base avec un chrono en marche sur la première tâche qualifiée.
+        // Seconde base avec un chrono en marche sur la première tâche qualifiée, et sa note « Pour reprendre ».
         val timed = runBlocking {
             DesktopServices.open(dataDir, inMemory = true).also { s ->
-                s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let { s.repository.startTimer(it.id) }
+                s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let {
+                    s.repository.startTimer(it.id)
+                    s.repository.setResumeNote(it.id, "Check figure 3, then the conclusion")
+                }
             }
         }
         val chrono: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.DAY) { timed } }
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : la carte seule, dans les deux thèmes et les deux styles, avec un
+        // temps au-delà de l'estimation (la pastille d'erreur) et sans estimation mais avec une note pour reprendre.
+        fun miniTimer(dark: Boolean, style: KairosStyle, over: Boolean): @Composable () -> Unit = {
+            KairosTheme(ThemeColors.schemeFor(Settings.DEFAULT_THEME_COLOR, null, dark), dark, style = style, accent = 0x2F6FED) {
+                val task = rememberMiniTimerTask(timed)
+                if (task != null) {
+                    // Sans dépassement, avec une note « Pour reprendre » (docs/spec/pauses-pomodoro.md).
+                    val shown = if (over) task.copy(baseMinutes = 95, expectedMinutes = 90) else task.copy(expectedMinutes = null, resumeNote = "Check figure 3, then the conclusion")
+                    MiniTimer(shown, timed.clock, {}, {}, {}, {}, onNote = {})
+                }
+            }
+        }
         // Images des notes (docs/spec/notes-images.md) : une note à texte et deux images, une note faite d'une image seule.
         val imaged = runBlocking {
             DesktopServices.open(dataDir, inMemory = true).also { s ->
@@ -419,7 +438,7 @@ object SelfTest {
         val week: @Composable () -> Unit = { KairosTheme { Surface { WeekScreen(services, NavState()) {} } } }
         // Le bilan avec de quoi le remplir (docs/spec/bilan.md) : la base à sessions chronométrées des Stats.
         val weekRecap: @Composable () -> Unit = { KairosTheme { Surface { WeekScreen(hoursServices, NavState()) {} } } }
-        val month: @Composable () -> Unit = { KairosTheme { Surface { MonthScreen(services, NavState().apply { monthMode = true }) {} } } }
+        val month: @Composable () -> Unit = { KairosTheme { Surface { MonthScreen(services, NavState().apply { recapMode = RecapMode.MONTH }) {} } } }
         val stats: @Composable () -> Unit = { KairosTheme { Surface { StatsScreen(timed) } } }
         // Style Cadran (docs/spec/style-cadran.md) : bases d'exemple réglées en Cadran (une avec un chrono en marche, une avec
         // des sessions pour les Stats, une avec l'espace Équipe), en clair et en sombre.
@@ -460,6 +479,10 @@ object SelfTest {
             // Ouverture réelle : l'Accueil, première destination ; Réglages dans la barre du haut (docs/spec/navigation-theme.md).
             Shot("launch", 1200, 1000, launch),
             Shot("launch-narrow", 360, 800, launch),
+            Shot("mini-timer", 320, 160, miniTimer(dark = false, KairosStyle.MATERIAL, over = false)),
+            Shot("mini-timer-over-dark", 320, 140, miniTimer(dark = true, KairosStyle.MATERIAL, over = true)),
+            Shot("mini-timer-cadran-over", 320, 140, miniTimer(dark = false, KairosStyle.CADRAN, over = true)),
+            Shot("mini-timer-cadran-dark", 320, 160, miniTimer(dark = true, KairosStyle.CADRAN, over = false)),
             // Réglages par catégories : deux volets (« Général » d'office), la liste seule à 360 dp, puis une catégorie par capture.
             Shot("settings", 900, 1000, settings),
             Shot("settings-narrow", 360, 1000, settings),
@@ -487,7 +510,7 @@ object SelfTest {
             Shot("calendar-preview-narrow", 360, 1200, overScrim { CalendarImportDialog(calendar, calendarPlan, onDone = {}) }),
             Shot("calendar-day", 1200, 1400, { KairosApp(Platform.DESKTOP, Destination.DAY) { calendar } }),
             Shot("calendar-week", 1200, 1100, { KairosTheme { Surface { WeekScreen(calendar, NavState()) {} } } }),
-            Shot("calendar-month-narrow", 360, 1600, { KairosTheme { Surface { MonthScreen(calendar, NavState().apply { monthMode = true }) {} } } }),
+            Shot("calendar-month-narrow", 360, 1600, { KairosTheme { Surface { MonthScreen(calendar, NavState().apply { recapMode = RecapMode.MONTH }) {} } } }),
             Shot("calendar-settings", 900, 1600, settingsIn(calendar, SettingsCategory.DATA)),
             Shot("about", 900, 1000, about),
             // Page de démarrage figée : aiguille à mi-course, puis sur le logo avec « Chargement… » (docs/spec/demarrage.md).
@@ -508,6 +531,9 @@ object SelfTest {
             Shot("dark-edit-sheet", 1200, 2000, { KairosApp(Platform.DESKTOP, Destination.DAY, systemDark = true, showcaseTaskId = sheetTask) { sheetServices } }),
             Shot("week-recap", 1200, 1100, weekRecap),
             Shot("week-recap-narrow", 360, 2600, weekRecap),
+            // Mode « Période » du Bilan (docs/spec/bilan.md) : les 7 derniers jours, puces et plage.
+            Shot("recap-period", 1200, 1300, { KairosTheme { Surface { PeriodScreen(hoursServices, NavState().apply { recapMode = RecapMode.PERIOD }) } } }),
+            Shot("recap-period-narrow", 360, 2200, { KairosTheme { Surface { PeriodScreen(hoursServices, NavState().apply { recapMode = RecapMode.PERIOD }) } } }),
             // Semaine passée : le détail du bilan s'ouvre d'office.
             Shot("week-recap-past", 1200, 1100, { KairosTheme { Surface { WeekScreen(hoursServices, NavState().apply { this.week = today.plus(-7, DateTimeUnit.DAY) }) {} } } }),
             Shot("month", 1200, 1100, month),

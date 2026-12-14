@@ -123,13 +123,27 @@ data class Settings(
      */
     val dayBriefFolded: Boolean? = null,
     /**
+     * Période du mode « Période » du Bilan (docs/spec/bilan.md § Mode « Période ») : `RecapPeriod.encode()`, `null` = les 7
+     * derniers jours, le choix par défaut. Propre à l'appareil (`SyncScope.LOCAL_SETTINGS`), hors du formulaire des Réglages.
+     */
+    val recapPeriod: String? = null,
+    /**
      * Interrupteur « Habitudes » (docs/spec/habitudes.md, issue #284) : `null` = activé, la valeur par défaut ; même règle
      * que [askSpentOnDone], rien d'écrit tant qu'on n'y touche pas. Partagé par la synchronisation (une manière de travailler).
      */
     val habitsEnabled: Boolean? = null,
+    /**
+     * Mini-fenêtre du chrono à la réduction de Kairos, bureau seulement (docs/spec/chrono-visible.md, issue #324) : `null` = activée,
+     * la valeur par défaut ; même règle que [askSpentOnDone], rien d'écrit tant qu'on n'y touche pas. Propre à l'appareil
+     * (`SyncScope.LOCAL_SETTINGS`).
+     */
+    val miniTimerOnMinimize: Boolean? = null,
 ) {
     /** La question « Temps passé ? » est-elle posée à la coche ([askSpentOnDone]) ? */
     val askSpent: Boolean get() = askSpentOnDone != false
+
+    /** La mini-fenêtre s'ouvre-t-elle seule quand on réduit Kairos pendant un chrono ([miniTimerOnMinimize]) ? */
+    val miniTimerOn: Boolean get() = miniTimerOnMinimize != false
 
     /** Les habitudes sont-elles actives ([habitsEnabled]) ? Désactivées : ni question, ni proposition, ni marque ; données gardées. */
     val habitsOn: Boolean get() = habitsEnabled != false

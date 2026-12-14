@@ -13,6 +13,7 @@ import android.os.Build
 import com.skohscripts.kairos.core.alerts.Bell
 import com.skohscripts.kairos.core.alerts.ChronoAlertKind
 import com.skohscripts.kairos.core.alerts.ChronoAlerts
+import com.skohscripts.kairos.core.alerts.FocusStretch
 import com.skohscripts.kairos.core.engine.DurationEstimator
 import com.skohscripts.kairos.core.engine.TimeTracking
 import com.skohscripts.kairos.core.model.KairosSnapshot
@@ -42,6 +43,9 @@ object ChronoSync {
     /** Canaux des cloches (issue #234) : le son d'un canal ne change plus après sa création, d'où un canal par cloche. */
     private fun bellChannel(bell: Bell) = if (bell == Bell.DOUBLE) "chrono-bell-2" else "chrono-bell-1"
     const val NOTIFICATION_RUNNING = 1
+
+    /** Code de requête de l'intention « Dérangé » de la notification (0 : `openApp`). */
+    private const val INTERRUPTION_REQUEST = 2
     private const val NOTIFICATION_ALERT_BASE = 10
 
     /** Indice de notification du garde-fou, après ceux des trois alertes (`NOTIFICATION_ALERT_BASE + indice`). */
@@ -58,6 +62,8 @@ object ChronoSync {
         val pomodoro: Int,
         val autoStop: Int,
         val sound: Boolean,
+        /** Travail continu d'avant la session (docs/spec/pauses-pomodoro.md) : la pause sonne au seuil de la séquence. */
+        val focusBefore: Int,
     )
 
     private fun keyOf(snapshot: KairosSnapshot): Key {
@@ -68,6 +74,7 @@ object ChronoSync {
             task?.let { DurationEstimator.effectiveMinutes(it, snapshot, Clock.System.now(), TimeZone.currentSystemDefault()) },
             snapshot.settings.timerIdleAlertMinutes, snapshot.settings.pomodoroFocusMinutes, snapshot.settings.timerAutoStop,
             snapshot.settings.timerAlertSound,
+            running?.let { FocusStretch.minutesBefore(snapshot.workSessions, it.startedAt) } ?: 0,
         )
     }
 
@@ -133,7 +140,7 @@ object ChronoSync {
         }
         manager.notify(NOTIFICATION_RUNNING, running(context, key.title, key.startedAt, key.base))
         if (stopAt != null) schedule(alarms, stopAt, autoStopIntent(context, key.sessionId, stopAt, key.title, key.autoStop))
-        val thresholds = ChronoAlerts.beforeStop(ChronoAlerts.thresholds(key.startedAt, key.base, key.estimate, key.idle, key.pomodoro), stopAt)
+        val thresholds = ChronoAlerts.beforeStop(ChronoAlerts.thresholds(key.startedAt, key.base, key.estimate, key.idle, key.pomodoro, key.focusBefore), stopAt)
         for (alert in ChronoAlerts.upcoming(thresholds, Clock.System.now())) {
             val title = ChronoTexts.alertTitle(key.title)
             val body = ChronoTexts.alertBody(alert)
@@ -166,6 +173,15 @@ object ChronoSync {
             context, 0, Intent(context, ChronoReceiver::class.java).setAction(ChronoReceiver.ACTION_STOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // « Dérangé » (docs/spec/chrono-visible.md) : ouvre Kairos sur le dialogue habituel (source, durée, note) ; code de requête
+        // 2, distinct de celui d'`openApp`, sans quoi les deux intentions se remplaceraient.
+        val interrupted = PendingIntent.getActivity(
+            context, INTERRUPTION_REQUEST,
+            Intent(context, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_ACTION, MainActivity.ACTION_INTERRUPTION)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return Notification.Builder(context, CHANNEL_CHRONO)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -177,6 +193,7 @@ object ChronoSync {
             .setCategory(Notification.CATEGORY_STOPWATCH)
             .setContentIntent(openApp(context))
             .addAction(Notification.Action.Builder(null, ChronoTexts.stop(), stop).build())
+            .addAction(Notification.Action.Builder(null, ChronoTexts.interrupted(), interrupted).build())
             .build()
     }
 

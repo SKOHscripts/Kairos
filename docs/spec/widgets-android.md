@@ -182,7 +182,9 @@ permission). Lu par le conseil « Ta journée sur l'écran d'accueil » ; nul ai
 - **Destination externe** : `MainActivity` (`singleTop`) lit l'extra à `onCreate` (`KairosApp(initialDestination = …)`, l'Accueil sinon) et à
   **`onNewIntent`**, où elle le publie dans `externalDestination` ; `KairosApp(externalDestination, onExternalDestinationHandled)` le consomme
   dans la coquille : retour dans l'espace Perso (les widgets en montrent les tâches), aujourd'hui, rien d'ouvert par-dessus, puis la
-  destination demandée, sans recréer l'activité.
+  destination demandée, sans recréer l'activité. Un second extra, `com.skohscripts.kairos.ACTION` (`INTERRUPTION`, posé par
+  « Dérangé » de la notification du chrono), suit le même chemin vers `KairosApp(externalAction, onExternalActionHandled)`
+  (`chrono-visible.md` § Android).
 
 ### Thème (`WidgetColors.kt`)
 

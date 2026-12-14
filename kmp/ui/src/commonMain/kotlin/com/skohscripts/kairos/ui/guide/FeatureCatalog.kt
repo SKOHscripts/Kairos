@@ -34,9 +34,15 @@ import com.skohscripts.kairos.ui.generated.resources.card_timer_guard_body
 import com.skohscripts.kairos.ui.generated.resources.card_timer_guard_title
 import com.skohscripts.kairos.ui.generated.resources.card_chrono_bells_title
 import com.skohscripts.kairos.ui.generated.resources.card_chrono_bells_body
+import com.skohscripts.kairos.ui.generated.resources.card_pomodoro_breaks_body
+import com.skohscripts.kairos.ui.generated.resources.card_pomodoro_breaks_title
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_title
 import com.skohscripts.kairos.ui.generated.resources.card_time_spent_body
 import com.skohscripts.kairos.ui.generated.resources.card_interruptions_title
+import com.skohscripts.kairos.ui.generated.resources.card_mini_timer_body
+import com.skohscripts.kairos.ui.generated.resources.card_mini_timer_title
+import com.skohscripts.kairos.ui.generated.resources.card_recap_period_body
+import com.skohscripts.kairos.ui.generated.resources.card_recap_period_title
 import com.skohscripts.kairos.ui.generated.resources.card_interruptions_body
 import com.skohscripts.kairos.ui.generated.resources.card_day_brief_title
 import com.skohscripts.kairos.ui.generated.resources.card_day_brief_body
@@ -277,6 +283,10 @@ object FeatureCatalog {
         FeatureCard("time_spent", GuideChapter.FOLLOW, { KairosIcons.Schedule }, Res.string.card_time_spent_title, Res.string.card_time_spent_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         // Dérangements (docs/spec/derangements.md, issue #272) : le bouton « Dérangé » de la vue Jour.
         FeatureCard("interruptions", GuideChapter.FOLLOW, { KairosIcons.FrontHand }, Res.string.card_interruptions_title, Res.string.card_interruptions_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
+        // Chrono visible (docs/spec/chrono-visible.md, issue #324) : la mini-fenêtre du bureau, ouverte depuis « En ce moment ».
+        FeatureCard("mini_timer", GuideChapter.FOLLOW, { KairosIcons.PictureInPictureAlt }, Res.string.card_mini_timer_title, Res.string.card_mini_timer_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_NOW), since = "4.7.0", platforms = setOf(Platform.DESKTOP)),
+        // Pauses au bon moment (docs/spec/pauses-pomodoro.md) : compte continu, fin de tâche, coche « Fait », note pour reprendre.
+        FeatureCard("pomodoro_breaks", GuideChapter.FOLLOW, { KairosIcons.EditNote }, Res.string.card_pomodoro_breaks_title, Res.string.card_pomodoro_breaks_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_NOW), since = "4.7.0"),
         // « Ta journée » (docs/spec/ta-journee.md, issue #274) : la carte en tête de la vue Jour.
         FeatureCard("day_brief", GuideChapter.FOLLOW, { KairosIcons.Today }, Res.string.card_day_brief_title, Res.string.card_day_brief_body, GuideTarget.Personal(Destination.DAY), since = "4.5.0"),
         FeatureCard("learned", GuideChapter.FOLLOW, { KairosIcons.TrendingUp }, Res.string.card_learned_title, Res.string.card_learned_body, GuideTarget.Settings(GuideSection.SETTINGS_LEARNED), since = "3.4.0"),
@@ -285,6 +295,8 @@ object FeatureCatalog {
         FeatureCard("suspect_timers", GuideChapter.FOLLOW, { KairosIcons.Schedule }, Res.string.card_suspect_timers_title, Res.string.card_suspect_timers_body, GuideTarget.Personal(Destination.STATS), since = "4.1.0"),
         FeatureCard("recap", GuideChapter.FOLLOW, { KairosIcons.Checklist }, Res.string.card_recap_title, Res.string.card_recap_body, GuideTarget.Personal(Destination.WEEK), since = "4.1.0"),
         FeatureCard("model_review", GuideChapter.FOLLOW, { KairosIcons.Model }, Res.string.card_model_review_title, Res.string.card_model_review_body, GuideTarget.Personal(Destination.WEEK), since = "4.1.0"),
+        // Mode « Période » du Bilan (docs/spec/bilan.md, demande du propriétaire du 2026-12-12).
+        FeatureCard("recap_period", GuideChapter.FOLLOW, { KairosIcons.Checklist }, Res.string.card_recap_period_title, Res.string.card_recap_period_body, GuideTarget.Personal(Destination.WEEK), since = "4.7.0"),
         FeatureCard("lingering", GuideChapter.FOLLOW, { KairosIcons.HourglassEmpty }, Res.string.card_lingering_title, Res.string.card_lingering_body, GuideTarget.Personal(Destination.WEEK), since = "4.1.0"),
         FeatureCard("besthours", GuideChapter.FOLLOW, { KairosIcons.Schedule }, Res.string.card_besthours_title, Res.string.card_besthours_body, GuideTarget.Personal(Destination.STATS, GuideSection.STATS_HOURS), since = "3.5.0"),
         FeatureCard("besthours_efficiency", GuideChapter.FOLLOW, { KairosIcons.Timer }, Res.string.card_besthours_eff_title, Res.string.card_besthours_eff_body, GuideTarget.Personal(Destination.STATS, GuideSection.STATS_HOURS), since = "3.9.0"),
@@ -415,6 +427,7 @@ object FeatureCatalog {
         "Timers to check" to "suspect_timers",
         "Week and month recap" to "recap",
         "What Kairos learns" to "model_review",
+        "Recap over a period" to "recap_period",
         "What lingers" to "lingering",
         "Working days and holidays" to "holidays",
         "Public holidays of your country" to "holiday_countries",
@@ -434,6 +447,8 @@ object FeatureCatalog {
         "Pomodoro bells" to "chrono_bells",
         "Time spent in one tap" to "time_spent",
         "Interruptions" to "interruptions",
+        "Timer mini window" to "mini_timer",
+        "Breaks at the right moment" to "pomodoro_breaks",
         "Habits" to "habits",
         "Your day" to "day_brief",
         "Reminders" to "reminders",

@@ -4,7 +4,7 @@ Le site est l'endroit où les utilisateurs lisent (décision wip 0002) : fonctio
 installation et réglages, en français et en anglais. Leur texte vit dans `site/pages/<langue>/<page>.md`, seule
 source (il a quitté les README le 2026-12-06). Chaque page reprend la mise en page du site : en-tête, menu de la page
 de téléchargement de sa langue, lien vers l'autre langue, pied de page. Bibliothèque standard seulement, comme
-`make_habits_page.py` ; le rendu couvre le sous-ensemble de Markdown que ces pages emploient.
+`make_science_pages.py` ; le rendu couvre le sous-ensemble de Markdown que ces pages emploient.
 
     python3 kmp/tools/make_site_pages.py <dossier du site assemblé>   # écrit les pages
     python3 kmp/tools/make_site_pages.py --check                      # vérifie les sources, n'écrit rien

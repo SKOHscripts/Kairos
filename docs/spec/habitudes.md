@@ -10,7 +10,7 @@ Fichiers couverts : `kmp/core/.../core/habit/Habits.kt`, `core/habit/HabitScienc
 `TaskRow.kt`), `ui/week/WeekScreen.kt`, `ui/stats/StatsScreen.kt`, `ui/settings/` (`SettingsFormCards.kt`,
 `SettingsCategory.kt`, `SettingsScreen.kt`), `ui/guide/` (`FeatureCatalog.kt`, `FirstTaskCoach.kt`, `DiscoverDialog.kt`,
 `GuideContent.kt`, `TipDialog.kt`), `ui/navigation/` (`AppShell.kt`, `NavState.kt`), `ui/screens/DestinationScreen.kt`,
-`kmp/tools/make_habits_page.py`, `make_icons.py`, `.github/workflows/pages.yml`. Tests : partie 2 § Tests._
+`kmp/tools/make_science_pages.py`, `make_icons.py`, `.github/workflows/pages.yml`. Tests : partie 2 § Tests._
 
 État : issue #284, jalon 4.6.0. **Implémentée en 4.6.0-beta.1** (PR #289).
 Cadrage avec le propriétaire le 2026-11-24, sur deux revues de littérature (§ Base scientifique) : les choix de l'issue
@@ -218,13 +218,18 @@ Fonctions pures (heure, fuseau et fériés en paramètres, `architecture.md`) :
 
 ### Base scientifique dans le code : `core/habit/HabitScience.kt` + ressources
 
+Depuis la 4.7.0, le modèle (`EvidenceLevel`, `Reference`, `Claim`, interface `ScienceBase`), le dialogue (`SourcesDialog`) et
+le générateur de page sont partagés avec le pomodoro (`pauses-pomodoro.md` § Base scientifique partagée) ; les chaînes
+génériques s'appellent `science_…` (titre, bouton, niveaux, DOI).
+
 - `HabitScience.REFERENCES` : `Reference(id = "R6", citation, doi)`, citation APA en texte (non traduite) ; seules les
   20 références citées par une affirmation (celles de contexte du § Base scientifique n'y sont pas).
-- `HabitScience.CLAIMS` : `Claim(id = "H1", level = EvidenceLevel.SOLID | MODERATE | WEAK, refs)` ; `doiUrl(doi)`.
-- Textes : `habit_claim_h1` … `habit_claim_h13` dans les **six langues** ; `CLAIM_TEXTS` (`ui/habit/HabitSources.kt`)
+- `HabitScience.CLAIMS` : `Claim(id = "H1", level = EvidenceLevel.SOLID | MODERATE | WEAK, refs)` ; `object HabitScience : ScienceBase`
+  (`reference(id)`, `doiUrl(doi)` de l'interface).
+- Textes : `habit_claim_h1` … `habit_claim_h13` dans les **six langues** ; `HABIT_CLAIM_TEXTS` (`ui/habit/HabitSources.kt`)
   les relie aux identifiants.
 - `HabitScienceTest` : chaque affirmation a ≥ 1 référence existante, aucune référence orpheline, identifiants H1 à H13,
-  DOI de la forme `10.xxxx/…`. `HabitStringsTest` : un texte par affirmation, aucun texte orphelin.
+  DOI de la forme `10.xxxx/…`. `ScienceStringsTest` : un texte par affirmation, aucun texte orphelin.
 
 ### Données (`data`)
 
@@ -250,7 +255,8 @@ Fonctions pures (heure, fuseau et fériés en paramètres, `architecture.md`) :
   Planification (`SettingsCategory`).
 - `SettingsFormCards` : section `HABITS` (icône `SelfImprovement`) juste après « Durées apprises » : interrupteur,
   explication, limites (seuils de produit, traduction non validée) et bouton « Sources scientifiques », qui ouvre
-  `HabitSourcesDialog` (un dialogue défilant : le formulaire reste tel quel).
+  `HabitSourcesDialog` (un dialogue défilant : le formulaire reste tel quel), qui appelle `SourcesDialog` avec `HabitScience`,
+  l'introduction et trois notes (ce que Kairos ne dit pas, la traduction de la question).
 - Mémoire propre à l'appareil : `GuideSettings.habitsDismissed: List<Long>` (séries écartées) ; « Revoir le guide depuis le
   début » l'efface avec le reste.
 
@@ -286,16 +292,17 @@ Fonctions pures (heure, fuseau et fériés en paramètres, `architecture.md`) :
 ### README, site, magasins
 
 - `README.md` et `README.fr.md` : une puce et une ligne du tableau des fonctionnalités.
-- `kmp/tools/make_habits_page.py` (bibliothèque standard) lit `HabitScience.kt` et les `strings.xml`, écrit
-  `habitudes/index.html` (français) et `<langue>/habits/index.html` (en, es, de, ru, it) dans le site assemblé ; étape
-  « Page des habitudes » de `.github/workflows/pages.yml`, script ajouté au filtre `paths` ; `--check` vérifie la lecture.
+- `kmp/tools/make_science_pages.py` (bibliothèque standard ; `make_habits_page.py` avant la 4.7.0) lit `HabitScience.kt` et
+  les `strings.xml`, écrit `habitudes/index.html` (français) et `<langue>/habits/index.html` (en, es, de, ru, it) dans le
+  site assemblé, puis la page « Pomodoro » ; étape « Pages des sources scientifiques » de `.github/workflows/pages.yml`,
+  script dans le filtre `paths` ; `--check` vérifie la lecture.
 - Fiches des magasins : rien en beta.
 
 ### Tests
 
 `HabitsTest`, `HabitScienceTest` (`core`) ; `HabitRepositoryTest` (déclaration depuis la fiche et héritage, équipe et
 mensuelle refusées, fin, réponse sans toucher la date de fin et félicitations au seul passage, export identique sans
-habitude, aller-retour, base) (`data`) ; `HabitStringsTest`, `StringsParityTest`, `FeatureCatalogTest`, `TipsCatalogTest`,
+habitude, aller-retour, base) (`data`) ; `ScienceStringsTest`, `StringsParityTest`, `FeatureCatalogTest`, `TipsCatalogTest`,
 `TeamTaskCoachTest` (sans les champs d'habitude) (`ui`). Pas encore de test d'interface de bureau de la question ni de
 l'accompagnement.
 

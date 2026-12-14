@@ -7,6 +7,7 @@ import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.day.DayScreen
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.NavState
+import com.skohscripts.kairos.ui.navigation.RecapMode
 import com.skohscripts.kairos.ui.navigation.TeamDestination
 import com.skohscripts.kairos.ui.notes.NotesScreen
 import com.skohscripts.kairos.ui.stats.StatsScreen
@@ -16,6 +17,7 @@ import com.skohscripts.kairos.ui.team.TeamMembersScreen
 import com.skohscripts.kairos.ui.team.forecast.ForecastScreen
 import com.skohscripts.kairos.ui.week.WeekScreen
 import com.skohscripts.kairos.ui.month.MonthScreen
+import com.skohscripts.kairos.ui.recap.PeriodScreen
 import kotlinx.datetime.LocalDate
 
 /**
@@ -40,11 +42,16 @@ fun DestinationScreen(
             firstTaskRequest = nav.firstTaskRequest, firstTaskRecurring = nav.firstTaskRecurring, firstTaskHabit = nav.firstTaskHabit,
             onFirstTaskHandled = { nav.firstTaskRequest = false; nav.firstTaskRecurring = false; nav.firstTaskHabit = false }, onDiscover = onDiscover,
             habitRequest = nav.habitRequest, onHabitRequestHandled = { nav.habitRequest = null },
+            interruptionRequest = nav.interruptionRequest, onInterruptionRequestHandled = { nav.interruptionRequest = false },
         )
         Destination.WEEK -> {
             // Première ouverture du Bilan retenue (conseil « Le Bilan de la semaine et du mois », docs/spec/conseils.md).
             LaunchedEffect(Unit) { services.repository.updateGuide { Tips.seen(it, Tips.SCREEN_RECAP) } }
-            if (nav.monthMode) MonthScreen(services, nav, onOpenDay) else WeekScreen(services, nav, onOpenDay)
+            when (nav.recapMode) {
+                RecapMode.WEEK -> WeekScreen(services, nav, onOpenDay)
+                RecapMode.MONTH -> MonthScreen(services, nav, onOpenDay)
+                RecapMode.PERIOD -> PeriodScreen(services, nav)
+            }
         }
         Destination.STATS -> StatsScreen(services)
     }

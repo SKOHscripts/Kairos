@@ -363,18 +363,28 @@
     <string name="alert_over">Echtzeit %1$s, über der Schätzung (%2$s).</string>
     <string name="alert_idle">der Timer läuft seit %1$s. Stoppe ihn, wenn du fertig bist.</string>
     <string name="alert_auto_stop">der Timer wurde nach %1$s automatisch gestoppt (Grenze einstellbar unter „Timer und Statistiken“).</string>
-    <string name="alert_pomodoro">%1$s ununterbrochener Fokus: Zeit für eine kurze Pause?</string>
+    <string name="alert_pomodoro">%1$s am Stück: ein paar Minuten weg vom Bildschirm, gehen oder durchatmen; nach einer langen Sitzung 10 min oder mehr. Notiere vorher, wo du stehst.</string>
+    <string name="alert_break_moment">%1$s am Stück: ein guter Moment für eine Pause.</string>
     <string name="alert_close">Hinweis schließen</string>
     <string name="settings_chrono_title">Timer-Hinweise</string>
-    <string name="settings_chrono_body">Pomodoro, solange ein Timer läuft: eine Pause nach einer Konzentrationsphase, ein Hinweis bei einem vergessenen Timer. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
+    <string name="settings_chrono_body">Solange ein Timer läuft. Pomodoro: Eine Glocke erinnert an eine Pause. Sie zählt die durchgehende Arbeit über Timer und Aufgaben hinweg, bis du 5 Minuten oder länger aufhörst; endet die Aufgabe voraussichtlich in den nächsten 15 Minuten, wartet die Glocke auf ihr Ende. Ein Schwellenwert von 0 schaltet den Hinweis aus; das Überschreiten der Schätzung wird immer gemeldet.</string>
     <string name="settings_idle">Vergessener Timer nach (min)</string>
     <string name="settings_idle_help">Zwei Glocken.</string>
     <string name="settings_auto_stop">Timer stoppen nach (min)</string>
     <string name="settings_auto_stop_help">0 = nie. Die Sitzung endet nach dieser Dauer, auch wenn die App geschlossen ist.</string>
-    <string name="settings_pomodoro">Pomodoro: Pause nach (min Konzentration)</string>
-    <string name="settings_pomodoro_help">Eine Glocke. 0 = keine Pause vorgeschlagen.</string>
+    <string name="settings_pomodoro">Pomodoro: Pausenerinnerung nach (min)</string>
+    <string name="settings_pomodoro_help">Eine Glocke pro Arbeitsabschnitt. 20 bis 60 min: der untersuchte Bereich. 0 = keine Erinnerung.</string>
     <string name="settings_sound">Glocken bei Hinweisen</string>
     <string name="settings_sound_help">Eine Glocke für eine Pause, die überschrittene Schätzung oder den automatischen Stopp; zwei für einen vergessenen Timer.</string>
+    <string name="settings_mini_timer">Mini-Fenster, wenn Kairos minimiert ist</string>
+    <string name="settings_mini_timer_help">Während ein Timer läuft: die Zeit und ihre Schaltflächen, immer im Vordergrund.</string>
+    <string name="now_mini_timer">Mini-Fenster</string>
+    <string name="resume_note_action">Zum Weitermachen</string>
+    <string name="resume_note_shown">Zum Weitermachen: %1$s</string>
+    <string name="resume_note_label">Wo du stehst, der nächste Schritt</string>
+    <string name="resume_note_help">Steht oben in der Beschreibung und erscheint beim nächsten Timer wieder. Leer = gelöscht.</string>
+    <string name="mini_timer_back">Zurück zu Kairos</string>
+    <string name="mini_timer_close">Mini-Fenster schließen</string>
     <string name="settings_saved">Einstellungen gespeichert.</string>
     <string name="notif_channel_chrono">Laufender Timer</string>
     <string name="notif_channel_alerts">Timer-Hinweise</string>
@@ -2059,6 +2069,15 @@
     <string name="card_caldav_body">Verbinde einen CalDAV-Server (Nextcloud, Radicale, Fastmail …) auf Android oder dem Desktop: Kreuze die Kalender an, prüfe die Vorschau und synchronisiere schreibgeschützt. Das Passwort bleibt verschlüsselt auf diesem Gerät.</string>
     <string name="recap_title_week">Wochenbilanz</string>
     <string name="recap_title_month">Monatsbilanz</string>
+    <string name="view_period">Zeitraum</string>
+    <string name="recap_period_week">Letzte 7 Tage</string>
+    <string name="recap_period_month">Letzte 30 Tage</string>
+    <string name="recap_period_custom">Benutzerdefiniert…</string>
+    <string name="recap_period_range">vom %1$s bis %2$s</string>
+    <string name="recap_title_period">Bilanz des Zeitraums</string>
+    <string name="title_period_of">Bilanz · %1$s</string>
+    <string name="recap_period_pick">Zeitraum wählen</string>
+    <string name="recap_period_dates">Erster und letzter Tag</string>
     <string name="recap_hint">Was im Zeitraum passiert ist, zum Vorlesen oder Einfügen im Meeting.</string>
     <string name="recap_empty">In diesem Zeitraum nichts erledigt und nichts erfasst.</string>
     <string name="recap_kpi_done">Aufgabe(n) erledigt</string>
@@ -2124,6 +2143,10 @@
     <string name="model_contested">Das Modell bezweifelt %1$d eingegebene Dauer(n).</string>
     <string name="card_model_review_title">Was Kairos lernt</string>
     <string name="card_model_review_body">In der Bilanz zeigt eine Karte, wo das Modell steht, das deine Dauern schätzt: gelernte Aufgaben, Fehler gegenüber der Standarddauer, eingehaltene Spanne und seine Konvergenz Woche für Woche.</string>
+    <string name="card_recap_period_title">Bilanz über einen Zeitraum</string>
+    <string name="card_recap_period_body">Neben Woche und Monat hat der Tab Bilanz einen Modus Zeitraum: die letzten 7 oder 30 Tage, heute eingeschlossen, oder ein frei gewählter Zeitraum. Dieselbe Bilanz und dieselbe Karte „Was Kairos lernt“, ohne Kalenderraster. Kairos merkt sich deine letzte Wahl auf diesem Gerät.</string>
+    <string name="card_pomodoro_breaks_title">Pausen im richtigen Moment</string>
+    <string name="card_pomodoro_breaks_body">Die Pausenglocke zählt die durchgehende Arbeit über Timer und Aufgaben hinweg, bis du 5 Minuten aufhörst, wartet das Ende einer Aufgabe ab, die gleich fertig ist, und schlägt eine Pause vor, wenn du nach einem langen Abschnitt „Erledigt“ markierst. „Zum Weitermachen“ auf der Karte „Gerade jetzt“ oder im Mini-Fenster am Desktop schreibt eine Zeile oben in die Beschreibung, die beim nächsten Timer wieder erscheint. Worauf sie beruht: Einstellungen → Timer und Statistiken → Wissenschaftliche Quellen, und die Pomodoro-Seite der Website.</string>
     <string name="card_lingering_title">Was liegen bleibt</string>
     <string name="card_lingering_body">Eine Aufgabe ohne Datum steigt von selbst: Ist sie älter als 4 von 5 deiner erledigten undatierten Aufgaben, zählt sie, als wäre sie fällig. In der Bilanz zeigt der Backlog ohne Datum die ältesten zuerst, markiert die brachliegenden, und ein Tippen plant eine ein.</string>
     <string name="tip_show">Zeig es mir</string>
@@ -2244,6 +2267,8 @@
     <string name="recap_interruptions_afternoon">meist %1$s nachmittags</string>
     <string name="card_interruptions_title">Störungen</string>
     <string name="card_interruptions_body">Gerade gestört worden? Sag es nachträglich mit einer Geste: ungefähr wie lange und, wenn du willst, wodurch. Der Timer wird rückwirkend pausiert. Die Statistik zeigt, wie oft, die verlorene Zeit, wann und woher, und die üblichen Störungen werden von deiner verfügbaren Zeit abgezogen.</string>
+    <string name="card_mini_timer_title">Mini-Fenster des Timers</string>
+    <string name="card_mini_timer_body">Auf dem Desktop bleibt, wenn Kairos minimiert ist, ein kleines Fenster mit dem laufenden Timer im Vordergrund: seine Zeit, seine Schätzung, seine Notiz zum Weitermachen sowie Stoppen, Gestört, Zum Weitermachen und Zurück zu Kairos. „Mini-Fenster“ auf der Karte „Gerade jetzt“ öffnet es; Einstellungen → Timer und Statistiken schaltet das automatische Öffnen ab. Unter Android bietet die Timer-Benachrichtigung „Gestört“.</string>
     <!-- Ta journée (docs/spec/ta-journee.md, issue #274) -->
     <string name="day_brief_title_day">Dein Tag</string>
     <string name="day_brief_title_rest">Der Rest deines Tages</string>
@@ -2280,8 +2305,8 @@
     <string name="setting_habits_enabled">Gewohnheiten vorschlagen und begleiten</string>
     <string name="setting_habits_enabled_help">Aus: keine Frage, kein Vorschlag, keine Markierung. Deine Gewohnheiten und Antworten bleiben erhalten.</string>
     <string name="settings_habits_limits">Die Schwellen (regelmäßige Serie, gefestigte Gewohnheit) sind Entscheidungen von Kairos, keine wissenschaftlichen Ergebnisse. Die Frage übersetzt das auf Englisch validierte Item; diese Übersetzung ist nicht validiert.</string>
-    <string name="habit_sources_open">Wissenschaftliche Quellen</string>
-    <string name="habit_sources_title">Wissenschaftliche Quellen</string>
+    <string name="science_sources_open">Wissenschaftliche Quellen</string>
+    <string name="science_sources_title">Wissenschaftliche Quellen</string>
     <string name="habit_sources_intro">Worauf der Ansatz von Kairos für Gewohnheiten beruht: jede Aussage, ihr Evidenzniveau und ihre Quellen. Kairos selbst wurde in keiner Studie untersucht.</string>
     <string name="habit_sources_not_claimed">Was Kairos nicht behauptet: eine garantierte Dauer, dass das Anpassen des Zeitfensters an die beobachtete Uhrzeit der Gewohnheit hilft, dass Stoppuhr oder Häkchen den Automatismus messen, oder dass Abzeichen eine Gewohnheit aufbauen.</string>
     <string name="habit_sources_translation">Die Frage „… ist etwas, das ich automatisch tue“ übersetzt das auf Englisch validierte Item („Behaviour X is something I do automatically“, Gardner, Lally und Rebar, 2024), empfohlen, wenn eine kurze Messung nötig ist. Eine validierte deutsche Fassung wurde nicht gefunden.</string>
@@ -2298,11 +2323,25 @@
     <string name="habit_claim_h11">Positives verbales Feedback schadet der Motivation nicht, anders als erwartete Belohnungen; positive Verstärkung half der Gewohnheit in einer App nicht.</string>
     <string name="habit_claim_h12">Eine unterbrochene Serie hervorzuheben lässt weniger durchhalten als eine intakte hervorzuheben.</string>
     <string name="habit_claim_h13">Den eigenen Fortschritt zu verfolgen hilft, das Ziel zu erreichen.</string>
-    <string name="habit_level">Evidenzniveau: %1$s</string>
-    <string name="habit_level_solid">stark</string>
-    <string name="habit_level_moderate">mittel</string>
-    <string name="habit_level_weak">schwach</string>
-    <string name="habit_doi">DOI %1$s</string>
+    <string name="science_level">Evidenzniveau: %1$s</string>
+    <string name="science_level_solid">stark</string>
+    <string name="science_level_moderate">mittel</string>
+    <string name="science_level_weak">schwach</string>
+    <string name="science_doi">DOI %1$s</string>
+    <string name="pomodoro_claim_p1">Kurze Pausen verringern die Ermüdung und geben Energie; ihre Wirkung auf die Leistung ist gering und unsicher.</string>
+    <string name="pomodoro_claim_p2">Ohne Pause sinkt die Leistung, je länger die Arbeit dauert; eine Pause stellt sie wieder her, umso mehr nach langer, anspruchsvoller Arbeit.</string>
+    <string name="pomodoro_claim_p3">Sich kurz von der Aufgabe zu lösen, verhindert das Nachlassen der Wachsamkeit.</string>
+    <string name="pomodoro_claim_p4">Feste oder selbst gewählte Pausen: Es wird gleich viel erledigt; sich selbst überlassen, schiebt man die Pause auf und ermüdet stärker; selbst gewählt, ist die Stimmung besser.</string>
+    <string name="pomodoro_claim_p5">Eine optimale Arbeitsdauer ist nicht belegt: Studien, die für Pausen sprechen, nutzen Abschnitte von 12 bis 60 Minuten.</string>
+    <string name="pomodoro_claim_p6">Mitten in einer Aufgabe unterbrochen zu werden, kostet mehr als an ihrem Ende oder zwischen zwei Schritten: langsameres Wiedereinsteigen, mehr Frust und Stress.</string>
+    <string name="pomodoro_claim_p7">Eine liegen gelassene Aufgabe beschäftigt den Kopf weiter; in einer Zeile zu notieren, wie man sie wieder aufnimmt, befreit die Aufmerksamkeit.</string>
+    <string name="pomodoro_claim_p8">Wir schätzen Dauern zu optimistisch.</string>
+    <string name="pomodoro_claim_p9">Entspannen, mit jemandem reden oder gehen erholt besser als eine andere geistige Tätigkeit (E-Mails, Nachrichten); regelmäßig aufzustehen tut auch dem Körper gut.</string>
+    <string name="pomodoro_claim_p10">Je länger eine Pause, desto mehr profitiert die Leistung; nach langer, anspruchsvoller Arbeit 10 Minuten oder mehr.</string>
+    <string name="pomodoro_sources_intro">Worauf die Pausenerinnerungen von Kairos beruhen: jede Aussage, ihr Evidenzniveau und ihre Quellen. Kairos selbst wurde in keiner Studie untersucht.</string>
+    <string name="pomodoro_sources_not_claimed">Was Kairos nicht behauptet: Keine Studie prüft eine Zählung, die von einer Aufgabe zur nächsten läuft, oder eine Glocke, die nach der gelernten Dauer einer Aufgabe gesetzt wird; beides folgt aus den Ergebnissen oben (Ermüdung wächst mit der Arbeitszeit, das Ende einer Aufgabe ist der beste Moment zum Aufhören, Schätzungen sind optimistisch). Die Schwellen von 5 und 15 Minuten sind Entscheidungen von Kairos, keine Ergebnisse.</string>
+    <string name="pomodoro_page_title">Pomodoro</string>
+    <string name="pomodoro_page_body">Der Timer von Kairos erinnert an die Pause, ohne sie vorzuschreiben: standardmäßig eine Glocke nach 50 Minuten durchgehender Arbeit, gezählt über Timer und Aufgaben hinweg, bis du 5 Minuten aufhörst. Endet die Aufgabe bald, wartet die Glocke auf ihr Ende; „Erledigt“ nach einem langen Abschnitt schlägt eine Pause vor; eine einzeilige Notiz oben in der Beschreibung hilft, eine Aufgabe wieder aufzunehmen.</string>
     <string name="habit_question">„%1$s“ ist etwas, das ich automatisch tue.</string>
     <string name="habit_scale_low">Stimme überhaupt nicht zu</string>
     <string name="habit_scale_high">Stimme voll zu</string>

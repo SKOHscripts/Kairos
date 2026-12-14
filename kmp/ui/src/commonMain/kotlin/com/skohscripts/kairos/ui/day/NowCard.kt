@@ -35,6 +35,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.skohscripts.kairos.core.engine.DurationEstimator
 import com.skohscripts.kairos.core.engine.model.Remaining
+import com.skohscripts.kairos.core.model.ResumeNote
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.day.DayView
 import com.skohscripts.kairos.core.model.Task
@@ -53,14 +54,18 @@ import com.skohscripts.kairos.ui.generated.resources.alerts_hint_battery_action
 import com.skohscripts.kairos.ui.generated.resources.alerts_hint_exact
 import com.skohscripts.kairos.ui.generated.resources.alerts_hint_exact_action
 import com.skohscripts.kairos.ui.generated.resources.alerts_unavailable
+import com.skohscripts.kairos.ui.generated.resources.now_mini_timer
 import com.skohscripts.kairos.ui.generated.resources.now_running_empty
 import com.skohscripts.kairos.ui.generated.resources.now_running_remaining
 import com.skohscripts.kairos.ui.generated.resources.now_running_estimate
 import com.skohscripts.kairos.ui.generated.resources.now_running_label
 import com.skohscripts.kairos.ui.generated.resources.now_label
+import com.skohscripts.kairos.ui.generated.resources.resume_note_action
+import com.skohscripts.kairos.ui.generated.resources.resume_note_shown
 import com.skohscripts.kairos.ui.generated.resources.todo_empty
 import com.skohscripts.kairos.ui.app.NotifyHint
 import com.skohscripts.kairos.ui.app.NotifyState
+import com.skohscripts.kairos.ui.chrono.ResumeNoteTags
 import com.skohscripts.kairos.ui.chrono.rememberLiveMinutes
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import org.jetbrains.compose.resources.stringResource
@@ -100,8 +105,9 @@ private fun AlertsOptIn(state: NotifyState, onEnable: () -> Unit, hints: Set<Not
 
 /**
  * « En ce moment » (surface inverse, seul élément sombre posé dans la page) :
- * la tâche du chrono, son minuteur vivant, l'estimé, « Arrêter le chrono ».
+ * la tâche du chrono, son minuteur vivant, l'estimé, « Arrêter le chrono » et, sur le bureau, « Mini-fenêtre ».
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RunningCard(
     view: DayView,
@@ -111,6 +117,10 @@ internal fun RunningCard(
     /** Occurrences passées et réglages, pour dire ce qui reste quand la tâche dérape (docs/spec/previsions-taches.md § Étape D). */
     history: List<DurationEstimator.Sample> = emptyList(),
     settings: Settings? = null,
+    /** « Mini-fenêtre » (bureau, docs/spec/chrono-visible.md) ; `null` : pas de bouton (Android, web, démonstration). */
+    onMiniTimer: (() -> Unit)? = null,
+    /** « Pour reprendre » (docs/spec/pauses-pomodoro.md) : ouvre l'éditeur de la note ; `null` : pas de bouton. */
+    onResumeNote: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Card(
@@ -128,6 +138,10 @@ internal fun RunningCard(
                 return@Column
             }
             Text(task.title, style = MaterialTheme.typography.titleMedium)
+            // La note « Pour reprendre », réaffichée au chrono suivant (docs/spec/pauses-pomodoro.md).
+            ResumeNote.of(task.description)?.let { note ->
+                Text(stringResource(Res.string.resume_note_shown, note), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(ResumeNoteTags.SHOWN))
+            }
             val minutes by rememberLiveMinutes(running.startedAt, view.runningBaseMinutes, clock)
             Text(duration(minutes), style = MaterialTheme.typography.displaySmall)
             // L'estimation attendue : explicite, sinon la durée apprise fiable (docs/spec/durees-apprises.md).
@@ -144,14 +158,38 @@ internal fun RunningCard(
                     )
                 }
             }
-            DemoMark(DemoSpot.TIMER_STOP) {
-                KairosButton(
-                    onClick = onStop,
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.inversePrimary, contentColor = scheme.onPrimaryContainer),
-                    contentPadding = KairosButtonIconPadding,
-                ) {
-                    Icon(KairosIcons.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(Res.string.action_timer_stop), modifier = Modifier.padding(start = 6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DemoMark(DemoSpot.TIMER_STOP) {
+                    KairosButton(
+                        onClick = onStop,
+                        colors = ButtonDefaults.buttonColors(containerColor = scheme.inversePrimary, contentColor = scheme.onPrimaryContainer),
+                        contentPadding = KairosButtonIconPadding,
+                    ) {
+                        Icon(KairosIcons.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.action_timer_stop), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+                // « Pour reprendre » et « Mini-fenêtre » : boutons de texte, les actions secondaires de la carte, à la couleur
+                // d'accent de la surface inverse.
+                onResumeNote?.let { edit ->
+                    KairosTextButton(
+                        onClick = edit,
+                        colors = ButtonDefaults.textButtonColors(contentColor = scheme.inversePrimary),
+                        contentPadding = KairosButtonIconPadding,
+                    ) {
+                        Icon(KairosIcons.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.resume_note_action), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+                onMiniTimer?.let { open ->
+                    KairosTextButton(
+                        onClick = open,
+                        colors = ButtonDefaults.textButtonColors(contentColor = scheme.inversePrimary),
+                        contentPadding = KairosButtonIconPadding,
+                    ) {
+                        Icon(KairosIcons.PictureInPictureAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.now_mini_timer), modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }

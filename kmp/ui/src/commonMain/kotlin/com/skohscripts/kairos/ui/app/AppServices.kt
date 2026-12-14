@@ -85,7 +85,18 @@ class AppServices(
     val voice: com.skohscripts.kairos.ui.notes.VoiceService? = null,
     /** Tuile « Note vocale » des réglages rapides (Android seulement) : carte de Réglages → Général. */
     val quickTile: com.skohscripts.kairos.ui.notes.QuickTileService? = null,
+    /**
+     * Mini-fenêtre du chrono (bureau seulement, docs/spec/chrono-visible.md) : `null` ailleurs, et dans la démonstration ; ni bouton
+     * « Mini-fenêtre » dans « En ce moment », ni réglage.
+     */
+    val miniTimer: MiniTimerService? = null,
 )
+
+/** La mini-fenêtre du chrono, toujours au premier plan (bureau, docs/spec/chrono-visible.md). */
+fun interface MiniTimerService {
+    /** Réduit Kairos et ouvre la mini-fenêtre, même si son ouverture automatique est coupée. */
+    fun open()
+}
 
 /** Un widget Kairos est-il posé sur l'écran d'accueil (docs/spec/widgets-android.md, conseil `widgets` de docs/spec/conseils.md) ? */
 fun interface WidgetProbe {

@@ -1,5 +1,6 @@
 package com.skohscripts.kairos.ui.day
 
+import com.skohscripts.kairos.ui.chrono.ResumeNoteDialog
 import com.skohscripts.kairos.ui.generated.resources.day_brief_reserved
 import com.skohscripts.kairos.core.model.BlockKind
 import com.skohscripts.kairos.data.BlockEdit
@@ -118,6 +119,7 @@ import com.skohscripts.kairos.core.day.DayView
 import com.skohscripts.kairos.core.engine.AffinitySource
 import com.skohscripts.kairos.core.engine.Scheduling
 import com.skohscripts.kairos.core.model.KairosSnapshot
+import com.skohscripts.kairos.core.model.ResumeNote
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskTree
 import com.skohscripts.kairos.core.engine.TimeTracking
@@ -223,6 +225,9 @@ fun DayScreen(
     /** Fiche à ouvrir sur sa section « Habitude » (conseil « En faire une habitude ? ») ; [onHabitRequestHandled] l'acquitte. */
     habitRequest: Long? = null,
     onHabitRequestHandled: () -> Unit = {},
+    /** « Dérangé » demandé hors de la fenêtre (docs/spec/chrono-visible.md) : le dialogue s'ouvre, [onInterruptionRequestHandled] l'acquitte. */
+    interruptionRequest: Boolean = false,
+    onInterruptionRequestHandled: () -> Unit = {},
     /** « Découvrir Kairos » depuis les félicitations : le hub appartient à la coquille. */
     onDiscover: () -> Unit = {},
 ) {
@@ -326,6 +331,17 @@ fun DayScreen(
     var askAlerts by remember { mutableStateOf(false) }
     // Dérangements (docs/spec/derangements.md, issue #272) : le panneau, ouvert par « Dérangé » ou la touche `D`.
     var interrupting by remember { mutableStateOf(false) }
+    // Mini-fenêtre du chrono (bureau, docs/spec/chrono-visible.md) : jamais dans la démonstration (`forDemo` n'a pas le service).
+    val miniTimer: (() -> Unit)? = services.miniTimer?.let { mini -> { mini.open() } }
+    // Note « Pour reprendre » de la tâche du chrono (docs/spec/pauses-pomodoro.md) : l'identifiant de la tâche dont on l'écrit.
+    var resumeNoteOf by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(interruptionRequest) {
+        if (interruptionRequest) {
+            // Jamais dans la démonstration : elle a sa propre `NavState`, et la coquille la quitte avant de poser la demande.
+            interrupting = true
+            onInterruptionRequestHandled()
+        }
+    }
     val startTimer: suspend (Long) -> Unit = { id ->
         repository.startTimer(id)
         if (services.notifyPrompt.claim(services.notifier.state.value)) askAlerts = true
@@ -448,6 +464,17 @@ fun DayScreen(
                 shellScope.launch { repository.stopTimer() }
             }
         }
+    }
+    resumeNoteOf?.let { id ->
+        val initial = snapshot.tasks.firstOrNull { it.id == id }?.let { ResumeNote.of(it.description) }.orEmpty()
+        ResumeNoteDialog(
+            initial,
+            onSave = { note ->
+                resumeNoteOf = null
+                shellScope.launch { repository.setResumeNote(id, note) }
+            },
+            onDismiss = { resumeNoteOf = null },
+        )
     }
     if (interrupting) {
         InterruptionDialog(
@@ -751,7 +778,7 @@ fun DayScreen(
                     rows("backlog", view.backlog) { TaskRow(it, ctx) }
                 }
                 if (!twoColumns) {
-                    block("running") { RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings) }
+                    block("running") { RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings, onMiniTimer = miniTimer, onResumeNote = { resumeNoteOf = view.runningTask?.id }) }
                     block("timeline") { TimelineCard(view, language) }
                 }
             }
@@ -761,7 +788,7 @@ fun DayScreen(
                     verticalArrangement = Arrangement.spacedBy(KairosSpacing.m),
                 ) {
                     if (day == today) briefCard()
-                    RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings)
+                    RunningCard(view, services.clock, onStop = { scope.launch { repository.stopTimer() } }, history = history, settings = snapshot.settings, onMiniTimer = miniTimer, onResumeNote = { resumeNoteOf = view.runningTask?.id })
                     TimelineCard(view, language)
                 }
             }

@@ -9,6 +9,8 @@ import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.model.BlockKind
 import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.KairosSnapshot
+import com.skohscripts.kairos.core.model.ResumeNote
+import com.skohscripts.kairos.core.recap.RecapPeriod
 import com.skohscripts.kairos.core.model.Note
 import com.skohscripts.kairos.core.model.NoteStatus
 import com.skohscripts.kairos.core.model.Settings
@@ -27,9 +29,11 @@ import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.app.ChronoNotifier
 import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.app.NotifyState
+import com.skohscripts.kairos.ui.chrono.PomodoroSourcesDialog
 import com.skohscripts.kairos.ui.month.HolidayShowcase
 import com.skohscripts.kairos.ui.theme.KairosTheme
 import com.skohscripts.kairos.ui.navigation.Destination
+import com.skohscripts.kairos.ui.navigation.RecapMode
 import com.skohscripts.kairos.ui.navigation.Secondary
 import com.skohscripts.kairos.ui.navigation.TeamDestination
 import com.skohscripts.kairos.ui.team.forecast.ForecastRun
@@ -57,9 +61,10 @@ import kotlin.time.Instant
  * `--store-screenshots=<dossier fastlane/metadata/android>` rend hors écran,
  * dans les six langues des fiches, l'interface **Android** en largeur téléphone
  * (1080 × 2400 px, densité 2,625) sur un jeu de données réaliste, et écrit
- * `<langue>/images/phoneScreenshots/1.png` à `12.png` (1 à 7 : espace Perso, base solo, dont la 2 : la fiche d'une tâche
+ * `<langue>/images/phoneScreenshots/1.png` à `14.png` (1 à 7 : espace Perso, base solo, dont la 2 : la fiche d'une tâche
  * estimée par machine learning, et la 3 : la fiche d'une habitude, issue #284 ; 8 à 10 : espace Équipe, seconde base de
- * [StoreTeam] ; 11 : la vue Jour en thème sombre, issue #72 ; 12 : les jours fériés de trois pays, [HolidayShowcase], issue #264). Thème du système imposé (clair, sombre pour la 10) : les captures ne dépendent pas de la machine. Rien de ce jeu n'est livré dans
+ * [StoreTeam] ; 11 : la vue Jour en thème sombre, issue #72 ; 12 : les jours fériés de trois pays, [HolidayShowcase], issue #264 ;
+ * 13 : le Bilan sur les 30 derniers jours ; 14 : les sources scientifiques des pauses, 4.7.0). Thème du système imposé (clair, sombre pour la 10) : les captures ne dépendent pas de la machine. Rien de ce jeu n'est livré dans
  * l'application : c'est une vitrine, pas des exemples. `--desktop-screenshots=<dossier>` ([runDesktop]) rend le même jeu
  * dans l'interface du bureau, pour la fiche du Microsoft Store.
  */
@@ -114,6 +119,9 @@ object StoreScreenshots {
             // Capture 12 : les fériés de trois pays, chacun dans sa langue, titre dans celle de la fiche (issue #264). Densité
             // 2,0 (540 × 1200 dp) : trois grilles de mois tiennent dans la hauteur, l'image garde 1080 × 2400 px.
             write(render(density = 2.0f) { KairosTheme { HolidayShowcase(HOLIDAY_MONTH, HOLIDAY_COUNTRIES) } })
+            // Captures 13 et 14 (4.7.0) : le Bilan sur les 30 derniers jours, puis les sources scientifiques des pauses.
+            write(periodShot(locale.language))
+            write(sourcesShot(locale.language))
         }
         println("Captures des magasins écrites dans $metadataDir")
         0
@@ -125,8 +133,9 @@ object StoreScreenshots {
     /**
      * `--desktop-screenshots=<dossier>` (docs/spec/publication.md § Captures, fiche du Microsoft Store, #215) : l'interface
      * **du bureau** (rail de navigation) en 1920 × 1080 px, densité 1,25 (fenêtre de 1536 × 864 dp), sur le jeu des fiches,
-     * dans les deux langues de la fiche du Store : `<dossier>/<langue>/1.png` à `7.png` : Jour, fiche estimée par machine
-     * learning, fiche d'une habitude, Semaine, Statistiques, Suivi de l'espace Équipe, Jour en thème sombre.
+     * dans les deux langues de la fiche du Store : `<dossier>/<langue>/1.png` à `9.png` : Jour, fiche estimée par machine
+     * learning, fiche d'une habitude, Semaine, Statistiques, Suivi de l'espace Équipe, Jour en thème sombre, Bilan sur les
+     * 30 derniers jours, sources scientifiques des pauses.
      */
     fun runDesktop(dir: File): Int = try {
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"))
@@ -153,6 +162,8 @@ object StoreScreenshots {
                 },
             )
             write(desktop(Destination.DAY, dark = true))
+            write(periodShot(language, Platform.DESKTOP))
+            write(sourcesShot(language, Platform.DESKTOP))
         }
         println("Captures du bureau écrites dans $dir")
         0
@@ -192,6 +203,29 @@ object StoreScreenshots {
         val id = services.repository.snapshot.value.tasks.first { it.title == title }.id
         return shot(platform, settle = true, wheel = if (platform == Platform.ANDROID) SHEET_SCROLL else DESKTOP_SHEET_SCROLL) {
             KairosApp(platform, Destination.DAY, systemDark = false, showcaseTaskId = id) { services }
+        }
+    }
+
+    /**
+     * Capture 13 (8 du bureau) : le Bilan en mode « Période », les 30 derniers jours (docs/spec/bilan.md § Mode « Période ») ;
+     * le jeu a six semaines d'historique, la période en est pleine.
+     */
+    private fun periodShot(language: String, platform: Platform = Platform.ANDROID): ByteArray {
+        val services = runBlocking { services(language) }
+        return shot(platform, settle = true) {
+            KairosApp(platform, Destination.WEEK, systemDark = false, initialRecapMode = RecapMode.PERIOD) { services }
+        }
+    }
+
+    /**
+     * Capture 14 (9 du bureau) : « Sources scientifiques » des pauses, ouvert sur les Réglages (docs/spec/pauses-pomodoro.md
+     * § Sources scientifiques) : les affirmations, leur niveau de preuve et leurs références.
+     */
+    private fun sourcesShot(language: String, platform: Platform = Platform.ANDROID): ByteArray {
+        val services = runBlocking { services(language) }
+        return shot(platform, settle = true) {
+            KairosApp(platform, Destination.DAY, initialSecondary = Secondary.SETTINGS, systemDark = false) { services }
+            KairosTheme { PomodoroSourcesDialog(onDismiss = {}) }
         }
     }
 
@@ -362,6 +396,8 @@ object StoreScreenshots {
         val reports: List<String>, val quarterly: String,
         /** Capture 3 : l'habitude quotidienne et sa phrase « Après… » (docs/spec/habitudes.md). */
         val habit: String, val habitAfter: String,
+        /** La note « Pour reprendre » de la tâche du chrono, réaffichée sous son titre (docs/spec/pauses-pomodoro.md). */
+        val resumeNote: String,
     )
 
     private val FR = Words(
@@ -387,7 +423,7 @@ object StoreScreenshots {
             "Rédiger le rapport d’activité d’août", "Rédiger le rapport d’activité de septembre", "Rédiger le rapport d’audit des accès",
             "Rédiger le rapport de tests de charge", "Rédiger le rapport d’incident de la mise en production",
         ),
-        quarterly = "Rédiger le rapport d’activité du trimestre", habit = "Méditer 10 minutes", habitAfter = "Après mon café",
+        quarterly = "Rédiger le rapport d’activité du trimestre", habit = "Méditer 10 minutes", habitAfter = "Après mon café", resumeNote = "Reproduire avec 500 widgets, puis profiler le rendu",
     )
 
     private val EN = Words(
@@ -413,7 +449,7 @@ object StoreScreenshots {
             "Write the August activity report", "Write the September activity report", "Write the access audit report",
             "Write the load testing report", "Write the release incident report",
         ),
-        quarterly = "Write the quarterly activity report", habit = "Meditate for 10 minutes", habitAfter = "After my coffee",
+        quarterly = "Write the quarterly activity report", habit = "Meditate for 10 minutes", habitAfter = "After my coffee", resumeNote = "Reproduce with 500 widgets, then profile the rendering",
     )
 
 
@@ -443,7 +479,7 @@ object StoreScreenshots {
                 "Tätigkeitsbericht für August schreiben", "Tätigkeitsbericht für September schreiben", "Bericht zum Zugriffsaudit schreiben",
                 "Bericht zu den Lasttests schreiben", "Bericht zum Produktionsvorfall schreiben",
             ),
-            quarterly = "Tätigkeitsbericht für das Quartal schreiben", habit = "10 Minuten meditieren", habitAfter = "Nach meinem Kaffee",
+            quarterly = "Tätigkeitsbericht für das Quartal schreiben", habit = "10 Minuten meditieren", habitAfter = "Nach meinem Kaffee", resumeNote = "Mit 500 Widgets nachstellen, dann das Rendering profilieren",
         )
     }
 
@@ -471,7 +507,7 @@ object StoreScreenshots {
                 "Redactar el informe de actividad de agosto", "Redactar el informe de actividad de septiembre", "Redactar el informe de auditoría de accesos",
                 "Redactar el informe de pruebas de carga", "Redactar el informe del incidente en producción",
             ),
-            quarterly = "Redactar el informe de actividad del trimestre", habit = "Meditar 10 minutos", habitAfter = "Después del café",
+            quarterly = "Redactar el informe de actividad del trimestre", habit = "Meditar 10 minutos", habitAfter = "Después del café", resumeNote = "Reproducir con 500 widgets y luego perfilar el renderizado",
         )
     }
 
@@ -499,7 +535,7 @@ object StoreScreenshots {
                 "Scrivere il rapporto di attività di agosto", "Scrivere il rapporto di attività di settembre", "Scrivere il rapporto di audit degli accessi",
                 "Scrivere il rapporto dei test di carico", "Scrivere il rapporto sull’incidente in produzione",
             ),
-            quarterly = "Scrivere il rapporto di attività del trimestre", habit = "Meditare 10 minuti", habitAfter = "Dopo il caffè",
+            quarterly = "Scrivere il rapporto di attività del trimestre", habit = "Meditare 10 minuti", habitAfter = "Dopo il caffè", resumeNote = "Riprodurre con 500 widget, poi profilare il rendering",
         )
     }
 
@@ -527,7 +563,7 @@ object StoreScreenshots {
                 "Написать отчёт о работе за август", "Написать отчёт о работе за сентябрь", "Написать отчёт об аудите доступа",
                 "Написать отчёт о нагрузочном тестировании", "Написать отчёт об инциденте в продакшене",
             ),
-            quarterly = "Написать отчёт о работе за квартал", habit = "Медитировать 10 минут", habitAfter = "После утреннего кофе",
+            quarterly = "Написать отчёт о работе за квартал", habit = "Медитировать 10 минут", habitAfter = "После утреннего кофе", resumeNote = "Воспроизвести с 500 виджетами, затем профилировать отрисовку",
         )
     }
 
@@ -552,6 +588,8 @@ object StoreScreenshots {
             return id
         }
         val leak = task(w.leak, 0, 5, 60, w.dev, today.plus(DatePeriod(days = 1)), w.project)
+        // La tâche du chrono porte sa note « Pour reprendre » (4.7.0) : « En ce moment » la montre sous le titre.
+        tasks[tasks.lastIndex] = tasks.last().copy(description = ResumeNote.write("", w.resumeNote))
         task(w.demo, 1, 3, 45, w.meeting, today.plus(DatePeriod(days = 2)), w.project)
         task(w.mr, 1, 2, 30, w.review, project = w.project)
         task(w.standup, 1, 1, 15, w.meeting, pinned = at(today, 9, 30), recurrence = TaskRecurrence.WEEKDAYS)
@@ -639,7 +677,8 @@ object StoreScreenshots {
             ),
             workSessions = sessions,
             notes = notes,
-            settings = Settings(taskTypes = w.types),
+            // Bilan « Période » de la capture 13 : les 30 derniers jours (docs/spec/bilan.md § Mode « Période »).
+            settings = Settings(taskTypes = w.types, recapPeriod = RecapPeriod.MONTH.encode()),
         )
     }
 }

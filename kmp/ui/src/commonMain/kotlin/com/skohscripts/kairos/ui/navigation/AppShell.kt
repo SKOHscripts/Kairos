@@ -19,6 +19,8 @@ import com.skohscripts.kairos.ui.guide.demo.LocalDemoTour
 import com.skohscripts.kairos.ui.team.TeamTaskCreateDialog
 import com.skohscripts.kairos.ui.team.TeamTaskCreatedDialog
 import androidx.compose.runtime.collectAsState
+import com.skohscripts.kairos.core.recap.RecapPeriod
+import com.skohscripts.kairos.ui.recap.periodLabel
 import com.skohscripts.kairos.core.KairosBuild
 import com.skohscripts.kairos.ui.app.uiLanguage
 import com.skohscripts.kairos.ui.theme.KairosFilterChip
@@ -128,6 +130,7 @@ import com.skohscripts.kairos.ui.day.SpentQuestion
 import com.skohscripts.kairos.ui.generated.resources.title_day_other
 import com.skohscripts.kairos.ui.generated.resources.title_week_of
 import com.skohscripts.kairos.ui.generated.resources.title_month_of
+import com.skohscripts.kairos.ui.generated.resources.title_period_of
 import com.skohscripts.kairos.core.guide.Tip
 import com.skohscripts.kairos.core.guide.TipSpace
 import com.skohscripts.kairos.core.guide.Tips
@@ -311,7 +314,7 @@ fun AppShell(
                 if (team) onSpaceChange(Space.PERSONAL)
                 // Le Bilan d'une semaine passée (conseil « Ta semaine passée ») : la semaine, pas le mois.
                 if (target.weeksBack > 0) {
-                    nav.monthMode = false
+                    nav.recapMode = RecapMode.WEEK
                     nav.week = today.minus(DatePeriod(days = 7 * target.weeksBack))
                 }
                 onNavigate(target.destination)
@@ -356,6 +359,8 @@ fun AppShell(
     } else {
         null
     }
+    // Mode « Période » du Bilan (docs/spec/bilan.md) : « Bilan · 7 derniers jours », « Bilan · du 1 nov. au 30 nov. ».
+    val periodTitle = stringResource(Res.string.title_period_of, periodLabel(RecapPeriod.parse(stored.settings.recapPeriod), today, language))
     // Titre fidèle à ce qui est affiché : « Aujourd'hui » seulement si c'est vrai.
     val title = when {
         inSettingsCategory -> stringResource(nav.settings.category!!.title)
@@ -367,7 +372,8 @@ fun AppShell(
         // Sans rail (fenêtre étroite), date courte : « Semaine · du lundi 5 octobre 2026 » tenait sur trois lignes à 380 dp.
         destination == Destination.DAY && day != null && day != today ->
             stringResource(Res.string.title_day_other, if (layout == NavigationLayout.RAIL) Dates.long(day, language) else Dates.dayShort(day, language))
-        destination == Destination.WEEK && nav.monthMode -> stringResource(Res.string.title_month_of, Dates.monthYear(nav.month ?: today, language))
+        destination == Destination.WEEK && nav.recapMode == RecapMode.PERIOD -> periodTitle
+        destination == Destination.WEEK && nav.recapMode == RecapMode.MONTH -> stringResource(Res.string.title_month_of, Dates.monthYear(nav.month ?: today, language))
         destination == Destination.WEEK -> TaskStats.monday(nav.week ?: today).let { monday ->
             stringResource(Res.string.title_week_of, if (layout == NavigationLayout.RAIL) Dates.long(monday, language) else Dates.short(monday, language))
         }

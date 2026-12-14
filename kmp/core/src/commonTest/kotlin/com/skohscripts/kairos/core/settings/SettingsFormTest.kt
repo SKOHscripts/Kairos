@@ -54,6 +54,19 @@ class SettingsFormTest {
     }
 
     @Test
+    fun theMiniTimerIsOnByDefaultAndOnlyTheOffStateIsWritten() {
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md § Réglage) : active d'office, seul « non » s'écrit.
+        assertTrue(base.miniTimerOn)
+        assertTrue("miniTimerOnMinimize" in com.skohscripts.kairos.core.sync.SyncScope.LOCAL_SETTINGS)
+        assertEquals("true", SettingsForm.values(base)["miniTimerOnMinimize"])
+        assertNull(SettingsForm.validate(SettingsForm.values(base), base).settings!!.miniTimerOnMinimize)
+        val off = validate("miniTimerOnMinimize" to "false").settings!!
+        assertEquals(false, off.miniTimerOnMinimize)
+        assertEquals(false, off.miniTimerOn)
+        assertNull(SettingsForm.validate(SettingsForm.values(off) + ("miniTimerOnMinimize" to "true"), off).settings!!.miniTimerOnMinimize)
+    }
+
+    @Test
     fun theScheduleStaysNullUntilADayIsCustomised() {
         // Défauts relus puis revalidés : aucun objet `schedule` n'apparaît (rien dans l'export d'une installation qui n'y touche pas).
         assertNull(SettingsForm.validate(SettingsForm.values(base), base).settings!!.schedule)

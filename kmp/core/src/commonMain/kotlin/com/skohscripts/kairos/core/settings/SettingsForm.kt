@@ -430,6 +430,8 @@ object SettingsForm {
         },
         int("pomodoroFocusMinutes", 0, get = { it.pomodoroFocusMinutes }) { s, v -> s.copy(pomodoroFocusMinutes = v) },
         bool("timerAlertSound", { it.timerAlertSound }) { s, v -> s.copy(timerAlertSound = v) },
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : activée par défaut, écrite nulle quand on la rallume.
+        bool("miniTimerOnMinimize", { it.miniTimerOn }) { s, v -> s.copy(miniTimerOnMinimize = if (v) null else false) },
         // Question « Temps passé ? » (docs/spec/durees-reelles.md) : activée par défaut, écrite nulle quand on la rallume.
         bool("askSpentOnDone", { it.askSpent }) { s, v -> s.copy(askSpentOnDone = if (v) null else false) },
         // Habitudes (docs/spec/habitudes.md) : activées par défaut, écrites nulles quand on les rallume.

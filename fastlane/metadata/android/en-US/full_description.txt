@@ -6,7 +6,7 @@ Kairos tells you what to do now. It puts your tasks in the order to do them, fit
 <li><b>A day that holds</b>: tasks around your meetings, deep work protected, lighter work in the afternoon dip.</li>
 <li><b>Habits that take hold</b>: a stable hour, an “After…” phrase, a validated question, scientific sources.</li>
 <li><b>Durations that get sharper</b>: on-device machine learning learns how long your tasks really take.</li>
-<li><b>The time really spent</b>: a timer per task, alerts and honest statistics.</li>
+<li><b>The time really spent</b>: a timer per task, breaks at the right moment, honest statistics.</li>
 <li><b>Your data with you</b>: no account, no trackers, offline by default.</li>
 </ul>
 
@@ -26,7 +26,7 @@ A model trained on your device gives a new task a duration from your finished ta
 An idea? A note. A task? A title is enough: it waits in “To process” for a priority and a size, one tap each. Add images and voice notes to a note, recorded on your device; on Android, share a link or a text to Kairos, or record from a Quick Settings tile.
 
 <b>Real time</b>
-A timer per task with an ongoing notification; alerts when you go past the estimate, forget a running timer or need a break, even with the app closed. When you tick a task, Kairos asks the time spent; interruptions are reported after the fact.
+A timer per task with an ongoing notification and, on desktop, a mini window on top; alerts when you go past the estimate or forget a timer, even with the app closed. The break bell counts continuous work across tasks and waits for a task about to end, with its sources; a resume note keeps your place. When you tick a task, Kairos asks the time spent; interruptions are reported after the fact. The Recap covers a week, a month or any period.
 
 <b>Manage a team (optional)</b>
 A second space for the manager, the only user: members, backlog, each person’s load, Monte Carlo forecasts and file exchanges with members.

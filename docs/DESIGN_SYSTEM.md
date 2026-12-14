@@ -151,6 +151,9 @@ contour et icône, bandeau de dégradation neutre.
    choisies, créneaux de travail) utilise `secondaryContainer`.
 9. **La surface inverse** (sombre en thème clair, claire en thème sombre) est
    réservée à la carte « En ce moment » et à la snackbar d'alerte du chrono.
+   La mini-fenêtre du chrono (bureau, `docs/spec/chrono-visible.md`) **est**
+   cette carte, réduite : même rôle, aucune exception nouvelle ; son
+   dépassement passe par une pastille du conteneur d'erreur.
 
 ### Badges (pilules)
 

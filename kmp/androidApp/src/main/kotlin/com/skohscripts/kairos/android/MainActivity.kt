@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
+import com.skohscripts.kairos.ui.ExternalAction
 import com.skohscripts.kairos.ui.KairosApp
 import com.skohscripts.kairos.ui.Platform
 import com.skohscripts.kairos.ui.app.CrashReportScreen
@@ -67,6 +68,9 @@ class MainActivity : ComponentActivity(), FileService {
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { pendingPhoto?.complete(it) }
     /** Destination demandée par un widget, application déjà ouverte (`onNewIntent`) ; remise à `null` une fois ouverte. */
     private var externalDestination by mutableStateOf<Destination?>(null)
+
+    /** Action demandée par la notification du chrono (« Dérangé », docs/spec/chrono-visible.md) ; remise à `null` une fois faite. */
+    private var externalAction by mutableStateOf<ExternalAction?>(null)
     private var pendingPermission: CompletableDeferred<Boolean>? = null
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         pendingPermission?.complete(it)
@@ -87,6 +91,8 @@ class MainActivity : ComponentActivity(), FileService {
             return
         }
         val services = KairosProcess.services(this)
+        // Lancée par « Dérangé » de la notification du chrono : pas après une recréation (rotation), la demande est déjà faite.
+        if (savedInstanceState == null) externalAction = actionOf(intent)
         setContent {
             // Couleurs du fond d'écran (Material You), claires ou sombres, proposées dans Réglages → Apparence
             // à partir d'Android 12 (docs/spec/apparence.md).
@@ -107,6 +113,8 @@ class MainActivity : ComponentActivity(), FileService {
                 splash = true,
                 externalDestination = externalDestination,
                 onExternalDestinationHandled = { externalDestination = null },
+                externalAction = externalAction,
+                onExternalActionHandled = { externalAction = null },
             ) { services.await() }
         }
     }
@@ -116,7 +124,12 @@ class MainActivity : ComponentActivity(), FileService {
         super.onNewIntent(intent)
         setIntent(intent)
         destinationOf(intent)?.let { externalDestination = it }
+        actionOf(intent)?.let { externalAction = it }
     }
+
+    /** « Dérangé » de la notification du chrono : [EXTRA_ACTION] vaut [ACTION_INTERRUPTION]. */
+    private fun actionOf(intent: Intent?): ExternalAction? =
+        if (intent?.getStringExtra(EXTRA_ACTION) == ACTION_INTERRUPTION) ExternalAction.INTERRUPTION else null
 
     private fun destinationOf(intent: Intent?): Destination? =
         intent?.getStringExtra(EXTRA_DESTINATION)?.let { name -> Destination.entries.firstOrNull { it.name == name } }
@@ -265,6 +278,10 @@ class MainActivity : ComponentActivity(), FileService {
 
         /** Extra des intentions des widgets : nom de la [Destination] à ouvrir (`DAY`, `NOTES`). */
         const val EXTRA_DESTINATION = "com.skohscripts.kairos.DESTINATION"
+
+        /** Extra de l'action « Dérangé » de la notification du chrono (docs/spec/chrono-visible.md) et sa valeur. */
+        const val EXTRA_ACTION = "com.skohscripts.kairos.ACTION"
+        const val ACTION_INTERRUPTION = "INTERRUPTION"
     }
 
     override suspend fun openText(): String? {

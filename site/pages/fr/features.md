@@ -240,6 +240,12 @@ son estimation vient des seules tâches d’équipe terminées.
   reconstruit tel qu’il était à chaque date. Elle dit aussi comment tes
   estimations ont tenu sur la période et quelles durées saisies le modèle
   conteste.
+- **Bilan sur une période** : à côté de Semaine et Mois, l’onglet Bilan a un
+  mode Période : les 7 ou les 30 derniers jours, aujourd’hui compris, qui
+  avancent d’un jour chaque jour, ou une plage choisie au sélecteur de dates. Il
+  montre le même bilan et la même carte « Ce que Kairos apprend » sur cette
+  plage, sans la grille du calendrier, et « Copier le bilan » nomme la
+  période. Kairos retient le dernier choix sur l’appareil.
 - **Ce qui traîne** : une tâche sans date ne s’enfonce plus pour toujours sous
   les tâches datées : plus vieille que 4 de tes tâches sans date sur 5 une fois
   faites, elle compte comme si elle était due (une échéance implicite, apprise
@@ -351,6 +357,25 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   d’historique, les dérangements habituels sont retranchés du temps disponible, de
   la frise et de la prévision par tâche ; les créneaux de deep work sont supposés
   non dérangés.
+- **Mini-fenêtre du chrono** (bureau) : quand Kairos est réduit, une petite
+  fenêtre reste au premier plan avec le chrono en cours, son temps, son
+  estimation (le temps passe au rouge au-delà de l’estimation) et sa note pour
+  reprendre, et cinq boutons : Arrêter, Dérangé (ramène Kairos, le panneau des
+  dérangements ouvert), Pour reprendre, Revenir à Kairos, Fermer. « Mini-fenêtre » sur la carte « En ce moment » l’ouvre ; elle
+  s’ouvre d’elle-même quand on réduit Kairos pendant un chrono, sauf si on le coupe
+  dans Réglages → Chrono et statistiques. On la déplace où l’on veut, et elle ne
+  prend jamais le clavier à l’application où l’on travaille. Sur Android, la
+  notification du chrono propose « Dérangé » à côté d’« Arrêter ».
+- **Pauses au bon moment** : la cloche du pomodoro compte le travail continu,
+  d’un chrono et d’une tâche à l’autre, jusqu’à un arrêt de 5 minutes ; quand la
+  tâche doit finir dans les 15 minutes, elle attend cette fin et sonne avec la fin
+  de l’estimation. Cocher « Fait » après une longue séquence propose une pause.
+  « Pour reprendre », sur la carte « En ce moment » ou dans la mini-fenêtre du
+  bureau, écrit une ligne en tête de la description (« ↪ … »), réaffichée au
+  prochain chrono et effacée quand la tâche est faite. Pas de minuteur de pause :
+  la cloche rappelle, tu décides. Chaque affirmation est sourcée, dans Réglages →
+  Chrono et statistiques → Sources scientifiques et sur la
+  [page du pomodoro](https://skohscripts.github.io/Kairos/pomodoro/).
 - **Ta journée** : une carte en tête de la vue Jour présente ta journée le matin,
   puis le reste de ta journée : les tâches restantes et leur estimation, ce qui
   est fait et le temps travaillé, les échéances du jour et de la semaine, le temps
@@ -643,6 +668,8 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Suivre | Cloches du pomodoro | 4.1.0 | Toutes |
 | Suivre | Le temps passé en un toucher | 4.5.0 | Toutes |
 | Suivre | Dérangements | 4.5.0 | Toutes |
+| Suivre | Mini-fenêtre du chrono | 4.7.0 | Bureau |
+| Suivre | Pauses au bon moment | 4.7.0 | Toutes |
 | Suivre | Ta journée | 4.5.0 | Toutes |
 | Suivre | Durées apprises | 3.4.0 | Toutes |
 | Suivre | Estimation par machine learning | 4.0.0 | Toutes |
@@ -650,6 +677,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Suivre | Chronos à vérifier | 4.1.0 | Toutes |
 | Suivre | Bilan de la semaine et du mois | 4.1.0 | Toutes |
 | Suivre | Ce que Kairos apprend | 4.1.0 | Toutes |
+| Suivre | Bilan sur une période | 4.7.0 | Toutes |
 | Suivre | Ce qui traîne | 4.1.0 | Toutes |
 | Suivre | Quand tu travailles chaque type | 3.5.0 | Toutes |
 | Suivre | Tes heures les plus efficaces | 3.9.0 | Toutes |

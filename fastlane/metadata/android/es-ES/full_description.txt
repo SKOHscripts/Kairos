@@ -6,7 +6,7 @@ Kairos le dice qué hacer ahora. Ordena sus tareas en el orden en que hacerlas, 
 <li><b>Un día que se sostiene</b>: tareas alrededor de las reuniones, deep work protegido, lo ligero en el bajón de la tarde.</li>
 <li><b>Hábitos que se afianzan</b>: una hora estable, una frase «Después de…», una pregunta validada, fuentes científicas.</li>
 <li><b>Duraciones cada vez más justas</b>: el machine learning en el dispositivo aprende el tiempo real de sus tareas.</li>
-<li><b>El tiempo realmente dedicado</b>: un cronómetro por tarea, alertas y estadísticas honestas.</li>
+<li><b>El tiempo realmente dedicado</b>: un cronómetro por tarea, pausas en el momento justo, estadísticas honestas.</li>
 <li><b>Sus datos, en su casa</b>: sin cuenta, sin rastreadores, sin conexión por defecto.</li>
 </ul>
 
@@ -26,7 +26,7 @@ Un modelo entrenado en su dispositivo da a una tarea nueva una duración según 
 ¿Una idea? Una nota. ¿Una tarea? Basta un título: espera en «Por procesar» una prioridad y un tamaño, un toque cada uno. Una nota admite imágenes y notas de voz, grabadas en tu dispositivo; en Android, comparte un enlace o un texto con Kairos, o graba desde un icono de los ajustes rápidos.
 
 <b>El tiempo real</b>
-Un cronómetro por tarea con notificación; alertas de exceso, de cronómetro olvidado y de pausa, incluso con la aplicación cerrada. Al marcar una tarea, Kairos pregunta el tiempo dedicado; las interrupciones se anotan después.
+Un cronómetro por tarea con notificación y, en el ordenador, una miniventana siempre visible; alertas de exceso y de cronómetro olvidado, incluso con la aplicación cerrada. La campana de pausa cuenta el trabajo continuo de una tarea a otra y espera a una tarea a punto de terminar, con sus fuentes; una nota «Para retomar» guarda su punto. Al marcar una tarea, Kairos pregunta el tiempo dedicado; las interrupciones se anotan después. El Balance cubre una semana, un mes o cualquier periodo.
 
 <b>Gestionar un equipo (opcional)</b>
 Un segundo espacio para el responsable, único usuario: miembros, backlog, carga de cada uno, previsiones Monte Carlo e intercambios por archivo con los miembros.

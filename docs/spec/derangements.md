@@ -106,8 +106,9 @@ ce que les heures à venir vont probablement perdre ; Kairos en tient compte par
 ### Hors périmètre / différé
 
 - **Démarrer / arrêter** un dérangement en direct (décision du propriétaire du 2026-11-21 : une durée approximative après coup).
-- **Widget et notification Android** : différés (le propriétaire a retenu la carte « Maintenant », le raccourci clavier et la
-  note).
+- **Widget Android** : différé (le propriétaire a retenu la carte « Maintenant », le raccourci clavier et la note). La
+  notification Android du chrono et la mini-fenêtre du bureau portent « Dérangé » depuis la 4.7.0 (issue #324,
+  `chrono-visible.md`) : toutes deux ouvrent ce même dialogue dans la vue Jour.
 - **Sources personnalisées** : la liste est fixe (Quelqu'un, Appel, Message, Moi-même).
 - **Espace Équipe** : aucun partage, aucune statistique d'équipe des dérangements.
 - **Effet sur les durées apprises** autre que la pause du chrono : le modèle ne lit pas les dérangements.
@@ -208,8 +209,9 @@ dérangement. Filtres de la période : ceux des Stats qui ont un sens ici (péri
   propres (#271) ; écarté un chrono qui continue (temps gonflés).
 - **Sources fixes et facultatives** (2026-11-21, propriétaire) : Quelqu'un, Appel, Message, Moi-même ; écartées l'absence de
   source et une liste libre.
-- **Endroits** (2026-11-21, propriétaire) : carte « Maintenant », touche `D`, note à la reprise ; widget et notification
-  Android différés.
+- **Endroits** (2026-11-21, propriétaire) : carte « Maintenant », touche `D`, note à la reprise ; widget Android différé.
+  Ajoutés le 2026-12-12 (#324, propriétaire) : notification Android du chrono et mini-fenêtre du bureau, qui ouvrent le
+  dialogue (`ExternalAction.INTERRUPTION`, `chrono-visible.md`) plutôt que d'enregistrer une durée fixe.
 - **Corriger ne retouche pas les séances** : après coup, le chrono a pu tourner ; seul l'« Annuler » immédiat restaure.
 - **Deep work non dérangé** (2026-11-21, propriétaire) : hypothèse de calcul, vérifiée par la statistique des créneaux deep work
   dérangés ; écarté un taux propre au deep work (trop peu de données pour l'apprendre).

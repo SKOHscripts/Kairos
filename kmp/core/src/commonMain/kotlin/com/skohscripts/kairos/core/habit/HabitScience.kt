@@ -1,22 +1,18 @@
 package com.skohscripts.kairos.core.habit
 
-/** Niveau de preuve d'une affirmation (docs/spec/habitudes.md § Base scientifique). */
-enum class EvidenceLevel { SOLID, MODERATE, WEAK }
-
-/** Référence publiée : [id] (« R6 »), [citation] APA en texte (non traduite), [doi] sans préfixe (« 10.1002/ejsp.674 »). */
-data class Reference(val id: String, val citation: String, val doi: String)
-
-/** Affirmation affichée : [id] (« H1 », texte dans les ressources `habit_claim_h1`), [level], [refs] identifiants de [Reference]. */
-data class Claim(val id: String, val level: EvidenceLevel, val refs: List<String>)
+import com.skohscripts.kairos.core.science.Claim
+import com.skohscripts.kairos.core.science.EvidenceLevel
+import com.skohscripts.kairos.core.science.Reference
+import com.skohscripts.kairos.core.science.ScienceBase
 
 /**
  * Base scientifique des habitudes (docs/spec/habitudes.md § Base scientifique, issue #284) : **source unique** de l'écran
- * « Sources scientifiques » et de la page du site (`kmp/tools/make_habits_page.py`, qui lit ce fichier). Chaque référence a été
+ * « Sources scientifiques » et de la page du site (`kmp/tools/make_science_pages.py`, qui lit ce fichier). Chaque référence a été
  * vérifiée le 2026-11-24 (DOI résolu, résultat relu dans le résumé ou le texte). Les textes des affirmations vivent dans les six
  * langues des ressources ; ici, seulement leurs liens aux références. `HabitScienceTest` garde : chaque affirmation a au moins
  * une référence existante, aucune référence orpheline, DOI bien formés.
  */
-object HabitScience {
+object HabitScience : ScienceBase {
     val REFERENCES: List<Reference> = listOf(
         Reference("R1", "Wood, W., & Rünger, D. (2016). Psychology of habit. Annual Review of Psychology, 67, 289–314.", "10.1146/annurev-psych-122414-033417"),
         Reference(
@@ -133,9 +129,6 @@ object HabitScience {
         Claim("H13", EvidenceLevel.SOLID, listOf("R24")),
     )
 
-    /** La référence [id], ou `null`. */
-    fun reference(id: String): Reference? = REFERENCES.firstOrNull { it.id == id }
-
-    /** Lien d'un DOI. */
-    fun doiUrl(doi: String): String = "https://doi.org/$doi"
+    override val references: List<Reference> get() = REFERENCES
+    override val claims: List<Claim> get() = CLAIMS
 }

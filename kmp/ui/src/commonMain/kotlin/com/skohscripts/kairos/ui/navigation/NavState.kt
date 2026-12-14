@@ -14,12 +14,18 @@ import kotlinx.datetime.LocalDate
  * Équipe, l'onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md),
  * que la visite guidée peut ouvrir directement ; enfin la catégorie ouverte des Réglages.
  */
+/** Les trois modes de la destination Bilan (docs/spec/bilan.md). */
+enum class RecapMode { WEEK, MONTH, PERIOD }
+
 class NavState {
     var day by mutableStateOf<LocalDate?>(null)
     var week by mutableStateOf<LocalDate?>(null)
 
-    /** La destination Semaine montre le mois (docs/spec/vue-mois.md) ; [month] = un jour du mois affiché, `null` = le courant. */
-    var monthMode by mutableStateOf(false)
+    /**
+     * Ce que montre la destination Bilan : la semaine, le mois (docs/spec/vue-mois.md) ou une période (docs/spec/bilan.md
+     * § Mode « Période ») ; [month] = un jour du mois affiché, `null` = le courant.
+     */
+    var recapMode by mutableStateOf(RecapMode.WEEK)
     var month by mutableStateOf<LocalDate?>(null)
     var exchangesTab by mutableStateOf(false)
 
@@ -34,6 +40,12 @@ class NavState {
 
     /** Ouvrir la fiche de cette tâche sur sa section « Habitude » (conseil « En faire une habitude ? ») ; la vue Jour l'acquitte. */
     var habitRequest by mutableStateOf<Long?>(null)
+
+    /**
+     * « Dérangé » demandé hors de la fenêtre (mini-fenêtre du bureau, notification Android ; docs/spec/chrono-visible.md) : la vue
+     * Jour ouvre le dialogue « Dérangé » et l'acquitte.
+     */
+    var interruptionRequest by mutableStateOf(false)
 
     /** Catégorie ouverte dans les Réglages (docs/spec/reglages.md) : la coquille en tire le titre et la flèche retour. */
     val settings = SettingsNav()

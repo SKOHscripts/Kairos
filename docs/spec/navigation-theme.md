@@ -204,6 +204,12 @@ aussi pouvoir comprendre ce que fait l'outil sans lire le dépôt.
   `BoxWithConstraints` fournit la largeur à `choose`. Naviguer vers une
   destination ferme l'écran secondaire (Réglages ou « À propos ») et ramène à
   aujourd'hui et à la semaine courante ; `onOpenDay(jour)` ouvre la vue Jour d'un jour donné.
+  Demandes extérieures : `externalDestination` (widgets Android, `widgets-android.md` § Actions) et `externalAction`
+  (`ExternalAction.INTERRUPTION`, « Dérangé » de la mini-fenêtre du bureau et de la notification Android,
+  `chrono-visible.md`) passent par `openPersonal(destination)` (espace Perso, aujourd'hui, rien d'ouvert par-dessus) ;
+  `RealOrDemoShell` sort d'abord de la démonstration. L'action pose `NavState.interruptionRequest`, que la vue Jour
+  consomme en ouvrant le dialogue. `KairosSettingsTheme(services, platform)` donne le thème tiré des réglages à une fenêtre
+  qui n'est pas sous `KairosApp` (la mini-fenêtre).
 - `AppShell` :
   - `TopAppBar` avec le titre, fidèle à ce qui est affiché :
     « Réglages » (ou le titre de la catégorie des Réglages ouverte seule à l'écran, `NavState.settings`, `reglages.md`),

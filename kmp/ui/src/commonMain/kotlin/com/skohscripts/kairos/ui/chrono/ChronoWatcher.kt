@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.skohscripts.kairos.core.alerts.Bell
 import com.skohscripts.kairos.core.alerts.ChronoAlerts
+import com.skohscripts.kairos.core.alerts.FocusStretch
 import com.skohscripts.kairos.core.engine.DurationEstimator
 import com.skohscripts.kairos.core.engine.TimeTracking
 import com.skohscripts.kairos.core.model.KairosSnapshot
@@ -65,6 +67,9 @@ private fun minutesSince(start: Instant, now: Instant) = maxOf(0L, (now - start)
  * un seuil franchi **pendant** la veille ajoute un bandeau (toujours), une
  * notification système (`notifyChrono`, issue #219 : tout de suite, même sur Android), et à défaut le
  * titre clignotant pendant une minute ; les cloches, si elles sont activées, sonnent à chaque alerte (issue #234).
+ *
+ * Pause (docs/spec/pauses-pomodoro.md) : le seuil porte sur le travail continu d'avant la session ; quand la session qui tournait
+ * se ferme sur une tâche faite au bout d'une séquence au seuil, un bandeau propose la pause, sans notification ni cloche.
  */
 @Composable
 fun ChronoWatcher(services: AppServices, alerts: SnapshotStateList<String>) {
@@ -72,14 +77,29 @@ fun ChronoWatcher(services: AppServices, alerts: SnapshotStateList<String>) {
     val running = TimeTracking.runningSession(snapshot.workSessions)
     val task = running?.let { r -> snapshot.tasks.firstOrNull { it.id == r.taskId } }
     val base = running?.let { baseMinutes(snapshot, it) } ?: 0
+    val focusBefore = running?.let { FocusStretch.minutesBefore(snapshot.workSessions, it.startedAt) } ?: 0
     val settings = snapshot.settings
     val notifier = services.notifier
     val clock = services.clock
 
     // L'estimation attendue : explicite, sinon la durée apprise fiable (docs/spec/durees-apprises.md) ; l'alerte « dépassement » la suit.
     val expected = task?.let { DurationEstimator.effectiveMinutes(it, snapshot, services.clock.now(), TimeZone.currentSystemDefault()) }
+
+    // Pause proposée à la coche « Fait » : la session qui tournait vient de se fermer (arrêt, « Fait », « Fait, suivante »).
+    val last = remember { LastSession() }
+    LaunchedEffect(running?.id) {
+        val previous = last.id
+        last.id = running?.id
+        if (previous == null || previous == running?.id) return@LaunchedEffect
+        val now = services.repository.personalSnapshot.value
+        FocusStretch.afterDone(now.workSessions, now.tasks, previous, now.settings.pomodoroFocusMinutes)?.let { minutes ->
+            val title = now.workSessions.firstOrNull { it.id == previous }?.let { s -> now.tasks.firstOrNull { it.id == s.taskId }?.title }
+            alerts += listOfNotNull(title, ChronoTexts.breakMoment(minutes)).joinToString(" · ")
+        }
+    }
+
     LaunchedEffect(
-        running?.id, task?.title, expected, base,
+        running?.id, task?.title, expected, base, focusBefore,
         settings.timerIdleAlertMinutes, settings.pomodoroFocusMinutes, settings.timerAlertSound, settings.timerAutoStop,
     ) {
         if (running == null || task == null) {
@@ -89,7 +109,7 @@ fun ChronoWatcher(services: AppServices, alerts: SnapshotStateList<String>) {
         // Garde-fou (docs/spec/temps-reel-chrono.md § Garde-fou) : instant de l'arrêt d'office ; les seuils d'après ne sonnent pas.
         val stopAt = ChronoAlerts.autoStopAt(running.startedAt, settings.timerAutoStop)
         val thresholds = ChronoAlerts.beforeStop(
-            ChronoAlerts.thresholds(running.startedAt, base, expected, settings.timerIdleAlertMinutes, settings.pomodoroFocusMinutes),
+            ChronoAlerts.thresholds(running.startedAt, base, expected, settings.timerIdleAlertMinutes, settings.pomodoroFocusMinutes, focusBefore),
             stopAt,
         )
         var since = clock.now()
@@ -140,6 +160,9 @@ fun ChronoWatcher(services: AppServices, alerts: SnapshotStateList<String>) {
         }
     }
 }
+
+/** La session qui tournait au dernier passage de la veille (pause proposée à la coche « Fait »). */
+private class LastSession(var id: Long? = null)
 
 /**
  * Bandeaux d'alerte flottants (surface inverse, charte « snackbar

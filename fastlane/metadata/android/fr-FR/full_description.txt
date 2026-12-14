@@ -26,7 +26,7 @@ Un modèle entraîné sur votre appareil donne à une tâche nouvelle une durée
 Une idée ? Une note. Une tâche ? Un titre suffit : elle attend dans « À traiter » une priorité et une taille, d’un toucher chacune. Une note prend des images et des notes vocales, enregistrées sur ton appareil ; sur Android, partage un lien ou un texte vers Kairos, ou enregistre depuis une tuile des réglages rapides.
 
 <b>Le temps réel</b>
-Un chrono par tâche avec notification ; alertes de dépassement, de chrono oublié et de pause, même application fermée. À la coche, Kairos demande le temps passé ; les dérangements se signalent après coup.
+Un chrono par tâche, notifié, et une mini-fenêtre sur ordinateur ; alertes de dépassement et d’oubli, même application fermée. La pause sonne après un travail continu, d’une tâche à l’autre, et attend une tâche presque finie, sources à l’appui ; une note « Pour reprendre » garde votre place. À la coche, Kairos demande le temps passé ; les dérangements se notent après coup. Le Bilan couvre une semaine, un mois ou toute période.
 
 <b>Gérer une équipe (facultatif)</b>
 Un second espace pour le manager, seul utilisateur : membres, backlog, charge de chacun, prévisions Monte Carlo et échanges par fichier avec les membres.

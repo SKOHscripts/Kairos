@@ -220,6 +220,12 @@ only.
   converged week after week, rebuilt as it was at each date. It also says how
   your estimates held over the period and which typed durations the model
   disputes.
+- **Recap over a period**: next to Week and Month, the Recap tab has a Period
+  mode: the last 7 days or the last 30 days, today included, sliding by one day
+  every day, or a range picked with the date range picker. It shows the same
+  recap and the same "What Kairos learns" card over that range, without the
+  calendar grid, and "Copy the recap" names the period. Kairos keeps the last
+  choice on the device.
 - **What lingers**: a task with no date no longer sinks for good under the
   dated ones: once it is older than 4 of your 5 undated tasks when done, it
   counts as if it were due (an implicit deadline, learned from your own pace,
@@ -322,6 +328,24 @@ order (critical path). Cycles are refused.
   stretch and the deep-work slots interrupted; the Recap adds one line. Once there
   is enough history, the usual interruptions are taken off the available time, the
   timeline and the forecast by task; deep-work slots are assumed uninterrupted.
+- **Timer mini window** (desktop): while Kairos is minimized, a small window
+  stays on top of the others with the running timer, its time, its estimate (the
+  time turns red past the estimate) and its resume note, and five buttons: Stop,
+  Interrupted (brings Kairos back with the interruption panel open), Resume note,
+  Back to Kairos, Close. "Mini
+  window" on the "Right now" card opens it; it opens by itself when Kairos is
+  minimized during a timer, unless turned off in Settings → Timer and statistics.
+  It can be dragged anywhere and never takes the keyboard from the app you work in.
+  On Android, the timer notification offers "Interrupted" next to "Stop".
+- **Breaks at the right moment**: the pomodoro bell counts continuous work,
+  across timers and tasks, until you stop for 5 minutes; when the task is due to
+  end within 15 minutes, it waits for that end and rings with the end of the
+  estimate. Ticking "Done" after a long stretch suggests a break. "Resume note" on
+  the "Right now" card, or in the desktop mini window, writes one line at the top
+  of the description ("↪ ..."), shown again at the next timer and erased when the
+  task is done. No break timer: the bell reminds, you decide. Every claim is
+  sourced, in Settings → Timer and statistics → Scientific sources and on the
+  [pomodoro page](https://skohscripts.github.io/Kairos/en/pomodoro/).
 - **Your day**: a card at the top of the Day view presents your day in the
   morning, then the rest of it: tasks left and their estimate, what is done and
   the time worked, deadlines today and this week, the time available, the share
@@ -590,6 +614,8 @@ version that brought it and the platforms it exists on.
 | Follow | Pomodoro bells | 4.1.0 | All |
 | Follow | Time spent in one tap | 4.5.0 | All |
 | Follow | Interruptions | 4.5.0 | All |
+| Follow | Timer mini window | 4.7.0 | Desktop |
+| Follow | Breaks at the right moment | 4.7.0 | All |
 | Follow | Your day | 4.5.0 | All |
 | Follow | Learned durations | 3.4.0 | All |
 | Follow | Machine-learning estimates | 4.0.0 | All |
@@ -597,6 +623,7 @@ version that brought it and the platforms it exists on.
 | Follow | Timers to check | 4.1.0 | All |
 | Follow | Week and month recap | 4.1.0 | All |
 | Follow | What Kairos learns | 4.1.0 | All |
+| Follow | Recap over a period | 4.7.0 | All |
 | Follow | What lingers | 4.1.0 | All |
 | Follow | When you work on each type | 3.5.0 | All |
 | Follow | Your most efficient hours | 3.9.0 | All |

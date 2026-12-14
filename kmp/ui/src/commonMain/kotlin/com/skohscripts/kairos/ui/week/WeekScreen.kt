@@ -69,6 +69,7 @@ import com.skohscripts.kairos.ui.generated.resources.tag_stale
 import com.skohscripts.kairos.ui.generated.resources.backlog_title
 import com.skohscripts.kairos.ui.generated.resources.week_block
 import com.skohscripts.kairos.ui.generated.resources.view_month
+import com.skohscripts.kairos.ui.generated.resources.view_period
 import com.skohscripts.kairos.ui.generated.resources.view_week
 import com.skohscripts.kairos.ui.theme.KairosSegmentedButton
 import com.skohscripts.kairos.ui.theme.KairosSegmentedRow
@@ -90,6 +91,7 @@ import com.skohscripts.kairos.ui.generated.resources.week_title
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import com.skohscripts.kairos.ui.theme.KairosSpacing
 import com.skohscripts.kairos.ui.navigation.NavState
+import com.skohscripts.kairos.ui.navigation.RecapMode
 import com.skohscripts.kairos.ui.theme.LocalKairosExtraColors
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -166,7 +168,7 @@ fun WeekScreen(services: AppServices, nav: NavState, onOpenDay: (LocalDate) -> U
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 1400.dp).fillMaxWidth().padding(KairosSpacing.l), verticalArrangement = Arrangement.spacedBy(KairosSpacing.m)) {
             GtdStepButton(GtdStep.REFLECT)
-            WeekMonthSwitch(nav, today)
+            RecapModeSwitch(nav, today)
             val monday = week.monday
             val sunday = monday.plus(DatePeriod(days = 6))
             // En-tête sur une ligne (docs/spec/bilan.md) : le titre tient entre deux boutons à icône, même à 360 dp.
@@ -232,26 +234,34 @@ fun WeekScreen(services: AppServices, nav: NavState, onOpenDay: (LocalDate) -> U
 }
 
 /**
- * « Semaine » / « Mois » en tête de la destination Semaine (docs/spec/vue-mois.md) : la vue Mois n'est pas une sixième
- * destination (cinq au plus dans une barre MD3). Passer de l'une à l'autre garde la période : le mois de la semaine
- * affichée, la semaine du 1er du mois affiché (la semaine courante pour le mois courant).
+ * « Semaine » / « Mois » / « Période » en tête de la destination Bilan (docs/spec/vue-mois.md, docs/spec/bilan.md § Mode
+ * « Période ») : ni le mois ni la période ne sont une sixième destination (cinq au plus dans une barre MD3). Entre semaine et
+ * mois, la période affichée est gardée : le mois de la semaine affichée, la semaine du 1er du mois affiché (la semaine
+ * courante pour le mois courant). Depuis « Période », la semaine ou le mois courants.
  */
 @Composable
-internal fun WeekMonthSwitch(nav: NavState, today: LocalDate) {
+internal fun RecapModeSwitch(nav: NavState, today: LocalDate) {
     KairosSegmentedRow(Modifier.fillMaxWidth()) {
-        KairosSegmentedButton(selected = !nav.monthMode, onClick = {
-            if (nav.monthMode) {
+        KairosSegmentedButton(selected = nav.recapMode == RecapMode.WEEK, onClick = {
+            when (nav.recapMode) {
                 // Le mois courant revient à la semaine courante, un autre mois à la semaine de son 1er.
-                nav.week = nav.month?.takeUnless { it.year == today.year && it.month == today.month }
-                nav.monthMode = false
+                RecapMode.MONTH -> nav.week = nav.month?.takeUnless { it.year == today.year && it.month == today.month }
+                RecapMode.PERIOD -> nav.week = null
+                RecapMode.WEEK -> Unit
             }
-        }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(Res.string.view_week)) }
-        KairosSegmentedButton(selected = nav.monthMode, onClick = {
-            if (!nav.monthMode) {
-                nav.month = nav.week
-                nav.monthMode = true
+            nav.recapMode = RecapMode.WEEK
+        }, shape = SegmentedButtonDefaults.itemShape(0, 3)) { Text(stringResource(Res.string.view_week)) }
+        KairosSegmentedButton(selected = nav.recapMode == RecapMode.MONTH, onClick = {
+            when (nav.recapMode) {
+                RecapMode.WEEK -> nav.month = nav.week
+                RecapMode.PERIOD -> nav.month = null
+                RecapMode.MONTH -> Unit
             }
-        }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(Res.string.view_month)) }
+            nav.recapMode = RecapMode.MONTH
+        }, shape = SegmentedButtonDefaults.itemShape(1, 3)) { Text(stringResource(Res.string.view_month)) }
+        KairosSegmentedButton(selected = nav.recapMode == RecapMode.PERIOD, onClick = {
+            nav.recapMode = RecapMode.PERIOD
+        }, shape = SegmentedButtonDefaults.itemShape(2, 3)) { Text(stringResource(Res.string.view_period)) }
     }
 }
 
