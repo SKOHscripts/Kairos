@@ -814,8 +814,10 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
 
 - `metadata.yml` (« Kairos checks », chaque PR sans filtre de chemins, push sur `main`, lancement manuel ; 2026-11-15,
   avant deux workflows « Metadata » et « Kairos version ») : deux jobs parallèles, `metadata` (fiches, page, README,
-  menu, identité de l'app, tests des scripts de `kmp/tools/`, `publication.md` § Vérification continue) et `version` (§ Version attendue).
-  Quelques secondes chacun : sans filtre de chemins, rien ne leur échappe.
+  menu, identité de l'app, tests des scripts de `kmp/tools/`, `publication.md` § Vérification continue ; et, depuis le
+  2026-12-14, #312, les copies des fichiers partagés de la suite comparées au sous-module `wip` par
+  `wip/tools/sync_claude.py --check`, qui échoue sur un écart, et un avis, jamais un échec, quand l'épingle de `wip` est
+  en retard sur son `main`, décision 0003 de SKOHscripts/wip) et `version` (§ Version attendue).
 - `pages.yml` : ne se déclenche plus pour `kmp/androidApp/**`, `kmp/desktopApp/**` ni `kmp/tools/**`, sans effet sur la page.
 - **Versions des actions** (2026-12-03) : GitHub fait tourner sous Node 24 les actions écrites pour Node 20, avec un
   avertissement, avant de les retirer. Toutes passent à la **première version majeure sous Node 24**, la moins éloignée de

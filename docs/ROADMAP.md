@@ -70,17 +70,19 @@ Une version n'est plus « brouillon » quand ses issues ont une spec à jour dan
 
 | Modèle | Pour | Labels posés |
 |---|---|---|
-| `bug_report.yml` | Un défaut : étapes, attendu, constaté, version, plateforme, rapport de plantage Android ; rappelle de ne pas joindre un export de la base | `bug` |
+| `bug_report.yml` | Un défaut : étapes, attendu, constaté, version, plateforme, rapport de plantage ou journaux ; rappelle de ne rien joindre de privé (gabarit commun de la suite) | `bug` |
 | `feature_request.yml` | Une idée d'utilisateur, en **Context / Need / Expected outcome** | `enhancement`, `feedback` |
 | `feedback.yml` | Un retour libre, souvent venu de Kairos (aide « ? » → « Donner un avis », `docs/spec/retours.md`) : **Context / Need, observation or comment**, version et plateforme préremplies par l'application | `feedback` |
-| `planned_work.yml` | Un élément de feuille de route écrit par un mainteneur, avec rappel du workflow et des contraintes du dépôt | `enhancement` |
+| `planned_work.yml` | Un travail planifié écrit par un mainteneur, en **Context / Need / Done when** ; rappelle de poser un type, un état, les domaines et l'étape de la suite (gabarit commun de la suite) | aucun |
+| `decision.yml` | Une décision à prendre : contexte, options avec une recommandation, **Done when** (gabarit commun de la suite) | `decision` |
 
-`config.yml` désactive les issues vides et renvoie vers l'index des specs et vers ce
+Les gabarits communs (et celui des PR) sont des copies de wip, vérifiées par « Kairos checks » : on les change dans
+wip, jamais ici. `config.yml` désactive les issues vides et renvoie vers l'index des specs et vers ce
 document. Les formulaires sont en anglais, comme les issues.
 
-Les issues de suivi suivent le gabarit **Context / Need / Expected outcome** : le
+Les issues de suivi suivent le gabarit **Context / Need / Done when** : le
 contexte (ce qui existe, la décision déjà consignée), le besoin (ce que vit
-l'utilisateur) et la cible attendue (critères vérifiables : tests, export inchangé,
+l'utilisateur) et les cases à cocher de la cible (critères vérifiables : tests, export inchangé,
 FR/EN, spec à mettre à jour).
 
 ## Mise en place du GitHub Project (à faire dans l'interface)
