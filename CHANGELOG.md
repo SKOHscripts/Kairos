@@ -1,5 +1,32 @@
 # Changelog
 
+## [4.8.0-beta.1](https://github.com/SKOHscripts/Kairos/compare/v4.7.0...v4.8.0-beta.1) (2026-12-15)
+
+
+### Features
+
+* **recurrence:** compute and store custom repeat rules [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([19fd0c6](https://github.com/SKOHscripts/Kairos/commit/19fd0c69916309bb1ffef0e572612170901fa494))
+* **recurrence:** one Repeat menu for tasks and slots [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([291d78c](https://github.com/SKOHscripts/Kairos/commit/291d78c5c867fa8686070da5911b5341f79025b0))
+* **recurrence:** repeat tasks and slots with a custom rule [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([e91ec34](https://github.com/SKOHscripts/Kairos/commit/e91ec34ea0525c5a522fde4ee89e9a4e5fbe2460))
+
+
+### Bug fixes
+
+* **recurrence:** word repeat summaries like the menu entries [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([9653d1e](https://github.com/SKOHscripts/Kairos/commit/9653d1ef203ba81c348dbb8424197acf632fcedc))
+
+
+### Refactoring
+
+* **recurrence:** compute every series with one rule engine [[#337](https://github.com/SKOHscripts/Kairos/issues/337)] ([51a606e](https://github.com/SKOHscripts/Kairos/commit/51a606ec3e5a4b1f3023aed07b7ce7c203d9ab0f))
+
+
+### Specs and documentation
+
+* **roadmap:** plan custom recurrences in 4.8.0, beta first [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([ee9172b](https://github.com/SKOHscripts/Kairos/commit/ee9172be66c8a77db1a050a3e976022f7eac6792))
+* **roadmap:** ship the single recurrence engine in 4.8.0-beta.1 [[#337](https://github.com/SKOHscripts/Kairos/issues/337)] ([dd18d0b](https://github.com/SKOHscripts/Kairos/commit/dd18d0b00d5b31fc39ef9a64573254a09de5abef))
+* **spec:** main carries 4.8.0-beta.1 from the opening of 4.8 [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([a246b45](https://github.com/SKOHscripts/Kairos/commit/a246b45d511697e648398150174070007e0ea1dc))
+* **spec:** specify one recurrence rule for tasks and slots, every N days, weeks, months or years [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([dd63464](https://github.com/SKOHscripts/Kairos/commit/dd634641f5bb2cd6a687dad5ef94d4959f78a1a6))
+
 ## [4.7.0](https://github.com/SKOHscripts/Kairos/compare/v4.7.0-beta.1...v4.7.0) (2026-12-14)
 
 
