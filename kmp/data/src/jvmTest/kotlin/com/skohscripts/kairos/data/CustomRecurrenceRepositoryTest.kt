@@ -19,7 +19,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Règles personnalisées dans le dépôt (docs/spec/recurrence-personnalisee.md) : la colonne, l'export et la fiche portent le texte
+ * Règles personnalisées dans le dépôt (docs/spec/recurrence.md) : la colonne, l'export et la fiche portent le texte
  * `rrule:` ; une base d'avant la 4.8.0 s'exporte et se relit à l'identique. Aujourd'hui le mercredi 2 décembre 2026.
  */
 class CustomRecurrenceRepositoryTest {
@@ -55,13 +55,17 @@ class CustomRecurrenceRepositoryTest {
         assertEquals(text, ExportCodec.encode(repo(back).snapshot.value, "4.8.0", now))
     }
 
+    /** recurrence R21: a sheet saved unchanged keeps its rule's text, its period key and its due date. */
     @Test
-    fun savingALegacyRuleAsIsKeepsIt() = runTest {
+    fun savingAnUnchangedSheetKeepsItsRule() = runTest {
         val r = repo(legacy)
         val loyer = r.snapshot.value.tasks.single { it.id == 2L }
-        r.updateTask(2, TaskEdit("Loyer", deadline = loyer.deadline, recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 5, pinDay = today))
+        r.updateTask(2, TaskEdit("Loyer", deadline = loyer.deadline, recurrence = TaskRecurrence.CUSTOM, recurrenceRule = loyer.recurrenceRule, pinDay = today))
         val saved = r.snapshot.value.tasks.single { it.id == 2L }
-        assertEquals(listOf(TaskRecurrence.MONTHLY_ON_DAY, 5, "2026-12", ""), listOf(saved.recurrence, saved.recurrenceDayOfMonth, saved.recurrencePeriod, saved.recurrenceRule))
+        assertEquals(
+            listOf(TaskRecurrence.CUSTOM, loyer.recurrenceRule, "2026-12-05", LocalDate(2026, 12, 4)),
+            listOf(saved.recurrence, saved.recurrenceRule, saved.recurrencePeriod, saved.deadline),
+        )
     }
 
     @Test
@@ -115,13 +119,15 @@ class CustomRecurrenceRepositoryTest {
         assertEquals(LocalDate(2027, 2, 26), r.snapshot.value.tasks.single { it.id != id }.deadline)
     }
 
+    /** recurrence R9: a series switched to another rule loses its period key and becomes the first occurrence of the new one. */
     @Test
-    fun switchingFromAMonthlySeriesToACustomRuleResetsItsPeriodKey() = runTest {
+    fun switchingToAnotherRuleResetsItsPeriodKey() = runTest {
         val r = repo(legacy)
+        // Le 5 → le 6 : le dimanche 6 décembre 2026 recule au vendredi 4.
         r.updateTask(2, TaskEdit("Loyer", recurrence = TaskRecurrence.CUSTOM,
-            recurrenceRule = "rrule:FREQ=MONTHLY;BYMONTHDAY=5;X-KAIROS-TRIGGER=DATE;X-KAIROS-WORKDAYS=BACK", pinDay = today))
+            recurrenceRule = "rrule:FREQ=MONTHLY;BYMONTHDAY=6;X-KAIROS-TRIGGER=DATE;X-KAIROS-WORKDAYS=BACK", pinDay = today))
         val saved = r.snapshot.value.tasks.single { it.id == 2L }
-        assertEquals(LocalDate(2026, 12, 4) to "2026-12-05", saved.deadline to saved.recurrencePeriod)
+        assertEquals(LocalDate(2026, 12, 4) to "2026-12-06", saved.deadline to saved.recurrencePeriod)
     }
 
     @Test

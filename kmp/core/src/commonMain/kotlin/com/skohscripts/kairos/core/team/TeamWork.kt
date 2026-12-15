@@ -1,6 +1,7 @@
 package com.skohscripts.kairos.core.team
 
 import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.engine.Scheduling
 import com.skohscripts.kairos.core.engine.TimeTracking
 import com.skohscripts.kairos.core.engine.Workdays
@@ -9,11 +10,9 @@ import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
-import com.skohscripts.kairos.core.model.recurrenceCode
-import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.core.model.RepeatTrigger
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import kotlinx.datetime.atTime
@@ -76,7 +75,7 @@ object TeamWork {
         val settings = view.settings
         val holidays = Workdays.holidaysFor(day, view)
         val recurring = view.tasks.filter { it.space == TaskSpace.TEAM && it.status == TaskStatus.TODO && it.recurrence != TaskRecurrence.NONE && it.id > 0 }
-        val series = recurring.groupBy { Triple(it.title, it.recurrenceCode, it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
+        val series = recurring.groupBy { Triple(it.title, RecurrenceMigration.taskRule(it, day)?.canonical(), it.assigneeId) }.values.sortedBy { list -> list.minOf { it.id } }
         val out = ArrayList<Task>()
         var nextId = -1L
         for (list in series) {
@@ -90,48 +89,37 @@ object TeamWork {
         return out
     }
 
+    /**
+     * Dates futures d'une série (docs/spec/recurrence.md R32), depuis sa règle : « une fois celle-ci faite », les dates
+     * suivantes l'une après l'autre ([RepeatRule.nextAfter] depuis `max(échéance, jour)`) ; « à date fixe », les occurrences
+     * des périodes après celle de l'occurrence à faire (sa clé, sinon son échéance ; la période courante est créée par
+     * `Recurrence.calendarOccurrences`), à partir du jour.
+     */
     private fun seriesDates(rep: Task, day: LocalDate, horizonEnd: LocalDate, holidays: Set<LocalDate>): List<LocalDate> {
         val dates = ArrayList<LocalDate>()
-        when (rep.recurrence) {
-            in Recurrence.COMPLETION_RULES -> {
-                val anchor = if (rep.recurrence == TaskRecurrence.WEEKLY) rep.recurrenceDayOfWeek ?: rep.deadline?.let(Workdays::weekday) else null
-                var base = maxOf(rep.deadline ?: day, day)
-                while (dates.size < MAX_OCCURRENCES_PER_SERIES) {
-                    val next = Recurrence.nextDeadline(rep.recurrence, base, anchor, holidays, Recurrence.monthlyAnchor(rep))
-                    if (next > horizonEnd) break
-                    dates += next
-                    base = next
-                }
+        val rule = RecurrenceMigration.taskRule(rep, day) ?: return dates
+        if (rule.trigger == RepeatTrigger.AFTER_DONE) {
+            val origin = rule.start?.let { s -> rep.deadline?.takeIf { it < s } ?: s } ?: rep.deadline ?: day
+            val open = rule.copy(count = null)
+            var base = maxOf(rep.deadline ?: day, day)
+            while (dates.size < MAX_OCCURRENCES_PER_SERIES) {
+                val next = open.nextAfter(origin, base, holidays) ?: break
+                if (next > horizonEnd) break
+                dates += next
+                base = next
             }
-            TaskRecurrence.MONTHLY_ON_DAY -> {
-                val dayOfMonth = rep.recurrenceDayOfMonth ?: return dates
-                // Le mois couvert par l'occurrence à faire ; le mois courant est créé par `Recurrence.calendarOccurrences`.
-                val covered = rep.deadline ?: day
-                var year = covered.year
-                var month = covered.month.ordinal + 1
-                while (dates.size < MAX_OCCURRENCES_PER_SERIES) {
-                    if (month == 12) { year++; month = 1 } else month++
-                    val target = LocalDate(year, month, minOf(dayOfMonth, Recurrence.daysInMonth(year, month)))
-                    val due = Workdays.onOrBeforeBusinessDay(target, holidays)
-                    if (due > horizonEnd) break
-                    if (due >= day) dates += due
-                }
-            }
-            TaskRecurrence.CUSTOM -> {
-                // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : les dates de la règle après l'occurrence à faire,
-                // pour les deux déclencheurs (« à date fixe » : celle de la période courante est créée par le calendrier).
-                val rule = rep.repeatRule ?: return dates
-                val origin = rule.start ?: rep.deadline ?: day
-                val after = maxOf(rep.deadline ?: day, day)
-                rule.occurrences(origin, after.plus(DatePeriod(days = 1)), holidays)
-                    .map { it.date }
-                    .takeWhile { it <= horizonEnd && dates.size < MAX_OCCURRENCES_PER_SERIES }
-                    .forEach { dates += it }
-            }
-            else -> Unit
+        } else {
+            val after = rep.recurrencePeriod.takeIf { it.length == 10 }?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: rep.deadline ?: day
+            rule.occurrences(rule.start ?: FIXED_ORIGIN, rule.periodStart(after), holidays)
+                .filter { rule.periodStart(it.nominal) > after && it.date >= day }
+                .takeWhile { it.date <= horizonEnd && dates.size < MAX_OCCURRENCES_PER_SERIES }
+                .forEach { dates += it.date }
         }
         return dates
     }
+
+    /** Origine des séries à date fixe sans date de départ (comme `Recurrence`). */
+    private val FIXED_ORIGIN = LocalDate(2000, 1, 3)
 
     private fun project(rep: Task, date: LocalDate, id: Long, holidays: Set<LocalDate>): Task = rep.copy(
         id = id,

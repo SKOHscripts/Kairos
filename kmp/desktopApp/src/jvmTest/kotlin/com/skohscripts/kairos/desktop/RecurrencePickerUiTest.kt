@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
+import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatUnit
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
@@ -47,7 +49,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Éditeur des récurrences (docs/spec/recurrence-personnalisee.md § L'éditeur) : le menu nomme la date de départ et enregistre la
+ * Éditeur des récurrences (docs/spec/recurrence.md R20-R24) : le menu nomme la date de départ et enregistre la
  * règle qu'il dit ; une série que le menu ne propose plus se lit par son résumé ; « Personnaliser… » ouvre le dialogue, le résumé
  * suit les choix, la règle s'enregistre ; une règle qui a un code d'avant la 4.8 garde ce code ; le dialogue tient à 360 dp avec
  * des cibles de 48 dp. Horloge figée au mercredi 2 décembre 2026.
@@ -123,10 +125,9 @@ class RecurrencePickerUiTest {
         onNodeWithTag("recurrence-custom").assertTextEquals("Customize…")
         onNodeWithTag("recurrence-preset-MONTHLY").performClick()
         waitText("Every month (on day 2)")
-        // « Chaque mois (le 15) » est « le N du mois » : à date fixe (propriétaire, 2026-12-14).
-        val task = saveAndWait(services) { it.recurrence == TaskRecurrence.MONTHLY_ON_DAY }
-        assertEquals(2, task.recurrenceDayOfMonth)
-        assertEquals("", task.recurrenceRule)
+        // « Chaque mois (le 2) » est la règle d'une ancienne « le N du mois » : à date fixe (propriétaire, 2026-12-14).
+        val task = saveAndWait(services) { it.recurrence == TaskRecurrence.CUSTOM }
+        assertEquals(RecurrenceMigration.dayOfMonthRule(2).canonical(), task.repeatRule!!.copy(start = null).canonical())
     }
 
     @Test
@@ -158,12 +159,12 @@ class RecurrencePickerUiTest {
         waitText("Edit task")
         openSheetSection("Dates and time")
         waitText("Every month, on day 15, once this one is done")
-        // Enregistrée telle quelle, elle garde son code et son jour (§ Rien ne casse).
+        // Enregistrée telle quelle, elle garde sa règle et son jour ; un appareil d'avant la 4.8 la relit « mensuelle » (R21, R29).
         onNodeWithText("Save").performClick()
         waitGone("Edit task")
         val task = services.repository.snapshot.value.tasks.single()
-        assertEquals(TaskRecurrence.MONTHLY, task.recurrence)
-        assertEquals(15, task.recurrenceDayOfMonth)
+        assertEquals(RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 15, moveBack = false), task.repeatRule!!.copy(start = null).canonical())
+        assertEquals(TaskRecurrence.MONTHLY to 15, RecurrenceMigration.legacyTask(task).let { it.recurrence to it.recurrenceDayOfMonth })
     }
 
     @Test
@@ -189,7 +190,7 @@ class RecurrencePickerUiTest {
     }
 
     @Test
-    fun aRuleThatHasACodeKeepsIt() = runComposeUiTest {
+    fun everyDayFromTheDialogIsStoredAsItsRule() = runComposeUiTest {
         val services = services()
         setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
         openCustomDialog()
@@ -200,8 +201,8 @@ class RecurrencePickerUiTest {
         onNodeWithTag("recurrence-ok").performClick()
         waitText("Every day")
         onNodeWithText("Save").performClick()
-        waitUntil(timeoutMillis = 15_000) { services.repository.snapshot.value.tasks.single().recurrence == TaskRecurrence.DAILY }
-        assertEquals("", services.repository.snapshot.value.tasks.single().recurrenceRule)
+        waitUntil(timeoutMillis = 15_000) { services.repository.snapshot.value.tasks.single().recurrence == TaskRecurrence.CUSTOM }
+        assertEquals(RepeatRule(RepeatUnit.DAYS), services.repository.snapshot.value.tasks.single().repeatRule!!.copy(start = null).canonical())
     }
 
     /**

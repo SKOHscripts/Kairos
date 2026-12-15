@@ -1,5 +1,8 @@
 package com.skohscripts.kairos.desktop
 
+import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.core.model.RepeatUnit
+import com.skohscripts.kairos.core.model.RepeatRule
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
@@ -104,7 +107,7 @@ class RecurrenceCoachUiTest {
         // La règle : la prochaine échéance de chaque règle, à partir d'aujourd'hui faute d'échéance.
         waitText("The rule")
         waitText("From Tuesday, September 29, 2026, the next deadline would be:")
-        // Une ligne par entrée du menu, libellée comme lui (docs/spec/recurrence-personnalisee.md § L'éditeur).
+        // Une ligne par entrée du menu, libellée comme lui (docs/spec/recurrence.md R20-R24).
         waitText("Every working day: Wednesday, September 30, 2026")
         waitText("Every month (on day 29): Thursday, October 29, 2026")
         waitText("Every year (on September 29): Wednesday, September 29, 2027")
@@ -121,7 +124,8 @@ class RecurrenceCoachUiTest {
         waitUntil(timeoutMillis = 15_000) { repository.snapshot.value.tasks.isNotEmpty() }
         val task = repository.snapshot.value.tasks.single()
         assertEquals("Water the plants", task.title)
-        assertEquals(TaskRecurrence.WEEKLY, task.recurrence)
+        // Enregistrée comme sa règle (docs/spec/recurrence.md R25) : chaque semaine, le mardi.
+        assertEquals(RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(1)), task.repeatRule!!.copy(start = null))
         // Ce n'est pas l'accompagnement de la première tâche : son invitation n'est pas concernée.
         assertNull(repository.snapshot.value.settings.guide)
     }

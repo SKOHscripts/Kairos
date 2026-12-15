@@ -96,7 +96,7 @@ data class Settings(
      */
     val levelNames: LevelNames? = null,
     /**
-     * Mémoire de « Ignorer » de l'avis des mois sautés (docs/spec/recurrence.md § Avis des mois sautés, issue #111). `null` tant
+     * Mémoire de « Ignorer » de l'avis des mois sautés (docs/spec/recurrence.md R13-R16, issue #111). `null` tant
      * que rien n'est ignoré : même règle que [guide]. Hors du formulaire des Réglages, et gardée par « Restaurer les valeurs par
      * défaut » : c'est une décision sur des données, pas une préférence.
      */

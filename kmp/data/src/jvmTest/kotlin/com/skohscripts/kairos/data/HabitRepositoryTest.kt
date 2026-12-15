@@ -108,6 +108,7 @@ class HabitRepositoryTest {
     fun habitColumnsSurviveTheDatabase() = runTest {
         val habit = daily().copy(habitSince = t0, habitAfter = "Après le déjeuner", habitScore = 6)
         val r = repo(habit)
-        assertEquals(habit, r.snapshot.value.tasks.single())
+        // Le code « daily » d'avant la 4.8 est réécrit comme sa règle au lancement (docs/spec/recurrence.md R26) ; le reste intact.
+        assertEquals(com.skohscripts.kairos.core.engine.RecurrenceMigration.migrateTask(habit, day), r.snapshot.value.tasks.single())
     }
 }

@@ -1,50 +1,53 @@
 package com.skohscripts.kairos.core.model
 
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.engine.Workdays
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Entrées du menu « Récurrence » (docs/spec/recurrence-personnalisee.md § Entrées du menu) et leur aperçu (premiere-tache.md). */
+/** Entrées du menu « Récurrence » (docs/spec/recurrence.md R20, R21) et leur aperçu (premiere-tache.md). */
 class RecurrencePresetTest {
     private val start = LocalDate(2027, 3, 15)
 
+    /** recurrence R20: each menu entry saves the rule it names, the one a pre-4.8 code was rewritten to (R26). */
     @Test
     fun eachEntrySavesTheRuleItNames() {
-        assertEquals(TaskRepeat(TaskRecurrence.WEEKLY), RecurrencePreset.WEEKLY.forTask(start))
-        // « Chaque mois (le 15) » est « le N du mois » : à date fixe, reculé au jour ouvré d'avant (propriétaire, 2026-12-14).
-        assertEquals(TaskRepeat(TaskRecurrence.MONTHLY_ON_DAY, dayOfMonth = 15), RecurrencePreset.MONTHLY.forTask(start))
-        val yearly = RecurrencePreset.YEARLY.forTask(start)
-        assertEquals(TaskRecurrence.CUSTOM, yearly.recurrence)
-        assertEquals(RepeatUnit.YEARS, yearly.rule!!.unit)
-        assertEquals(3, yearly.rule.month)
-        assertEquals(15, yearly.rule.dayOfMonth)
-        assertEquals(RepeatTrigger.FIXED_DATE, yearly.rule.trigger)
-        assertEquals(true, yearly.rule.moveBack)
-        assertEquals(BlockRepeat(BlockRecurrence.MONTHLY_DAY), RecurrencePreset.MONTHLY.forBlock(start))
-        assertEquals(BlockRecurrence.CUSTOM, RecurrencePreset.YEARLY.forBlock(start).recurrence)
+        assertNull(RecurrencePreset.NONE.forTask(start))
+        assertEquals(RepeatRule(RepeatUnit.DAYS), RecurrencePreset.DAILY.forTask(start))
+        assertEquals(RepeatRule(RepeatUnit.DAYS, workdaysOnly = true), RecurrencePreset.WORKDAYS.forTask(start))
+        // Le lundi 15 mars 2027 : « Chaque semaine (le lundi) », une fois celle-ci faite.
+        assertEquals(RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(0)), RecurrencePreset.WEEKLY.forTask(start))
+        // « Chaque mois (le 15) » est la règle d'une ancienne série « le N du mois » : à date fixe, reculée au jour ouvré d'avant.
+        assertEquals(RecurrenceMigration.dayOfMonthRule(15).canonical(), RecurrencePreset.MONTHLY.forTask(start))
+        val yearly = RecurrencePreset.YEARLY.forTask(start)!!
+        assertEquals(RepeatUnit.YEARS, yearly.unit)
+        assertEquals(3, yearly.month)
+        assertEquals(15, yearly.dayOfMonth)
+        assertEquals(RepeatTrigger.FIXED_DATE, yearly.trigger)
+        assertEquals(true, yearly.moveBack)
+        // Un créneau est toujours à date fixe.
+        assertEquals(RepeatTrigger.FIXED_DATE, RecurrencePreset.WEEKLY.forBlock(start)!!.trigger)
+        assertEquals(RecurrencePreset.MONTHLY.forTask(start), RecurrencePreset.MONTHLY.forBlock(start))
     }
 
+    /** recurrence R21: a rule is a menu entry only for the start date it was made from; otherwise the field shows its summary. */
     @Test
     fun aRuleIsAnEntryOnlyForItsStartDate() {
         for (p in RecurrencePreset.entries) {
-            val t = p.forTask(start)
-            assertEquals(p, RecurrencePreset.ofTask(t.recurrence, t.dayOfMonth, t.rule, start))
-            val b = p.forBlock(start)
-            assertEquals(p, RecurrencePreset.ofBlock(b.recurrence, b.rule, start))
+            assertEquals(p, RecurrencePreset.ofTask(p.forTask(start), start))
+            assertEquals(p, RecurrencePreset.ofBlock(p.forBlock(start), start))
         }
         // Une série du 31 vue sur son occurrence du 30 avril n'est pas « Chaque mois (le 30) » : le champ montre son résumé.
-        assertNull(RecurrencePreset.ofTask(TaskRecurrence.MONTHLY_ON_DAY, 31, null, LocalDate(2027, 4, 30)))
+        assertNull(RecurrencePreset.ofTask(RecurrenceMigration.dayOfMonthRule(31), LocalDate(2027, 4, 30)))
         // L'ancienne « mensuelle » (une fois faite) et le « 3e mardi » d'un créneau ne sont plus dans le menu.
-        assertNull(RecurrencePreset.ofTask(TaskRecurrence.MONTHLY, 15, null, start))
-        assertNull(RecurrencePreset.ofBlock(BlockRecurrence.MONTHLY_WEEKDAY, null, start))
+        assertNull(RecurrencePreset.ofTask(RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 15, moveBack = false), start))
+        assertNull(RecurrencePreset.ofBlock(RepeatRule.from(RepeatUnit.MONTHS, start, RepeatTrigger.FIXED_DATE).copy(byRank = true), start))
         // Une règle annuelle avec une fin n'est pas l'entrée « Chaque année ».
-        val ending = RecurrencePreset.YEARLY.forTask(start).rule!!.copy(count = 3)
-        assertNull(RecurrencePreset.ofTask(TaskRecurrence.CUSTOM, null, ending, start))
+        assertNull(RecurrencePreset.ofTask(RecurrencePreset.YEARLY.forTask(start)!!.copy(count = 3), start))
         // La date de départ enregistrée d'une règle ne compte pas.
-        val stored = RecurrencePreset.YEARLY.forTask(start).rule!!.copy(start = start)
-        assertEquals(RecurrencePreset.YEARLY, RecurrencePreset.ofTask(TaskRecurrence.CUSTOM, null, stored, start))
+        assertEquals(RecurrencePreset.YEARLY, RecurrencePreset.ofTask(RecurrencePreset.YEARLY.forTask(start)!!.copy(start = start), start))
     }
 
     @Test

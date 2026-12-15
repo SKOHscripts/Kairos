@@ -189,7 +189,9 @@ synchro des dérangements ; les champs de tâche passent par la synchro champ pa
 
 Fonctions pures (heure, fuseau et fériés en paramètres, `architecture.md`) :
 
-- `eligible(task)` : espace Perso, `origin == null`, règle `DAILY`, `WEEKDAYS` ou `WEEKLY` (`ELIGIBLE_RULES`), pas d'exemple ;
+- `eligible(task)` : espace Perso, `origin == null`, pas d'exemple, et une règle (`RecurrenceMigration.taskRule`) éligible
+  (`eligibleRule`, `recurrence.md` R31) : intervalle 1, sans fin, « une fois celle-ci faite », tous les jours (ouvrés ou
+  non) ou chaque semaine un jour au plus ;
   `isHabit(task)` : déclarée et éligible.
 - `seriesKey(task) = seriesId ?: id` et `seriesOf(task, tasks)` (idiome de `HistoryEstimators`).
 - `answers(series)` : les `habitScore` des occurrences faites, postérieures au dernier `habitSince`, dans l'ordre de leur
@@ -208,7 +210,7 @@ Fonctions pures (heure, fuseau et fériés en paramètres, `architecture.md`) :
 - `regular(series, today, tz, holidays, firstStarts, batched)` : le seuil « série régulière » (§ 7) : ancienneté ≥ 14 jours
   (`MIN_AGE_DAYS`) ; fenêtre = les 42 jours pleins avant aujourd'hui (`WINDOW_DAYS`), bornée au début de la série ;
   occurrences prévues selon la règle (`expected` : jours ouvrés hors week-ends et fériés ; hebdomadaire au jour de
-  `recurrenceDayOfWeek`, sinon de l'échéance, sinon une par semaine pleine) ; faites ≥ 75 % et ≥ 5 (`MIN_DONE_RATIO`,
+  la règle, sinon une par semaine pleine) ; faites ≥ 75 % et ≥ 5 (`MIN_DONE_RATIO`,
   `MIN_DONE`, faites plafonnées aux prévues) ; à une heure au plus de la médiane (`HOUR_TOLERANCE_MINUTES = 60`) pour ⅔
   au moins des faites (`MIN_STABLE_RATIO`). Rend `Regularity` (heure médiane arrondie au quart d'heure) ou `null`.
 - `suggestions(snapshot, today, tz, holidays, dismissed)` : séries Perso avec une occurrence à faire éligible, pas déjà

@@ -1,5 +1,7 @@
 package com.skohscripts.kairos.desktop
 
+import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -42,7 +44,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Avis des mois sautés (docs/spec/recurrence.md § Avis des mois sautés, issue #111) : une ligne par série sur la vue Jour
+ * Avis des mois sautés (docs/spec/recurrence.md R13-R16, issue #111) : une ligne par série sur la vue Jour
  * d'aujourd'hui, « Les recréer » et « Ignorer » avec « Annuler », boutons de 48 dp nommés avec la série, rien hors du vrai
  * aujourd'hui, aucun débordement à 360 dp. Horloge figée au mardi 29 septembre 2026 ; la série « Note de frais » (le 14)
  * n'a qu'une occurrence en juin : juillet et août sont sautés.
@@ -97,10 +99,10 @@ class SkippedMonthsUiTest {
         waitText("2 occurrences recreated: Expense report")
         waitGone(notice)
         // Juillet et août recréés ; septembre vient de calendarOccurrences.
-        assertEquals(listOf("2026-06", "2026-07", "2026-08", "2026-09"), services.overdue())
+        assertEquals(listOf("2026-06-14", "2026-07-14", "2026-08-14", "2026-09-14"), services.overdue())
         onNodeWithText("Undo").performClick()
         waitText(notice)
-        assertEquals(listOf("2026-06", "2026-09"), services.overdue())
+        assertEquals(listOf("2026-06-14", "2026-09-14"), services.overdue())
     }
 
     @Test
@@ -111,8 +113,10 @@ class SkippedMonthsUiTest {
         onNodeWithText("Ignore").performScrollTo().performClick()
         waitText("Notice ignored: Expense report")
         waitGone(notice)
-        assertEquals(mapOf("14|Expense report" to "2026-08"), services.repository.snapshot.value.settings.recurrence?.skipIgnored)
-        assertEquals(listOf("2026-06", "2026-09"), services.overdue())
+        // Clé partagée de la série « tous les mois, le 14 » (docs/spec/recurrence.md R16).
+        val key = Recurrence.seriesKey(RecurrenceMigration.dayOfMonthRule(14), "Expense report")
+        assertEquals(mapOf(key to "2026-08-14"), services.repository.snapshot.value.settings.recurrence?.skipIgnored)
+        assertEquals(listOf("2026-06-14", "2026-09-14"), services.overdue())
         onNodeWithText("Undo").performClick()
         waitText(notice)
         assertEquals(null, services.repository.snapshot.value.settings.recurrence)

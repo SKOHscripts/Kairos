@@ -52,7 +52,7 @@ class BlockExceptionMigrationTest {
         assertEquals(before.timeBlocks, repo.snapshot.value.timeBlocks)
         assertTrue(repo.snapshot.value.blockExceptions.isEmpty())
         // La table est là : poser une exception fonctionne.
-        val lunch = repo.snapshot.value.timeBlocks.first { it.recurrence.code == "daily" }
+        val lunch = repo.snapshot.value.timeBlocks.first { it.recurrence != com.skohscripts.kairos.core.model.BlockRecurrence.NONE }
         assertTrue(repo.skipOccurrence(lunch.id, LocalDate(2026, 9, 29)))
         assertEquals(1, repo.snapshot.value.blockExceptions.size)
         file.delete()

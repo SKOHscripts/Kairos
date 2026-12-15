@@ -2,11 +2,14 @@ package com.skohscripts.kairos.core.engine
 
 import com.skohscripts.kairos.core.model.BlockException
 import com.skohscripts.kairos.core.model.BlockRecurrence
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatUnit
 import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.core.model.TimeBlock
+import com.skohscripts.kairos.core.model.repeatRule
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -46,6 +49,10 @@ class RecurrenceTest {
         taskType = type, createdAt = now, updatedAt = now,
     )
 
+    /** L'échéance suivante d'une tâche au code [code] d'avant la 4.8 terminée le jour de son échéance [base], par sa règle. */
+    private fun next(code: TaskRecurrence, base: LocalDate, dayOfMonth: Int? = null, holidays: Set<LocalDate> = emptySet()): LocalDate? =
+        RecurrenceMigration.taskRule(task(recurrence = code, deadline = base, dayOfMonth = dayOfMonth), base)!!.nextAfter(base, base, holidays)
+
     @Test
     fun spawn_copies_fields_and_advances_deadline() {
         val done = task(priority = 1, points = 3, minutes = 30, type = "reunion").copy(description = "Ordre du jour", projectTag = "MSI")
@@ -58,7 +65,9 @@ class RecurrenceTest {
         assertEquals(30, next.estimatedMinutes)
         assertEquals("MSI", next.projectTag)
         assertEquals("reunion", next.taskType)
-        assertEquals(TaskRecurrence.WEEKLY, next.recurrence)
+        // L'occurrence suivante est écrite comme sa règle (R25) : chaque semaine, le mercredi de l'échéance.
+        assertEquals(TaskRecurrence.CUSTOM, next.recurrence)
+        assertEquals(RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(2)), next.repeatRule)
         assertEquals(TaskStatus.TODO, next.status)
         assertEquals(today.plus(DatePeriod(days = 7)), next.deadline)
         assertEquals(next.deadline, next.scheduledDate)
@@ -68,13 +77,13 @@ class RecurrenceTest {
     @Test
     fun monthly_keeps_its_day_after_a_short_month() {
         // Issue #197 : 31 janv. → 28 févr. → 31 mars → 30 avr. (avant : 28 mars, le jour était perdu pour de bon).
-        assertEquals(LocalDate(2027, 2, 28), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2027, 1, 31), dayOfMonth = 31))
-        assertEquals(LocalDate(2027, 3, 31), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2027, 2, 28), dayOfMonth = 31))
-        assertEquals(LocalDate(2027, 4, 30), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2027, 3, 31), dayOfMonth = 31))
-        assertEquals(LocalDate(2028, 3, 29), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2028, 2, 29), dayOfMonth = 29))
+        assertEquals(LocalDate(2027, 2, 28), next(TaskRecurrence.MONTHLY, LocalDate(2027, 1, 31), dayOfMonth = 31))
+        assertEquals(LocalDate(2027, 3, 31), next(TaskRecurrence.MONTHLY, LocalDate(2027, 2, 28), dayOfMonth = 31))
+        assertEquals(LocalDate(2027, 4, 30), next(TaskRecurrence.MONTHLY, LocalDate(2027, 3, 31), dayOfMonth = 31))
+        assertEquals(LocalDate(2028, 3, 29), next(TaskRecurrence.MONTHLY, LocalDate(2028, 2, 29), dayOfMonth = 29))
         // Sans ancre : le jour de la base, comme avant.
-        assertEquals(LocalDate(2027, 3, 28), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2027, 2, 28)))
-        assertEquals(LocalDate(2027, 1, 15), Recurrence.nextDeadline(TaskRecurrence.MONTHLY, LocalDate(2026, 12, 15)))
+        assertEquals(LocalDate(2027, 3, 28), next(TaskRecurrence.MONTHLY, LocalDate(2027, 2, 28)))
+        assertEquals(LocalDate(2027, 1, 15), next(TaskRecurrence.MONTHLY, LocalDate(2026, 12, 15)))
     }
 
     @Test
@@ -83,14 +92,14 @@ class RecurrenceTest {
         val first = task(title = "Loyer", recurrence = TaskRecurrence.MONTHLY, deadline = january)
         val february = assertNotNull(Recurrence.nextOccurrence(first, january, emptyList(), now))
         assertEquals(LocalDate(2027, 2, 28), february.deadline)
-        assertEquals(31, february.recurrenceDayOfMonth)
+        assertEquals(31, february.repeatRule!!.dayOfMonth)
         val march = assertNotNull(Recurrence.nextOccurrence(february.copy(status = TaskStatus.DONE), LocalDate(2027, 2, 28), emptyList(), now))
         assertEquals(LocalDate(2027, 3, 31), march.deadline)
         // Terminée en retard (le 5 avril pour l'échéance du 31 mars) : le mois suivant la complétion, toujours au 30/31.
         val late = assertNotNull(Recurrence.nextOccurrence(march.copy(status = TaskStatus.DONE), LocalDate(2027, 4, 5), emptyList(), now))
         assertEquals(LocalDate(2027, 5, 31), late.deadline)
-        // Les autres règles ne reçoivent pas d'ancre mensuelle.
-        assertNull(assertNotNull(Recurrence.nextOccurrence(task(), today, emptyList(), now)).recurrenceDayOfMonth)
+        // Les autres règles restent les leurs : une hebdomadaire reste hebdomadaire.
+        assertEquals(RepeatUnit.WEEKS, assertNotNull(Recurrence.nextOccurrence(task(), today, emptyList(), now)).repeatRule!!.unit)
     }
 
     @Test
@@ -104,11 +113,11 @@ class RecurrenceTest {
     fun weekdays_never_lands_on_a_holiday() {
         val tuesday = LocalDate(2026, 11, 10)
         val armistice = LocalDate(2026, 11, 11) // mercredi férié
-        assertEquals(armistice, Recurrence.nextDeadline(TaskRecurrence.WEEKDAYS, tuesday))
-        assertEquals(LocalDate(2026, 11, 12), Recurrence.nextDeadline(TaskRecurrence.WEEKDAYS, tuesday, holidays = setOf(armistice)))
+        assertEquals(armistice, next(TaskRecurrence.WEEKDAYS, tuesday))
+        assertEquals(LocalDate(2026, 11, 12), next(TaskRecurrence.WEEKDAYS, tuesday, holidays = setOf(armistice)))
         // Le vendredi avant un lundi férié : mardi.
         val monday = LocalDate(2026, 11, 16)
-        assertEquals(LocalDate(2026, 11, 17), Recurrence.nextDeadline(TaskRecurrence.WEEKDAYS, LocalDate(2026, 11, 13), holidays = setOf(monday)))
+        assertEquals(LocalDate(2026, 11, 17), next(TaskRecurrence.WEEKDAYS, LocalDate(2026, 11, 13), holidays = setOf(monday)))
         val done = task(recurrence = TaskRecurrence.WEEKDAYS, deadline = tuesday)
         val next = Recurrence.nextOccurrence(done, tuesday, emptyList(), Instant.parse("2026-11-10T08:00:00Z"), setOf(armistice))
         assertEquals(LocalDate(2026, 11, 12), next!!.deadline)
@@ -141,7 +150,7 @@ class RecurrenceTest {
         val done = task(deadline = thursday, dayOfWeek = Workdays.weekday(thursday))
         val first = assertNotNull(Recurrence.nextOccurrence(done, LocalDate(2026, 7, 3), emptyList(), now))
         assertEquals(LocalDate(2026, 7, 9), first.deadline)
-        assertEquals(3, first.recurrenceDayOfWeek)
+        assertEquals(setOf(3), first.repeatRule!!.weekdays)
         val second = assertNotNull(Recurrence.nextOccurrence(first.copy(status = TaskStatus.DONE), LocalDate(2026, 7, 13), emptyList(), now))
         assertEquals(LocalDate(2026, 7, 16), second.deadline)
         // Sans ancre stockée : repli sur le jour de l'échéance d'origine.
@@ -167,8 +176,9 @@ class RecurrenceTest {
         assertEquals(45, occ.estimatedMinutes)
         assertEquals("dev", occ.taskType)
         assertEquals(LocalDateTime(2026, 7, 15, 9, 0), occ.pinnedStart)
-        assertEquals("2026-07", occ.recurrencePeriod)
-        assertEquals(15, occ.recurrenceDayOfMonth)
+        // Clé de période = la date nominale ; l'occurrence est écrite comme sa règle, « tous les mois, le 15 » (R25).
+        assertEquals("2026-07-15", occ.recurrencePeriod)
+        assertEquals(15, Recurrence.monthlyDay(occ.repeatRule))
         assertTrue(Recurrence.calendarOccurrences(seed + occ.copy(id = 2), LocalDate(2026, 7, 20), emptySet(), now).isEmpty())
     }
 
@@ -258,7 +268,7 @@ class RecurrenceTest {
         assertEquals(LocalDateTime(2026, 11, 12, 9, 45), got.last().end)
         assertEquals(1L, got.last().id)
         // Le même jour, une tâche « jours ouvrés » aurait sauté les mêmes fériés.
-        assertEquals(LocalDate(2026, 11, 12), Recurrence.nextDeadline(TaskRecurrence.WEEKDAYS, LocalDate(2026, 11, 10), holidays = holidays))
+        assertEquals(LocalDate(2026, 11, 12), next(TaskRecurrence.WEEKDAYS, LocalDate(2026, 11, 10), holidays = holidays))
     }
 
     @Test
@@ -310,7 +320,7 @@ class RecurrenceTest {
         val slot = slot(BlockRecurrence.MONTHLY_DAY, origin = LocalDate(2026, 10, 11))
         val holidays = setOf(LocalDate(2026, 11, 11))
         assertEquals(listOf(LocalDate(2026, 11, 10)), expand(slot, LocalDate(2026, 11, 1), LocalDate(2026, 11, 30), holidays))
-        assertEquals(Recurrence.calendarDeadline(11, LocalDate(2026, 11, 1), holidays), LocalDate(2026, 11, 10))
+        assertEquals(LegacyRecurrence.calendarDeadline(11, LocalDate(2026, 11, 1), holidays), LocalDate(2026, 11, 10))
         // Jamais avant l'origine : rien en septembre.
         assertEquals(emptyList(), expand(slot, LocalDate(2026, 9, 1), LocalDate(2026, 10, 10)))
     }
@@ -378,7 +388,7 @@ class RecurrenceTest {
         assertEquals(4, Recurrence.expandRecurringBlocks(listOf(weekly), LocalDate(2026, 11, 2), LocalDate(2026, 11, 29), exceptions = stray).size)
     }
 
-    // --- Mois sautés (docs/spec/recurrence.md § Avis des mois sautés, issue #111) : mardi 29 septembre 2026 -------------------
+    // --- Mois sautés (docs/spec/recurrence.md R13-R16, issue #111) : mardi 29 septembre 2026 -------------------
 
     private val skipToday = LocalDate(2026, 9, 29)
     private val skipNow = Instant.parse("2026-09-29T07:00:00Z")
@@ -396,16 +406,20 @@ class RecurrenceTest {
         recurrencePeriod = period, deadline = deadline, status = status, space = space, createdAt = skipNow, updatedAt = skipNow,
     )
 
-    private fun months(vararg ym: String) = ym.map { LocalDate.parse("$it-01") }
+    /** Les dates nominales (le N) des mois [ym] (`AAAA-MM`). */
+    private fun months(vararg ym: String, day: Int = 14) = ym.map { LocalDate.parse("$it-${day.toString().padStart(2, '0')}") }
+
+    /** La clé partagée d'une série « tous les mois, le [day] » (R16). */
+    private fun key(title: String = "Note de frais", day: Int = 14) = Recurrence.seriesKey(RecurrenceMigration.dayOfMonthRule(day), title)
 
     @Test
     fun skipped_months_lie_between_the_series_start_and_the_current_month() {
         val tasks = listOf(monthly(1, "2026-05"), monthly(2, "2026-09"))
         val series = Recurrence.skippedSeries(tasks, skipToday, emptyMap()).single()
         assertEquals("Note de frais", series.title)
-        assertEquals(14, series.dayOfMonth)
-        assertEquals(months("2026-06", "2026-07", "2026-08"), series.months)
-        assertEquals("14|Note de frais", series.key)
+        assertEquals(1L, series.series)
+        assertEquals(months("2026-06", "2026-07", "2026-08"), series.dates)
+        assertEquals(key(), series.key)
     }
 
     @Test
@@ -415,31 +429,33 @@ class RecurrenceTest {
             monthly(2, "2026-06", status = TaskStatus.DONE),
             monthly(3, "2026-07", status = TaskStatus.ARCHIVED),
         )
-        assertEquals(months("2026-08"), Recurrence.skippedSeries(tasks, skipToday, emptyMap()).single().months)
+        assertEquals(months("2026-08"), Recurrence.skippedSeries(tasks, skipToday, emptyMap()).single().dates)
     }
 
     @Test
     fun a_deadline_inside_a_month_covers_it() {
         val tasks = listOf(monthly(1, "2026-05"), monthly(2, "", deadline = LocalDate(2026, 7, 10)))
-        assertEquals(months("2026-06", "2026-08"), Recurrence.skippedSeries(tasks, skipToday, emptyMap()).single().months)
+        assertEquals(months("2026-06", "2026-08"), Recurrence.skippedSeries(tasks, skipToday, emptyMap()).single().dates)
     }
 
     @Test
     fun only_the_last_twelve_months_are_offered() {
         val series = Recurrence.skippedSeries(listOf(monthly(1, "2024-01")), skipToday, emptyMap()).single()
-        assertEquals(12, series.months.size)
-        assertEquals(LocalDate(2025, 9, 1), series.months.first())
-        assertEquals(LocalDate(2026, 8, 1), series.months.last())
+        assertEquals(12, series.dates.size)
+        assertEquals(LocalDate(2025, 9, 14), series.dates.first())
+        assertEquals(LocalDate(2026, 8, 14), series.dates.last())
     }
 
     @Test
     fun ignoring_hides_months_up_to_the_watermark_and_a_later_gap_shows_again() {
         val tasks = listOf(monthly(1, "2026-05"))
+        assertEquals(emptyList(), Recurrence.skippedSeries(tasks, skipToday, mapOf(key() to "2026-08-14")))
+        // Un filigrane d'avant la 4.8 (« jour|titre » → mois) se lit pareil (R26).
         assertEquals(emptyList(), Recurrence.skippedSeries(tasks, skipToday, mapOf("14|Note de frais" to "2026-08")))
-        assertEquals(months("2026-08"), Recurrence.skippedSeries(tasks, skipToday, mapOf("14|Note de frais" to "2026-07")).single().months)
+        assertEquals(months("2026-08"), Recurrence.skippedSeries(tasks, skipToday, mapOf("14|Note de frais" to "2026-07")).single().dates)
         // Un mois plus tard, septembre (non couvert) devient un trou postérieur au filigrane : il réapparaît.
         val october = LocalDate(2026, 10, 2)
-        assertEquals(months("2026-09"), Recurrence.skippedSeries(tasks, october, mapOf("14|Note de frais" to "2026-08")).single().months)
+        assertEquals(months("2026-09"), Recurrence.skippedSeries(tasks, october, mapOf("14|Note de frais" to "2026-08")).single().dates)
     }
 
     @Test
@@ -457,10 +473,11 @@ class RecurrenceTest {
     fun series_are_keyed_by_title_and_day_of_month() {
         val tasks = listOf(monthly(1, "2026-07"), monthly(2, "2026-06", day = 5), monthly(3, "2026-06", title = "loyer"))
         val got = Recurrence.skippedSeries(tasks, skipToday, emptyMap())
-        // Tri par titre sans casse, puis jour.
-        assertEquals(listOf("loyer" to 14, "Note de frais" to 5, "Note de frais" to 14), got.map { it.title to it.dayOfMonth })
-        assertEquals(months("2026-08"), got.last().months)
-        assertEquals(months("2026-07", "2026-08"), got[1].months)
+        // Tri par titre sans casse, puis clé.
+        assertEquals(listOf(key("loyer")) + listOf(key(), key(day = 5)).sorted(), got.map { it.key })
+        assertEquals(listOf("loyer", "Note de frais", "Note de frais"), got.map { it.title })
+        assertEquals(months("2026-08"), got.single { it.key == key() }.dates)
+        assertEquals(months("2026-07", "2026-08", day = 5), got.single { it.key == key(day = 5) }.dates)
     }
 
     @Test
@@ -473,11 +490,13 @@ class RecurrenceTest {
         // 14 juin 2026 : dimanche → vendredi 12 ; 14 juillet : férié → lundi 13 ; 14 août : vendredi.
         assertEquals(listOf(LocalDate(2026, 6, 12), LocalDate(2026, 7, 13), LocalDate(2026, 8, 14)), made.map { it.deadline })
         assertEquals(made.map { it.deadline }, made.map { it.scheduledDate })
-        assertEquals(listOf("2026-06", "2026-07", "2026-08"), made.map { it.recurrencePeriod })
+        assertEquals(listOf("2026-06-14", "2026-07-14", "2026-08-14"), made.map { it.recurrencePeriod })
         assertTrue(made.all { it.id == 0L && it.pinnedStart == null && it.status == TaskStatus.TODO })
-        assertTrue(made.all { it.estimatedMinutes == 25 && it.projectTag == "Admin" && it.recurrenceDayOfMonth == 14 && it.seriesId == 1L })
+        // Une occurrence recréée est écrite comme sa règle (R25) : « tous les mois, le 14 ».
+        assertTrue(made.all { it.estimatedMinutes == 25 && it.projectTag == "Admin" && it.seriesId == 1L })
+        assertTrue(made.all { it.recurrence == TaskRecurrence.CUSTOM && Recurrence.monthlyDay(it.repeatRule) == 14 })
         // Le calcul ne recrée rien de lui-même : `calendarOccurrences` ne regarde que le mois courant.
-        assertEquals(listOf("2026-09"), Recurrence.calendarOccurrences(tasks, skipToday, holidays, skipNow).map { it.recurrencePeriod })
+        assertEquals(listOf("2026-09-14"), Recurrence.calendarOccurrences(tasks, skipToday, holidays, skipNow).map { it.recurrencePeriod })
     }
 
     // --- Séries et sous-tâches (docs/spec/recurrence.md, issue #282) -------------------------------------------------------------
@@ -497,11 +516,14 @@ class RecurrenceTest {
         assertEquals(emptyList(), Recurrence.calendarSeriesOf(tasks, mother.copy(recurrenceDayOfMonth = null)))
     }
 
+    /** recurrence R8: an occurrence's key is its period, else the nominal date whose period holds its due date. */
     @Test
-    fun the_occurrence_month_is_its_period_else_its_deadline_month() {
-        assertEquals("2026-08", Recurrence.occurrencePeriod(monthly(1, "2026-08", deadline = LocalDate(2026, 9, 1))))
-        assertEquals("2026-07", Recurrence.occurrencePeriod(monthly(1, "", deadline = LocalDate(2026, 7, 14))))
-        assertNull(Recurrence.occurrencePeriod(monthly(1, "")))
+    fun the_occurrence_key_is_its_period_else_the_nominal_date_of_its_deadline_period() {
+        val rule = RecurrenceMigration.dayOfMonthRule(14)
+        fun key(task: Task) = Recurrence.occurrenceKey(RecurrenceMigration.migrateTask(task, skipToday), rule)
+        assertEquals("2026-08-14", key(monthly(1, "2026-08", deadline = LocalDate(2026, 9, 1))))
+        assertEquals("2026-07-14", key(monthly(1, "", deadline = LocalDate(2026, 7, 10))))
+        assertNull(key(monthly(1, "")))
     }
 
     @Test
@@ -517,7 +539,8 @@ class RecurrenceTest {
             child(21, "Rassembler les relevés", parent = 2).copy(status = TaskStatus.DONE),
         )
         val october = LocalDate(2026, 10, 14)
-        val occurrence = monthly(0, "2026-10", title = "Bilan mensuel", deadline = october).copy(scheduledDate = october)
+        // L'occurrence telle que `calendarOccurrences` la rend : elle porte l'identifiant de sa série.
+        val occurrence = monthly(0, "2026-10", title = "Bilan mensuel", deadline = october).copy(scheduledDate = october, seriesId = 1)
         val made = Recurrence.calendarSubtasks(tasks, occurrence, skipNow)
         // Août est la plus récente occurrence qui a des enfants (septembre n'en a pas), dans l'ordre de leurs identifiants.
         assertEquals(listOf("Rassembler les relevés", "Faire signer"), made.map { it.title })
@@ -529,6 +552,6 @@ class RecurrenceTest {
             assertEquals("Admin", projectTag)
         }
         assertEquals(emptyList(), Recurrence.calendarSubtasks(tasks.take(3), occurrence, skipNow))
-        assertEquals(emptyList(), Recurrence.calendarSubtasks(tasks, occurrence.copy(recurrenceDayOfMonth = null), skipNow))
+        assertEquals(emptyList(), Recurrence.calendarSubtasks(tasks, occurrence.copy(seriesId = 99), skipNow))
     }
 }

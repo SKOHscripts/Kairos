@@ -171,13 +171,13 @@ qu'elles ne pourraient l'être.
   `TEAM` de la vue, donc perso de « moi » comprises ; on part de sa dernière
   occurrence à faire), les occurrences suivantes dont l'échéance tombe
   jusqu'à `horizonEnd` :
-  - règles « à la complétion » (`Recurrence.COMPLETION_RULES`) : échéances
-    successives `Recurrence.nextDeadline` à partir de celle de la tâche
-    (ou d'aujourd'hui si elle est dépassée ou absente), ancre hebdomadaire
-    comprise ;
-  - « le N du mois » : le jour N des mois qui suivent celui de l'occurrence
-    à faire, reculé au jour ouvré précédent
-    (`Workdays.onOrBeforeBusinessDay`), comme `Recurrence.calendarOccurrences`,
+  - la règle de la série (`RecurrenceMigration.taskRule`, un code d'avant la
+    4.8 compris, `recurrence.md` R32) : « une fois celle-ci faite », les dates
+    successives de `RepeatRule.nextAfter` à partir de l'échéance de la tâche
+    (ou d'aujourd'hui si elle est dépassée ou absente) ;
+  - « à date fixe » : les occurrences de la règle dont la période commence
+    après la clé (sinon l'échéance) de l'occurrence à faire, reculées au jour
+    ouvré précédent si la règle le dit, comme `Recurrence.calendarOccurrences`,
     jamais avant aujourd'hui ;
   - chaque occurrence copie la tâche (effort, points, type, priorité,
     assigné) avec `deadline` = son jour et `scheduledDate` = ce jour, ou le jour ouvré qui le précède

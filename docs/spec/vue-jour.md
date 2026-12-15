@@ -45,7 +45,7 @@ boîte de réception (priorité et taille), **faire** dans l'ordre du score.
    se supprime seulement ; celui d'un calendrier du téléphone porte « Calendrier du téléphone « Nom » » et n'a aucune
    action, `connexions-externes.md`). Les journées entières d'un calendrier importé sont des
    pastilles sous le titre « Aujourd'hui, dans l'ordre », sans effet sur le planning.
-   **Avis des mois sautés** (3.13.0, issue #111, `recurrence.md` § Mois sautés), sous la capture et seulement sur le
+   **Avis des mois sautés** (3.13.0, issue #111, `recurrence.md` R13-R16), sous la capture et seulement sur le
    vrai aujourd'hui : une ligne à contour par série « le N du mois » qui n'a pas d'occurrence un mois passé (« 2
    occurrences mensuelles ont été sautées : Note de frais »), avec « Les recréer » (occurrences déjà en retard) et
    « Ignorer » ; chacun affiche un message avec « Annuler ».
@@ -150,7 +150,7 @@ différence entre points (l'ordre) et durée (le placement).
 **« Qualification »** : priorité, points (puis le
 conseil de découpage s'il y a lieu, `sous-taches.md` § Conseil, et le guide des points), type (dans l'essentiel depuis 3.14.0, issue #166 : il qualifie la tâche au même titre que priorité et
 points), projet, « Compter dans l'équipe » ; **« Dates et temps »** : échéance, durée, programmée pour, heure fixe
-(HH:MM, vide = aucune), récurrence (le menu de `recurrence-personnalisee.md` : « Aucune », « Tous les jours », « Tous les jours ouvrés »,
+(HH:MM, vide = aucune), récurrence (le menu de `recurrence.md` : « Aucune », « Tous les jours », « Tous les jours ouvrés »,
 « Chaque semaine », « Chaque mois », « Chaque année », « Personnaliser… »), temps passé (le total, corrigeable, `fiche-tache.md` § Temps passé) ; **« Découpage et enchaînement »** (issue
 #201, `sous-taches.md` § Section) : une phrase qui dit le rôle de chacun, les
 sous-tâches existantes, l'interrupteur « Enchaîner » (issue #209, `sous-taches.md` § File : chacune attend la précédente, dernier choix retenu sur l'appareil), nouvelles sous-tâches (une par ligne), « Bloquée par » (puces des tâches choisies et recherche
@@ -175,7 +175,7 @@ créneau : mêmes champs que la capture de créneau, « Supprimer » qui dit
 « toutes ses occurrences » pour un récurrent. Pour un récurrent (3.8.0, issue #110), le dialogue s'ouvre sur
 « Seulement celle-ci » (titre et heures du jour affiché, « Sauter ce jour », « Rétablir ») ou « Toutes les
 occurrences » (le formulaire complet) ; la liste des créneaux du jour montre l'occurrence du jour, une occurrence
-sautée barrée avec « sauté ce jour », une modifiée avec « modifié ce jour » (`recurrence.md` § Une seule occurrence).
+sautée barrée avec « sauté ce jour », une modifiée avec « modifié ce jour » (`recurrence.md` R18).
 
 **Première tâche** (3.4, `premiere-tache.md`) : tant que l'utilisateur n'a aucune tâche à lui (les exemples ne comptent pas), une carte
 d'invitation ouvre la fiche en **création** (identifiant 0, sans « Supprimer », titre requis) accompagnée d'un panneau qui explique
@@ -297,7 +297,7 @@ chaque entrée une case (rôle et état lus par le lecteur d'écran), le champ a
   seulement pour un autre jour. `ensureCalendarOccurrences` reste appelé
   pour **aujourd'hui** (l'occurrence du mois courant), quel que soit le jour
   affiché. Titre de la barre : `AppShell` (`navigation-theme.md`).
-- Avis des mois sautés (3.13.0, `recurrence.md` § Avis des mois sautés) : `Recurrence.skippedSeries` sur
+- Avis des mois sautés (3.13.0, `recurrence.md` R13-R16) : `Recurrence.skippedSeries` sur
   `personalSnapshot`, mémorisé sur les tâches, le jour et `settings.recurrence` ; un `SkippedSeriesNotice` par série
   (clé `skipped-<jour>|<titre>`) entre `capture` et `inbox-title`, seulement si le jour affiché est aujourd'hui.
 - L'heure est lue sur `services.clock` et réévaluée à chaque minute

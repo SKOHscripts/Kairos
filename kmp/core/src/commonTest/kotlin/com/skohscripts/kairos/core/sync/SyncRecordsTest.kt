@@ -31,7 +31,7 @@ class SyncRecordsTest {
 
     @Test
     fun aCustomRuleTravelsAsItsTextAndAnUnreadableOneReadsNone() {
-        // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : le champ `recurrence` porte son texte, comme un code.
+        // Règle personnalisée (docs/spec/recurrence.md) : le champ `recurrence` porte son texte, comme un code.
         val rule = "rrule:FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,FR;X-KAIROS-FROM=20261201;X-KAIROS-TRIGGER=DATE"
         val task = scoped.tasks.first().copy(recurrence = TaskRecurrence.CUSTOM, recurrenceRule = rule, recurrencePeriod = "2026-12-04")
         val lifted = SyncRecords.lift(task, uidOf)

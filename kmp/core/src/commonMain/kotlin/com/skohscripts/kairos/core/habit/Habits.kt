@@ -2,11 +2,14 @@ package com.skohscripts.kairos.core.habit
 
 import com.skohscripts.kairos.core.ExampleData
 import com.skohscripts.kairos.core.engine.DurationEstimator
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.engine.SpentReview
 import com.skohscripts.kairos.core.engine.Workdays
 import com.skohscripts.kairos.core.model.KairosSnapshot
+import com.skohscripts.kairos.core.model.RepeatRule
+import com.skohscripts.kairos.core.model.RepeatTrigger
+import com.skohscripts.kairos.core.model.RepeatUnit
 import com.skohscripts.kairos.core.model.Task
-import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
 import kotlinx.datetime.DatePeriod
@@ -43,8 +46,14 @@ data class HabitSuggestion(val task: Task, val regularity: Regularity)
  * Les seuils sont des **décisions de produit** (§ 7 de la spec), pas des faits scientifiques.
  */
 object Habits {
-    /** Règles éligibles : les études portent sur des gestes quotidiens ou hebdomadaires ; une règle mensuelle est trop rare. */
-    val ELIGIBLE_RULES: Set<TaskRecurrence> = setOf(TaskRecurrence.DAILY, TaskRecurrence.WEEKDAYS, TaskRecurrence.WEEKLY)
+    /**
+     * Règle éligible (docs/spec/recurrence.md R31) : tous les jours, tous les jours ouvrés ou chaque semaine un seul jour, une fois
+     * celle-ci faite, sans fin. Les études portent sur des gestes quotidiens ou hebdomadaires ; une règle plus espacée est trop
+     * rare, et une série à date fixe ou qui se termine n'est pas une habitude qu'on installe.
+     */
+    fun eligibleRule(rule: RepeatRule?): Boolean =
+        rule != null && rule.interval == 1 && rule.count == null && rule.until == null && rule.trigger == RepeatTrigger.AFTER_DONE &&
+            (rule.unit == RepeatUnit.DAYS || (rule.unit == RepeatUnit.WEEKS && rule.weekdays.size <= 1))
 
     /** Longueur maximale de la phrase « Après… ». */
     const val MAX_AFTER = 80
@@ -84,7 +93,7 @@ object Habits {
 
     /** Une tâche peut-elle être (ou rester) une habitude ? Perso, non reçue, règle éligible, pas un exemple. */
     fun eligible(task: Task): Boolean =
-        task.space == TaskSpace.PERSONAL && task.origin == null && task.recurrence in ELIGIBLE_RULES && !ExampleData.isExample(task)
+        task.space == TaskSpace.PERSONAL && task.origin == null && eligibleRule(RecurrenceMigration.taskRule(task, null)) && !ExampleData.isExample(task)
 
     /** La tâche est-elle une habitude active ? Déclarée et toujours éligible. */
     fun isHabit(task: Task): Boolean = task.habitSince != null && eligible(task)
@@ -213,23 +222,25 @@ object Habits {
         return Regularity(rounded, doneCount, expected, stable)
     }
 
-    /** Occurrences prévues par la règle de [task] entre [from] et [to] inclus (jours ouvrés hors week-ends et fériés). */
+    /**
+     * Occurrences prévues par la règle de [task] entre [from] et [to] inclus : chaque jour, chaque jour ouvré (hors week-ends et
+     * fériés), ou chaque jour de semaine de la règle ; une hebdomadaire d'avant la 4.8 sans jour connu (ni ancre ni échéance)
+     * compte une occurrence par semaine pleine.
+     */
     internal fun expected(task: Task, from: LocalDate, to: LocalDate, holidays: Set<LocalDate>): Int {
         if (to < from) return 0
+        val rule = RecurrenceMigration.taskRule(task, null) ?: return 0
         var count = 0
         var day = from
-        val anchor = task.recurrenceDayOfWeek ?: task.deadline?.let(Workdays::weekday)
         while (day <= to) {
-            count += when (task.recurrence) {
-                TaskRecurrence.DAILY -> 1
-                TaskRecurrence.WEEKDAYS -> if (Workdays.isWorkday(day, holidays)) 1 else 0
-                TaskRecurrence.WEEKLY -> if (anchor == null || Workdays.weekday(day) == anchor) 1 else 0
+            count += when (rule.unit) {
+                RepeatUnit.DAYS -> if (!rule.workdaysOnly || Workdays.isWorkday(day, holidays)) 1 else 0
+                RepeatUnit.WEEKS -> if (rule.weekdays.isEmpty() || Workdays.weekday(day) in rule.weekdays) 1 else 0
                 else -> 0
             }
             day = day.plus(DatePeriod(days = 1))
         }
-        // Une hebdomadaire sans jour connu compte une occurrence par semaine pleine.
-        if (task.recurrence == TaskRecurrence.WEEKLY && anchor == null) count /= 7
+        if (rule.unit == RepeatUnit.WEEKS && rule.weekdays.isEmpty()) count /= 7
         return count
     }
 

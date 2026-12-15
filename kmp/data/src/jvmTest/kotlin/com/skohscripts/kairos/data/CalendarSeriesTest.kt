@@ -2,6 +2,7 @@ package com.skohscripts.kairos.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
@@ -25,6 +26,9 @@ class CalendarSeriesTest {
     private val now = Instant.parse("2026-12-02T08:00:00Z")
     private val today = LocalDate(2026, 12, 2)
     private val t0 = Instant.parse("2026-08-01T00:00:00Z")
+
+    /** La clé partagée de la série « tous les mois, le 23 » (recurrence R16). */
+    private val seriesKey = Recurrence.seriesKey(RecurrenceMigration.dayOfMonthRule(23), "Bilan mensuel")
 
     private fun t(id: Long, title: String, period: String, parent: Long? = null, status: TaskStatus = TaskStatus.DONE) = Task(
         id, title, status = status, recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 23, recurrencePeriod = period,
@@ -76,12 +80,12 @@ class CalendarSeriesTest {
         val mother = r.december().single { it.parentId == null }
         r.skipCalendarMonth(mother.id)
         assertTrue(r.december().isEmpty(), "l'occurrence et ses sous-tâches")
-        assertEquals("2026-12", r.snapshot.value.settings.recurrence?.skipIgnored?.get(Recurrence.seriesKey(23, "Bilan mensuel")))
+        assertEquals("2026-12-23", r.snapshot.value.settings.recurrence?.skipIgnored?.get(seriesKey))
         r.ensureCalendarOccurrences(today)
         assertTrue(r.december().isEmpty())
         // Le mois suivant, la série revient.
         r.ensureCalendarOccurrences(LocalDate(2027, 1, 4))
-        assertEquals(1, r.snapshot.value.tasks.count { it.title == "Bilan mensuel" && it.recurrencePeriod == "2027-01" })
+        assertEquals(1, r.snapshot.value.tasks.count { it.title == "Bilan mensuel" && it.recurrencePeriod == "2027-01-23" })
     }
 
     @Test
@@ -104,10 +108,10 @@ class CalendarSeriesTest {
     fun skippingAnEarlierMonthKeepsTheLaterWatermark() = runTest {
         val r = repo()
         r.ensureCalendarOccurrences(LocalDate(2027, 1, 4))
-        r.skipCalendarMonth(r.snapshot.value.tasks.single { it.recurrencePeriod == "2027-01" && it.parentId == null }.id)
+        r.skipCalendarMonth(r.snapshot.value.tasks.single { it.recurrencePeriod == "2027-01-23" && it.parentId == null }.id)
         // Novembre, encore à faire, sauté après janvier : le filigrane reste à janvier, décembre ne revient pas.
         r.skipCalendarMonth(466)
-        assertEquals("2027-01", r.snapshot.value.settings.recurrence?.skipIgnored?.get(Recurrence.seriesKey(23, "Bilan mensuel")))
+        assertEquals("2027-01-23", r.snapshot.value.settings.recurrence?.skipIgnored?.get(seriesKey))
         r.ensureCalendarOccurrences(today)
         assertTrue(r.december().isEmpty())
     }
@@ -116,12 +120,12 @@ class CalendarSeriesTest {
     fun recreatedSkippedMonthsComeWithTheirSubtasks() = runTest {
         // Octobre manque : l'avis des mois sautés le propose, « Les recréer » rend l'occurrence et ses sous-tâches.
         val r = repo(tasks.filter { it.id != 412L })
-        val created = r.recreateSkippedOccurrences("Bilan mensuel", 23, today)
+        val created = r.recreateSkippedOccurrences(seriesKey, today)
         val october = r.snapshot.value.tasks.single { it.id == created.single() }
         assertEquals(LocalDate(2026, 10, 23), october.deadline)
         val children = r.snapshot.value.tasks.filter { it.parentId == october.id }
         assertEquals(listOf("Rassembler les relevés", "Faire signer", "Classer les pièces jointes"), children.map { it.title })
         assertTrue(children.all { it.deadline == october.deadline && it.status == TaskStatus.TODO })
-        assertEquals(emptyList(), r.recreateSkippedOccurrences("Bilan mensuel", 23, today))
+        assertEquals(emptyList(), r.recreateSkippedOccurrences(seriesKey, today))
     }
 }

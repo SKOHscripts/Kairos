@@ -28,15 +28,15 @@ enum class RepeatTrigger(val code: String) {
 data class RepeatOccurrence(val nominal: LocalDate, val date: LocalDate)
 
 /**
- * Règle de récurrence personnalisée (docs/spec/recurrence-personnalisee.md, issue #335) : tous les [interval] [unit], avec
+ * Règle de récurrence personnalisée (docs/spec/recurrence.md, issue #335) : tous les [interval] [unit], avec
  * selon l'unité les jours de la semaine ([weekdays], 0 = lundi), « le N » ([dayOfMonth], borné à la fin du mois, reculé au
  * jour ouvré précédent si [moveBack]) ou « le Ne jour de semaine » ([byRank] : [rank] 1 à 4 ou [Recurrence.LAST_RANK],
  * [rankWeekday]), le mois ([month]) d'une règle annuelle, les jours ouvrés seulement ([workdaysOnly], unité jours), le
  * déclencheur ([trigger], tâches) et une fin ([until] incluse, ou [count] occurrences). [start] est la date de départ d'une
  * tâche (toujours la première occurrence de la grille) ; un créneau part de son origine, passée aux calculs.
  *
- * Pure : les fériés sont un paramètre. Les règles qui ont un code d'avant la 4.8 ne passent jamais par ici (elles gardent leur
- * calcul, `Recurrence`) : seules les règles nouvelles ([TaskRecurrence.CUSTOM], [BlockRecurrence.CUSTOM]) le font.
+ * Pure : les fériés sont un paramètre. Depuis le moteur unique (issue #337), c'est le seul calcul de Kairos : un code d'avant la
+ * 4.8 est lu comme sa règle (`RecurrenceMigration.taskRule`, `blockRule`).
  */
 data class RepeatRule(
     val unit: RepeatUnit,
@@ -128,9 +128,17 @@ data class RepeatRule(
             .filter { it in from..to }
             .toList()
 
-    /** La première date d'occurrence strictement après [base] (déclencheur « une fois celle-ci faite ») ; `null` si la série est finie. */
-    fun nextAfter(origin: LocalDate, base: LocalDate, holidays: Set<LocalDate> = emptySet()): LocalDate? =
-        occurrences(origin, base.plus(DatePeriod(days = 1)), holidays).firstOrNull()?.date
+    /**
+     * La date de l'occurrence suivante après [base] (déclencheur « une fois celle-ci faite ») : la première date strictement
+     * après [base] ; pour les mois et les ans, la première dont le mois nominal suit celui de [base] (la « mensuelle » d'avant la
+     * 4.8 généralisée, issue #197 : jamais deux occurrences dans un même mois). `null` si la série est finie.
+     */
+    fun nextAfter(origin: LocalDate, base: LocalDate, holidays: Set<LocalDate> = emptySet()): LocalDate? {
+        val next = occurrences(origin, base.plus(DatePeriod(days = 1)), holidays)
+        if (unit != RepeatUnit.MONTHS && unit != RepeatUnit.YEARS) return next.firstOrNull()?.date
+        val baseMonth = base.year * 12 + base.month.ordinal
+        return next.firstOrNull { it.nominal.year * 12 + it.nominal.month.ordinal > baseMonth }?.date
+    }
 
     /**
      * Début de la période d'une occurrence (déclencheur « à date fixe ») : le jour même (jours), le lundi de sa semaine
@@ -149,7 +157,7 @@ data class RepeatRule(
         RepeatUnit.MONTHS, RepeatUnit.YEARS -> periodStart(nominal).plus(DatePeriod(months = 1))
     }
 
-    /** Le texte stocké : `rrule:` puis les parties, dans un ordre fixe (docs/spec/recurrence-personnalisee.md § Codage). */
+    /** Le texte stocké : `rrule:` puis les parties, dans un ordre fixe (docs/spec/recurrence.md R3). */
     fun encode(): String = buildList {
         add("FREQ=${unit.freq}")
         if (interval != 1) add("INTERVAL=$interval")
@@ -175,8 +183,9 @@ data class RepeatRule(
         val skip = maxOf(0, origin.daysUntil(from)) / interval
         generateSequence(skip.toLong()) { it + 1 }.map { k -> origin.plus(DatePeriod(days = (k * interval).toInt())) }.map { RepeatOccurrence(it, it) }
     } else {
-        // Tous les N jours ouvrés : la grille part du premier jour ouvré à partir de l'origine (les fériés ne comptent pas).
-        var day = origin
+        // Tous les N jours ouvrés : la grille part du premier jour ouvré à partir de l'origine (les fériés ne comptent pas) ; à
+        // N = 1, chaque jour ouvré en est un, et le calcul part directement de [from] (créneaux affichés chaque jour).
+        var day = if (interval == 1) maxOf(origin, from) else origin
         while (!Workdays.isWorkday(day, holidays)) day = day.plus(DatePeriod(days = 1))
         generateSequence(day) { Workdays.addBusinessDays(it, interval, holidays) }.map { RepeatOccurrence(it, it) }
     }
@@ -240,7 +249,7 @@ data class RepeatRule(
 
         /**
          * Lit un texte `rrule:` ; `null` s'il est illisible ou d'une autre forme (une règle illisible se lit « aucune »,
-         * comme un code inconnu, docs/spec/recurrence-personnalisee.md § Codage).
+         * comme un code inconnu, docs/spec/recurrence.md R3).
          */
         fun decode(code: String): RepeatRule? {
             if (!code.startsWith(PREFIX)) return null
@@ -294,8 +303,8 @@ data class RepeatRule(
         )
 
         /**
-         * La règle personnalisée qui donne les mêmes dates qu'une règle de tâche à code, partie de [start] (l'éditeur s'ouvre
-         * sur la règle actuelle) ; `null` pour « aucune » et pour une règle déjà personnalisée.
+         * La règle qui donne les mêmes dates qu'un code de tâche d'avant la 4.8, ancrée sur [start] (jour de semaine, jour du mois) ;
+         * `null` pour « aucune » et pour une règle déjà personnalisée.
          */
         fun ofTask(recurrence: TaskRecurrence, dayOfMonth: Int?, start: LocalDate): RepeatRule? = when (recurrence) {
             TaskRecurrence.NONE, TaskRecurrence.CUSTOM -> null
@@ -306,7 +315,7 @@ data class RepeatRule(
             TaskRecurrence.MONTHLY_ON_DAY -> from(RepeatUnit.MONTHS, start, RepeatTrigger.FIXED_DATE).copy(dayOfMonth = dayOfMonth ?: start.day)
         }
 
-        /** Comme [ofTask], pour un créneau parti de [origin] (toujours à date fixe). */
+        /** Comme [ofTask], pour un code de créneau d'avant la 4.8 parti de [origin] (toujours à date fixe). */
         fun ofBlock(recurrence: BlockRecurrence, origin: LocalDate): RepeatRule? = when (recurrence) {
             BlockRecurrence.NONE, BlockRecurrence.CUSTOM -> null
             BlockRecurrence.DAILY -> from(RepeatUnit.DAYS, origin, RepeatTrigger.FIXED_DATE)
@@ -314,27 +323,6 @@ data class RepeatRule(
             BlockRecurrence.WEEKLY -> from(RepeatUnit.WEEKS, origin, RepeatTrigger.FIXED_DATE)
             BlockRecurrence.MONTHLY_DAY -> from(RepeatUnit.MONTHS, origin, RepeatTrigger.FIXED_DATE)
             BlockRecurrence.MONTHLY_WEEKDAY -> from(RepeatUnit.MONTHS, origin, RepeatTrigger.FIXED_DATE).copy(byRank = true)
-        }
-
-        /**
-         * La règle de tâche à code qui donne exactement les dates de [rule] (« Rien ne casse » : une règle qui a un code d'avant la
-         * 4.8 s'enregistre avec ce code) et son jour du mois ; `null` si aucune. [deadline] est l'échéance de la tâche, ancre des
-         * règles hebdomadaire et mensuelle : sans elle, seules les autres sont reconnues.
-         */
-        fun legacyTask(rule: RepeatRule, deadline: LocalDate?, today: LocalDate): Pair<TaskRecurrence, Int?>? {
-            val target = rule.canonical()
-            val start = deadline ?: today
-            return TaskRecurrence.entries.asSequence()
-                .filter { it != TaskRecurrence.NONE && it != TaskRecurrence.CUSTOM }
-                .filter { deadline != null || (it != TaskRecurrence.WEEKLY && it != TaskRecurrence.MONTHLY) }
-                .map { r -> r to (if (r == TaskRecurrence.MONTHLY_ON_DAY) rule.dayOfMonth else null) }
-                .firstOrNull { (r, day) -> ofTask(r, day, start)?.canonical() == target }
-        }
-
-        /** La règle de créneau à code qui donne exactement les dates de [rule] parti de [origin] ; `null` si aucune. */
-        fun legacyBlock(rule: RepeatRule, origin: LocalDate): BlockRecurrence? {
-            val target = rule.copy(trigger = RepeatTrigger.FIXED_DATE).canonical()
-            return BlockRecurrence.entries.firstOrNull { ofBlock(it, origin)?.canonical() == target }
         }
 
         /** Le [rank]-ième [weekday] (0 = lundi) du mois ; [Recurrence.LAST_RANK] : le dernier. */

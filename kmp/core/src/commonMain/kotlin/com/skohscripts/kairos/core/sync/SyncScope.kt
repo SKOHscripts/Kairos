@@ -1,5 +1,6 @@
 package com.skohscripts.kairos.core.sync
 
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.BlockSource
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Settings
@@ -84,9 +85,14 @@ object SyncScope {
      * Les enregistrements de [snapshot] dans la portée, par genre. [data] (l'état de synchronisation de cette base) fait entrer
      * les sessions d'une tâche **supprimée** dont l'identité est gardée (fantôme, issue #193) : sans lui, une session ne suit
      * que sa tâche. Une session d'une tâche qui existe hors de la portée (équipe, reçue) reste toujours dehors.
+     *
+     * Tâches et créneaux sont vus **d'avant la 4.8** (docs/spec/recurrence.md R29) : une règle qui a un code d'avant la 4.8 s'y
+     * lit avec ce code ([RecurrenceMigration.legacyTask], [RecurrenceMigration.legacyBlock]), comme un appareil en 4.7 la lit ;
+     * la réconciliation, la fusion et les `uid` ne voient donc rien de la réécriture des séries, et le résultat d'une fusion est
+     * réécrit par le dépôt.
      */
     fun of(snapshot: KairosSnapshot, data: SyncData? = null): Scoped {
-        val tasks = snapshot.tasks.filter { it.space == TaskSpace.PERSONAL && it.origin == null }
+        val tasks = snapshot.tasks.filter { it.space == TaskSpace.PERSONAL && it.origin == null }.map(RecurrenceMigration::legacyTask)
         val taskIds = tasks.mapTo(HashSet()) { it.id }
         val phantoms = data?.uids?.get(RecordKind.TASK)?.keys.orEmpty().let { known ->
             if (known.isEmpty()) emptySet() else snapshot.tasks.mapTo(HashSet()) { it.id }.let { present -> known.filterTo(HashSet()) { it !in present } }
@@ -95,7 +101,8 @@ object SyncScope {
         return Scoped(
             calendars = snapshot.calendarSources,
             tasks = tasks,
-            blocks = snapshot.timeBlocks.filter { b -> b.source.let { it == null || (it is BlockSource.Imported && it.calendarId in calendarIds) } },
+            blocks = snapshot.timeBlocks.filter { b -> b.source.let { it == null || (it is BlockSource.Imported && it.calendarId in calendarIds) } }
+                .map(RecurrenceMigration::legacyBlock),
             notes = snapshot.notes,
             sessions = snapshot.workSessions.filter { it.taskId in taskIds || it.taskId in phantoms },
             exceptions = snapshot.blockExceptions,

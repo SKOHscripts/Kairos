@@ -54,8 +54,11 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
   renseignée), `deadline`, `projectTag`, `status` (`TaskStatus` : `todo`,
   `done`, `archived`), `estimatedMinutes`, `pinnedStart`, `parentId`,
   `recurrence` (`TaskRecurrence` : `""`, `daily`, `weekdays`, `weekly`,
-  `monthly`, `monthly_on_day`), `scheduledDate`, `recurrenceDayOfMonth`,
-  `recurrenceDayOfWeek` (0 = lundi), `recurrencePeriod`, `taskType`,
+  `monthly`, `monthly_on_day`, et depuis la 4.8.0 le texte `rrule:` d'une
+  règle, seule forme stockée depuis l'issue #337 : les codes sont réécrits au
+  lancement, `recurrence.md` R25-R30), `scheduledDate`, `recurrenceDayOfMonth`,
+  `recurrenceDayOfWeek` (0 = lundi ; ancres d'avant la 4.8, vides une fois la
+  série réécrite), `recurrencePeriod`, `taskType`,
   `fibonacciPoints`, `manualTimeSpentMinutes`, `createdAt`, `updatedAt`,
   puis, pour l'espace Équipe (`equipe.md`), `space` (`TaskSpace` :
   `PERSONAL` code 0, par défaut, `TEAM` code 1 ; code inconnu →
@@ -79,7 +82,8 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
     une tâche archivée n'est ni affichée ni basculée.
 - `TimeBlock` : `id`, `title`, `start`, `end` (locales), `kind`
   (`BlockKind` : `busy`, `deepwork`), `recurrence` (`BlockRecurrence` : `""`,
-  `daily`, `weekdays`, `weekly`, et depuis la 3.8.0 `monthly_day`, `monthly_weekday`, `recurrence.md`), `createdAt`,
+  `daily`, `weekdays`, `weekly`, et depuis la 3.8.0 `monthly_day`, `monthly_weekday`, depuis la 4.8.0 le texte `rrule:`
+  d'une règle, seule forme stockée depuis l'issue #337, `recurrence.md`), `createdAt`,
   et depuis la 3.10.0 `source` (`BlockSource?`, nul pour un créneau saisi à la main ; `Imported(calendarId, uid)` pour
   un créneau d'un calendrier importé, `connexions-externes.md`).
 - `CalendarSource` (3.10.0) : `id`, `name`, `hideTitles`, `importedAt`, `createdAt` ; `DayMark` (3.10.0) : `id`,
@@ -88,7 +92,7 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
 - `CalendarConnection` (`core/connections/`, O1 Android/bureau) : état local d'une source, sans adresse ni secret.
   Il reste hors de `KairosSnapshot`, des exports et du fichier lié ; `CalendarSource` ne change pas.
   Le modèle et ses valeurs par défaut figurent dans `connexions-en-ligne.md`.
-- `BlockException` (3.8.0, `recurrence.md` § Une seule occurrence) : `id`, `blockId` (le modèle), `date`, `skipped`
+- `BlockException` (3.8.0, `recurrence.md` R18) : `id`, `blockId` (le modèle), `date`, `skipped`
   (faux par défaut), `title`, `start`, `end` (heures locales `LocalTime`, `null` = celles du modèle), `createdAt` ; au
   plus une par `(blockId, date)`.
 - `TaskDependency` (`taskId` bloquée par `blockerId`), `WorkSession`
@@ -124,9 +128,11 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
   l'export, `rappels.md`), `levelNames` (`LevelNames?`, 3.9.0 : `priority` et `points`,
   valeur → nom choisi (16 caractères au plus), une valeur sans nom absente ; nul tant qu'aucun nom n'est choisi, donc
   absent de l'export ; affichage seulement, jamais dans un paquet d'échange, `planning-personnalise.md` § Lot D),
-  `recurrence` (`RecurrenceSettings?`, 3.13.0 : `skipIgnored`, clé de série « N|titre » → dernier mois ignoré `AAAA-MM`
-  de l'avis des mois sautés ; nul tant que rien n'est ignoré, donc absent de l'export, aucune migration ; écrit par
-  `KairosRepository.updateRecurrence`, qui n'écrit rien si rien ne change, `recurrence.md` § Avis des mois sautés) ;
+  `recurrence` (`RecurrenceSettings?`, 3.13.0 : `skipIgnored`, clé de série → dernière occurrence ignorée ou sautée ;
+  depuis la 4.8, clé partagée `rule:<règle>|titre` → date nominale `AAAA-MM-JJ`, réécrite depuis l'ancienne « N|titre » →
+  `AAAA-MM`, que l'export et la synchronisation écrivent encore, `recurrence.md` R16, R26, R29 ; nul tant que rien n'est
+  ignoré, donc absent de l'export ; écrit par
+  `KairosRepository.updateRecurrence`, qui n'écrit rien si rien ne change, `recurrence.md` R13-R16) ;
   `Task.seriesId` (identifiant de la première tâche d'une série récurrente, nul par défaut).
 - Habitude (4.6.0, `habitudes.md` § Modèle) : `Task.habitSince` (instant, nul = pas une habitude), `Task.habitAfter` (phrase
   « Après… », vide par défaut) et `Task.habitScore` (réponse 1 à 7 notée à la coche de cette occurrence) ; schéma 17 :
@@ -262,7 +268,7 @@ de SQLDelight.
     sur la tâche et, pour une récurrente, en créant l'occurrence suivante
     dans la même transaction (`recurrence.md`) ; `done` → `todo` ;
     `archived` inchangée.
-  - `snooze` : « Décaler » (`recurrence.md` § Décaler).
+  - `snooze` : « Décaler » (`recurrence.md` R33).
   - `startTimer`, `stopTimer` : chrono, au plus une session ouverte
     (`temps-reel-chrono.md`).
   - `ensureCalendarOccurrences(jour)` : occurrences du mois des séries
@@ -287,7 +293,7 @@ de SQLDelight.
     n'est pas après le début ; un récurrent modifié ou supprimé l'est pour
     toutes ses occurrences (seul le modèle est stocké) ; supprimer emporte ses exceptions, le rendre ponctuel aussi.
   - Une seule occurrence (3.8.0) : `skipOccurrence`, `overrideOccurrence`, `restoreOccurrence`,
-    `putOccurrenceException` (`recurrence.md` § Solution technique).
+    `putOccurrenceException` (`recurrence.md` § Technical solution).
   - `deleteTask` : supprime la tâche et les dépendances où elle figure ; ses
     sous-tâches et sessions restent (comportement propre de Kairos), y compris
     sur les autres appareils synchronisés (#193, `synchronisation.md`).

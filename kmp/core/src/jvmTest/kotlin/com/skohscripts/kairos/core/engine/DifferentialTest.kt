@@ -192,7 +192,10 @@ class DifferentialTest {
             val o = element.jsonObject
             val rule = TaskRecurrence.fromCode(o.getValue("rule").str!!)
             val base = o.date("base")!!
-            assertEquals(o.date("expected"), Recurrence.nextDeadline(rule, base, o.intOrNull("dow")), "échéance suivante $o")
+            // L'ancien calcul de référence, refait par la règle d'une tâche au code d'avant la 4.8 (recurrence R27).
+            val task = Task(0, "t", deadline = base, recurrence = rule, recurrenceDayOfWeek = o.intOrNull("dow"),
+                createdAt = Instant.fromEpochSeconds(0), updatedAt = Instant.fromEpochSeconds(0))
+            assertEquals(o.date("expected"), RecurrenceMigration.taskRule(task, base)!!.nextAfter(base, base), "échéance suivante $o")
         }
         for (element in cal.getValue("business").jsonArray) {
             val o = element.jsonObject

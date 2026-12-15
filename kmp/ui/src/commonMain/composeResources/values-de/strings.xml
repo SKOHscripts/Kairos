@@ -2416,7 +2416,7 @@
     <string name="task_origin_voice">Sprachnotizen der ursprünglichen Notiz (%1$d)</string>
     <string name="card_voice_notes_title">Sprachnotizen</string>
     <string name="card_voice_notes_body">Nimm bis zu vier Sprachnotizen von zwei Minuten in einer Notiz auf, in Notizen oder unter Android mit einem Tippen über eine Kachel der Schnelleinstellungen. Sie werden auf deinem Gerät kodiert und mit deinen Notizen synchronisiert.</string>
-    <!-- Récurrence personnalisée (docs/spec/recurrence-personnalisee.md) -->
+    <!-- Récurrence personnalisée (docs/spec/recurrence.md) -->
     <string name="rec_custom_item">Anpassen…</string>
     <string name="rec_sum_after_done">sobald diese erledigt ist</string>
     <string name="rec_menu_yearly">Jedes Jahr (am %1$s)</string>

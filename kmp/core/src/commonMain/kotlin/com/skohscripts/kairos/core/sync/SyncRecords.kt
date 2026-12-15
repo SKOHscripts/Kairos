@@ -1,5 +1,6 @@
 package com.skohscripts.kairos.core.sync
 
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.recurrenceCode
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.BlockException
@@ -214,9 +215,12 @@ object SyncRecords {
         )
     }
 
-    /** Les réglages **partagés** ([SyncScope.SHARED_SETTINGS]), un registre par champ de premier niveau. */
+    /**
+     * Les réglages **partagés** ([SyncScope.SHARED_SETTINGS]), un registre par champ de premier niveau ; les filigranes de
+     * récurrence vus d'avant la 4.8 ([RecurrenceMigration.legacySettings], docs/spec/recurrence.md R29).
+     */
     fun liftSettings(settings: Settings): Map<String, String> {
-        val obj = canonicalJson.encodeToJsonElement(Settings.serializer(), settings) as JsonObject
+        val obj = canonicalJson.encodeToJsonElement(Settings.serializer(), RecurrenceMigration.legacySettings(settings)) as JsonObject
         return SyncScope.SHARED_SETTINGS.associateWith { (obj[it] ?: JsonNull).toString() }
     }
 
