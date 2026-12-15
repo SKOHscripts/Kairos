@@ -132,7 +132,7 @@ internal object Dates {
 
     /**
      * Jour et mois en toutes lettres, sans année : « 14 mars » (« 1er mars »), « 14 de marzo », « 14. März », « 14 марта »,
-     * « 14 marzo » ; « March 14 » en anglais (la date d'une règle annuelle, docs/spec/recurrence-personnalisee.md).
+     * « 14 marzo » ; « March 14 » en anglais (la date d'une règle annuelle, docs/spec/recurrence.md).
      */
     fun dayMonthLong(date: LocalDate, language: String): String {
         val month = names(language).monthsFull[date.month.ordinal]

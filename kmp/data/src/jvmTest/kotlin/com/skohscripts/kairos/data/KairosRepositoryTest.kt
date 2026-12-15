@@ -1,6 +1,9 @@
 package com.skohscripts.kairos.data
 
 import com.skohscripts.kairos.core.model.Task
+import com.skohscripts.kairos.core.model.repeatRule
+import com.skohscripts.kairos.core.model.RepeatUnit
+import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.TaskSpace
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.ExampleData
@@ -213,7 +216,7 @@ class KairosRepositoryTest {
         assertTrue("tipsOff" !in one && "seenScreens" !in one && "tipsDismissed" !in one)
     }
 
-    // --- Mois sautés (docs/spec/recurrence.md § Avis des mois sautés, issue #111) ----------------------------------------------
+    // --- Mois sautés (docs/spec/recurrence.md R13-R16, issue #111) ----------------------------------------------
 
     private fun noteDeFrais(id: Long, period: String) = Task(
         id, "Note de frais", priority = 1, fibonacciPoints = 2, recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 14,
@@ -233,18 +236,23 @@ class KairosRepositoryTest {
         assertNull(repo.snapshot.value.tasks.single().estimatedMinutes)
     }
 
+    /** La clé partagée de la série « tous les mois, le 14 » de [noteDeFrais] (docs/spec/recurrence.md R16). */
+    private val noteKey = com.skohscripts.kairos.core.engine.Recurrence.seriesKey(
+        com.skohscripts.kairos.core.engine.RecurrenceMigration.dayOfMonthRule(14), "Note de frais",
+    )
+
     @Test
     fun recreatingSkippedOccurrencesIsIdempotent() = runTest {
         val repo = empty()
         repo.replaceAll(KairosSnapshot(tasks = listOf(noteDeFrais(1, "2026-06"))))
-        val created = repo.recreateSkippedOccurrences("Note de frais", 14, today)
+        val created = repo.recreateSkippedOccurrences(noteKey, today)
         // Juillet et août sautés : deux occurrences, en retard, et l'avis disparaît.
         assertEquals(2, created.size)
         val made = repo.snapshot.value.tasks.filter { it.id in created }
-        assertEquals(listOf("2026-07", "2026-08"), made.map { it.recurrencePeriod }.sorted())
+        assertEquals(listOf("2026-07-14", "2026-08-14"), made.map { it.recurrencePeriod }.sorted())
         assertTrue(made.all { it.status == TaskStatus.TODO && it.deadline!! < today })
         assertEquals(emptyList(), com.skohscripts.kairos.core.engine.Recurrence.skippedSeries(repo.snapshot.value.tasks, today, emptyMap()))
-        assertEquals(emptyList(), repo.recreateSkippedOccurrences("Note de frais", 14, today))
+        assertEquals(emptyList(), repo.recreateSkippedOccurrences(noteKey, today))
         // « Annuler » : les occurrences créées sont retirées.
         created.forEach { repo.deleteTask(it) }
         assertEquals(listOf(1L), repo.snapshot.value.tasks.map { it.id })
@@ -254,14 +262,14 @@ class KairosRepositoryTest {
     fun ignoringASkipNoticeWritesTheWatermarkAndUndoRestoresIt() = runTest {
         val repo = empty()
         repo.replaceAll(KairosSnapshot(tasks = listOf(noteDeFrais(1, "2026-06"))))
-        assertNull(repo.ignoreSkippedOccurrences("Note de frais", 14, today))
-        assertEquals(mapOf("14|Note de frais" to "2026-08"), repo.snapshot.value.settings.recurrence?.skipIgnored)
+        assertNull(repo.ignoreSkippedOccurrences(noteKey, today))
+        assertEquals(mapOf(noteKey to "2026-08-14"), repo.snapshot.value.settings.recurrence?.skipIgnored)
         assertEquals(emptyList(), com.skohscripts.kairos.core.engine.Recurrence.skippedSeries(
             repo.snapshot.value.tasks, today, repo.snapshot.value.settings.recurrence!!.skipIgnored,
         ))
         // Plus rien de sauté : un second « Ignorer » n'écrit rien et rend le filigrane en place.
-        assertEquals("2026-08", repo.ignoreSkippedOccurrences("Note de frais", 14, today))
-        repo.restoreSkipNotice("Note de frais", 14, null)
+        assertEquals("2026-08-14", repo.ignoreSkippedOccurrences(noteKey, today))
+        repo.restoreSkipNotice(noteKey, null)
         // Revenu à sa valeur par défaut : le sous-objet est de nouveau nul.
         assertNull(repo.snapshot.value.settings.recurrence)
     }
@@ -385,17 +393,18 @@ class KairosRepositoryTest {
         val repo = empty()
         val id = repo.createTask("Loyer")!!
         repo.updateTask(id, TaskEdit("Loyer", deadline = LocalDate(2027, 1, 31), recurrence = TaskRecurrence.MONTHLY, pinDay = today))
-        assertEquals(31, repo.snapshot.value.tasks.single().recurrenceDayOfMonth)
+        // Enregistrée comme sa règle (docs/spec/recurrence.md R26) : tous les mois, le 31, une fois celle-ci faite.
+        assertEquals(31, repo.snapshot.value.tasks.single().repeatRule!!.dayOfMonth)
         repo.toggleDone(id)
         val february = repo.snapshot.value.tasks.single { it.id != id }
-        assertEquals(LocalDate(2027, 2, 28) to 31, february.deadline to february.recurrenceDayOfMonth)
+        assertEquals(LocalDate(2027, 2, 28) to 31, february.deadline to february.repeatRule!!.dayOfMonth)
         repo.updateTask(february.id, TaskEdit("Loyer", deadline = february.deadline, recurrence = TaskRecurrence.MONTHLY, pinDay = today))
-        assertEquals(31, repo.snapshot.value.tasks.single { it.id == february.id }.recurrenceDayOfMonth)
+        assertEquals(31, repo.snapshot.value.tasks.single { it.id == february.id }.repeatRule!!.dayOfMonth)
         repo.updateTask(february.id, TaskEdit("Loyer", deadline = LocalDate(2027, 2, 15), recurrence = TaskRecurrence.MONTHLY, pinDay = today))
-        assertEquals(15, repo.snapshot.value.tasks.single { it.id == february.id }.recurrenceDayOfMonth)
-        // Une autre règle n'en garde aucune.
+        assertEquals(15, repo.snapshot.value.tasks.single { it.id == february.id }.repeatRule!!.dayOfMonth)
+        // Une autre règle prend la sienne : chaque semaine, le lundi de l'échéance.
         repo.updateTask(february.id, TaskEdit("Loyer", deadline = LocalDate(2027, 2, 15), recurrence = TaskRecurrence.WEEKLY, pinDay = today))
-        assertNull(repo.snapshot.value.tasks.single { it.id == february.id }.recurrenceDayOfMonth)
+        assertEquals(RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(0)), repo.snapshot.value.tasks.single { it.id == february.id }.repeatRule)
     }
 
     @Test
@@ -405,7 +414,7 @@ class KairosRepositoryTest {
         repo.updateTask(id, TaskEdit("Point hebdo", priority = 1, points = 3, deadline = LocalDate(2026, 9, 24),
             recurrence = TaskRecurrence.WEEKLY, pinTime = LocalTime(10, 30), pinDay = today))
         val weekly = repo.snapshot.value.tasks.single()
-        assertEquals(3, weekly.recurrenceDayOfWeek) // jeudi, jour de l'échéance
+        assertEquals(setOf(3), weekly.repeatRule!!.weekdays) // jeudi, jour de l'échéance
         assertEquals(LocalDateTime(2026, 9, 28, 10, 30), weekly.pinnedStart)
         repo.toggleDone(id)
         val next = repo.snapshot.value.tasks.single { it.id != id }
@@ -431,7 +440,7 @@ class KairosRepositoryTest {
         repo.ensureCalendarOccurrences(LocalDate(2026, 11, 20))
         val occ = repo.snapshot.value.tasks.single { it.id != id }
         assertEquals(LocalDate(2026, 11, 23), occ.deadline)
-        assertEquals("2026-11", occ.recurrencePeriod)
+        assertEquals("2026-11-23", occ.recurrencePeriod)
         assertEquals(2, repo.snapshot.value.tasks.size)
     }
 
@@ -442,7 +451,7 @@ class KairosRepositoryTest {
         repo.updateTask(id, edit("Loyer", { it.copy(recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 30) }))
         val task = repo.snapshot.value.tasks.single()
         assertEquals(LocalDate(2026, 9, 30), task.deadline)
-        assertEquals("2026-09", task.recurrencePeriod)
+        assertEquals("2026-09-30", task.recurrencePeriod)
         // Pas de doublon à l'affichage de la vue Jour.
         repo.ensureCalendarOccurrences(LocalDate(2026, 9, 29))
         assertEquals(1, repo.snapshot.value.tasks.size)
@@ -456,7 +465,7 @@ class KairosRepositoryTest {
         repo.updateTask(id, edit("Loyer", { it.copy(recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 5) }))
         val task = repo.snapshot.value.tasks.single()
         assertEquals(LocalDate(2026, 10, 5), task.deadline)
-        assertEquals("2026-10", task.recurrencePeriod)
+        assertEquals("2026-10-05", task.recurrencePeriod)
         repo.ensureCalendarOccurrences(LocalDate(2026, 9, 29))
         assertEquals(1, repo.snapshot.value.tasks.size)
     }

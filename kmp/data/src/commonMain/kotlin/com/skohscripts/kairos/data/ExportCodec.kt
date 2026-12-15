@@ -18,6 +18,7 @@ import com.skohscripts.kairos.core.sync.Stamp
 import com.skohscripts.kairos.core.sync.SyncData
 import com.skohscripts.kairos.core.sync.SyncReconcile
 import com.skohscripts.kairos.core.sync.SyncScope
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.sync.Synced
 import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.DayMark
@@ -87,8 +88,15 @@ object ExportCodec {
         explicitNulls = false
     }
 
-    fun encode(snapshot: KairosSnapshot, appVersion: String, exportedAt: Instant, sync: SyncData? = null): String =
-        json.encodeToString(ExportFile.serializer(), ExportFile.from(snapshot, appVersion, exportedAt).let { if (sync == null) it else it.synced(snapshot, sync) })
+    /**
+     * L'export de [snapshot] ; ses récurrences vues d'avant la 4.8 (docs/spec/recurrence.md R29, R30 :
+     * [RecurrenceMigration.legacyView]) : une règle qui a un code d'avant la 4.8 s'écrit avec ce code, pour qu'une version
+     * antérieure relise le fichier.
+     */
+    fun encode(snapshot: KairosSnapshot, appVersion: String, exportedAt: Instant, sync: SyncData? = null): String {
+        val legacy = RecurrenceMigration.legacyView(snapshot)
+        return json.encodeToString(ExportFile.serializer(), ExportFile.from(legacy, appVersion, exportedAt).let { if (sync == null) it else it.synced(legacy, sync) })
+    }
 
     /** Version écrite par une installation synchronisée (docs/spec/synchronisation.md § Format). */
     const val SYNC_FORMAT_VERSION = 3

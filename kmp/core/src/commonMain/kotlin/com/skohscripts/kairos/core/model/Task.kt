@@ -158,7 +158,7 @@ enum class TaskRecurrence(val code: String) {
     MONTHLY_ON_DAY("monthly_on_day"),
 
     /**
-     * Règle personnalisée (4.8.0, docs/spec/recurrence-personnalisee.md) : la règle elle-même est le texte `rrule:…` de
+     * Règle personnalisée (4.8.0, docs/spec/recurrence.md) : la règle elle-même est le texte `rrule:…` de
      * [Task.recurrenceRule], stocké à la place du code. Jamais écrite pour une règle qui a un code ci-dessus.
      */
     CUSTOM(RepeatRule.PREFIX),

@@ -33,18 +33,18 @@ import org.jetbrains.compose.resources.stringResource
 import com.skohscripts.kairos.ui.theme.KairosOutlinedCard
 
 /**
- * Avis des mois sautés d'une série « le N du mois » (docs/spec/recurrence.md § Avis des mois sautés, issue #111) : une ligne
+ * Avis des occurrences sautées d’une série mensuelle à date fixe (docs/spec/recurrence.md R13-R16, issue #111) : une ligne
  * discrète, contour sans remplissage (le bloc teinté de l'écran reste « Maintenant »). L'afficher n'écrit rien ; seuls les
  * deux boutons agissent. Chaque bouton est nommé « libellé : série » pour que plusieurs avis se distinguent au lecteur d'écran.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SkippedSeriesNotice(series: SkippedSeries, onRecreate: () -> Unit, onIgnore: () -> Unit) {
-    val one = series.months.size == 1
+    val one = series.dates.size == 1
     val text = if (one) {
         stringResource(Res.string.skipped_series_one, series.title)
     } else {
-        stringResource(Res.string.skipped_series_many, series.months.size, series.title)
+        stringResource(Res.string.skipped_series_many, series.dates.size, series.title)
     }
     val recreate = stringResource(if (one) Res.string.skipped_recreate_one else Res.string.skipped_recreate_many)
     val recreateFor = stringResource(if (one) Res.string.skipped_recreate_for_one else Res.string.skipped_recreate_for_many, series.title)

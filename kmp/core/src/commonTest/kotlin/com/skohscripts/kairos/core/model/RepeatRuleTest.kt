@@ -1,6 +1,8 @@
 package com.skohscripts.kairos.core.model
 
+import com.skohscripts.kairos.core.engine.LegacyRecurrence
 import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.engine.Workdays
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -12,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
-/** Règle de récurrence personnalisée (docs/spec/recurrence-personnalisee.md, issue #335). */
+/** Règle de récurrence personnalisée (docs/spec/recurrence.md, issues #335 et #337). */
 class RepeatRuleTest {
     private fun d(y: Int, m: Int, day: Int) = LocalDate(y, m, day)
     private val holidays = setOf(d(2026, 5, 1), d(2026, 5, 8), d(2026, 5, 14), d(2026, 5, 25), d(2026, 7, 14), d(2026, 8, 15),
@@ -139,86 +141,73 @@ class RepeatRuleTest {
 
     private val starts: List<LocalDate> = generateSequence(d(2026, 1, 1)) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= d(2028, 12, 31) }.toList()
 
+    /** Une tâche au code d'avant la 4.8, échéance [due], réécrite par la migration (R26) : sa règle. */
+    private fun ruleOf(code: TaskRecurrence, due: LocalDate, dayOfWeek: Int? = null, dayOfMonth: Int? = null): RepeatRule {
+        val task = Task(0, "t", deadline = due, recurrence = code, recurrenceDayOfWeek = dayOfWeek, recurrenceDayOfMonth = dayOfMonth,
+            createdAt = Instant.fromEpochSeconds(0), updatedAt = Instant.fromEpochSeconds(0))
+        return RecurrenceMigration.taskRule(task, due)!!
+    }
+
+    /** recurrence R25, R27: each pre-4.8 after-done code gives, as its rule, the next due date of the pre-4.8 calculation. */
     @Test
     fun legacy_task_rules_keep_their_next_deadline() {
         for (base in starts) {
-            assertEquals(Recurrence.nextDeadline(TaskRecurrence.DAILY, base), RepeatRule(RepeatUnit.DAYS).nextAfter(base, base), "daily $base")
+            assertEquals(LegacyRecurrence.nextDeadline(TaskRecurrence.DAILY, base), ruleOf(TaskRecurrence.DAILY, base).nextAfter(base, base), "daily $base")
             assertEquals(
-                Recurrence.nextDeadline(TaskRecurrence.WEEKDAYS, base, holidays = holidays),
-                RepeatRule(RepeatUnit.DAYS, workdaysOnly = true).nextAfter(base, base, holidays),
+                LegacyRecurrence.nextDeadline(TaskRecurrence.WEEKDAYS, base, holidays = holidays),
+                ruleOf(TaskRecurrence.WEEKDAYS, base).nextAfter(base, base, holidays),
                 "weekdays $base",
             )
             val anchor = (base.day * 3) % 7
             assertEquals(
-                Recurrence.nextDeadline(TaskRecurrence.WEEKLY, base, anchor),
-                RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(anchor)).nextAfter(base, base),
+                LegacyRecurrence.nextDeadline(TaskRecurrence.WEEKLY, base, anchor),
+                ruleOf(TaskRecurrence.WEEKLY, base, dayOfWeek = anchor).nextAfter(base, base),
                 "weekly $base",
             )
-            // Mensuelle terminée à l'heure : l'échéance est le jour ancré (borné) de son mois.
+            assertEquals(LegacyRecurrence.nextDeadline(TaskRecurrence.WEEKLY, base), ruleOf(TaskRecurrence.WEEKLY, base).nextAfter(base, base))
+            // Mensuelle terminée le jour de son échéance, ou avant dans son mois : le jour ancré (borné) du mois suivant.
             for (day in listOf(1, 15, 28, 29, 30, 31)) {
                 val due = LocalDate(base.year, base.month.ordinal + 1, minOf(day, Recurrence.daysInMonth(base.year, base.month.ordinal + 1)))
                 assertEquals(
-                    Recurrence.nextDeadline(TaskRecurrence.MONTHLY, due, dayOfMonth = day),
-                    RepeatRule(RepeatUnit.MONTHS, dayOfMonth = day, moveBack = false).nextAfter(due, due),
+                    LegacyRecurrence.nextDeadline(TaskRecurrence.MONTHLY, due, dayOfMonth = day),
+                    ruleOf(TaskRecurrence.MONTHLY, due, dayOfMonth = day).nextAfter(due, due),
                     "monthly $due ($day)",
                 )
             }
         }
     }
 
+    /** recurrence R25, R27: a pre-4.8 "day N of the month" series falls, as its rule, on the dates of the pre-4.8 calculation. */
     @Test
     fun legacy_day_n_of_the_month_keeps_its_occurrences() {
         for (day in 1..31) {
-            val origin = d(2026, 1, minOf(day, 31))
-            val rule = RepeatRule(RepeatUnit.MONTHS, dayOfMonth = day, trigger = RepeatTrigger.FIXED_DATE)
-            val occurrences = rule.occurrences(origin, origin, holidays).drop(1).take(35).toList()
+            val origin = d(2026, 1, 1)
+            val rule = ruleOf(TaskRecurrence.MONTHLY_ON_DAY, origin, dayOfMonth = day)
+            // Sans date de début, comme une série migrée : grille du 3 janvier 2000 (aucune exception d’origine).
+            val occurrences = rule.occurrences(d(2000, 1, 3), origin, holidays).take(36).toList()
+            assertEquals(36, occurrences.size)
             for (occ in occurrences) {
-                assertEquals(Recurrence.calendarDeadline(day, occ.nominal, holidays), occ.date, "le $day, ${occ.nominal}")
+                assertEquals(LegacyRecurrence.calendarDeadline(day, occ.nominal, holidays), occ.date, "le $day, ${occ.nominal}")
             }
         }
     }
 
+    /** recurrence R25, R27: each pre-4.8 slot code, rewritten as its rule, has the occurrences of the pre-4.8 calculation. */
     @Test
     fun legacy_slot_rules_keep_their_occurrences() {
         val origins = generateSequence(d(2026, 1, 1)) { it.plus(DatePeriod(days = 5)) }.takeWhile { it <= d(2027, 12, 31) }.toList()
         for (origin in origins) {
-            val legacy = mapOf(
-                BlockRecurrence.DAILY to RepeatRule(RepeatUnit.DAYS),
-                BlockRecurrence.WEEKDAYS to RepeatRule(RepeatUnit.DAYS, workdaysOnly = true),
-                BlockRecurrence.WEEKLY to RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(Workdays.weekday(origin))),
-                BlockRecurrence.MONTHLY_DAY to RepeatRule(RepeatUnit.MONTHS, dayOfMonth = origin.day),
-                BlockRecurrence.MONTHLY_WEEKDAY to RepeatRule(RepeatUnit.MONTHS, byRank = true, rank = Recurrence.weekdayRank(origin), rankWeekday = Workdays.weekday(origin)),
-            )
             val from = origin.plus(DatePeriod(days = -3))
             val to = origin.plus(DatePeriod(days = 400))
-            for ((code, rule) in legacy) {
+            val days = generateSequence(from) { it.plus(DatePeriod(days = 1)) }.takeWhile { it <= to }.toList()
+            for (code in BlockRecurrence.entries.filter { it != BlockRecurrence.NONE && it != BlockRecurrence.CUSTOM }) {
                 val tpl = TimeBlock(1, "t", origin.atTime(LocalTime(9, 0)), origin.atTime(LocalTime(10, 0)), recurrence = code, createdAt = Instant.fromEpochSeconds(0))
-                val expected = Recurrence.expandRecurringBlocks(listOf(tpl), from, to, holidays).map { it.start.date }
-                assertEquals(expected, rule.dates(origin, from, to, holidays), "$code depuis $origin")
+                val expected = days.filter { LegacyRecurrence.occursOn(tpl, it, holidays) }
+                val migrated = RecurrenceMigration.migrateBlock(tpl)
+                assertEquals(expected, Recurrence.expandRecurringBlocks(listOf(migrated), from, to, holidays).map { it.start.date }, "$code depuis $origin")
+                assertEquals(expected, Recurrence.expandRecurringBlocks(listOf(tpl), from, to, holidays).map { it.start.date }, "$code lu tel quel")
             }
         }
-    }
-
-    @Test
-    fun aRuleThatHasALegacyCodeIsSavedWithIt() {
-        // « Rien ne casse » : l'éditeur rend le code d'avant la 4.8 quand la règle en a un, avec son ancre.
-        val friday = LocalDate(2026, 12, 4)
-        val today = LocalDate(2026, 12, 2)
-        for (r in TaskRecurrence.entries.filter { it != TaskRecurrence.NONE && it != TaskRecurrence.CUSTOM }) {
-            val day = if (r == TaskRecurrence.MONTHLY_ON_DAY) 23 else null
-            val rule = RepeatRule.ofTask(r, day, friday)!!.copy(start = friday)
-            assertEquals(r to day, RepeatRule.legacyTask(rule, friday, today), "$r")
-        }
-        // Sans échéance, hebdomadaire et mensuelle n'ont pas d'ancre : la règle reste personnalisée.
-        assertNull(RepeatRule.legacyTask(RepeatRule.ofTask(TaskRecurrence.WEEKLY, null, today)!!, null, today))
-        // Un autre jour que celui de l'échéance, un intervalle, une fin : personnalisée.
-        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.WEEKS, friday).copy(weekdays = setOf(1)), friday, today))
-        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.DAYS, friday).copy(interval = 2), friday, today))
-        assertNull(RepeatRule.legacyTask(RepeatRule.from(RepeatUnit.DAYS, friday).copy(count = 3), friday, today))
-        for (r in BlockRecurrence.entries.filter { it != BlockRecurrence.NONE && it != BlockRecurrence.CUSTOM }) {
-            assertEquals(r, RepeatRule.legacyBlock(RepeatRule.ofBlock(r, friday)!!.copy(trigger = RepeatTrigger.AFTER_DONE), friday), "$r")
-        }
-        assertNull(RepeatRule.legacyBlock(RepeatRule.from(RepeatUnit.YEARS, friday), friday))
     }
 
     @Test

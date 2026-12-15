@@ -285,12 +285,18 @@ object SnapshotMerge {
             val scopedSet = scopedList.toHashSet()
             return all.filter { it !in scopedSet } + rebuilt
         }
+        // Tâches et créneaux : la portée les montre dans la vue d'avant la 4.8 (docs/spec/recurrence.md R29), qui n'est plus
+        // l'objet stocké ; on les reconnaît donc à leur identifiant.
+        fun <T> keepById(all: List<T>, scopedList: List<T>, rebuilt: List<T>, id: (T) -> Long): List<T> {
+            val scopedIds = scopedList.mapTo(HashSet(), id)
+            return all.filter { id(it) !in scopedIds } + rebuilt
+        }
         val scopedTaskIds = inScope.tasks.mapTo(HashSet()) { it.id }
         val allTaskIds = (s.tasks.filter { it.id !in scopedTaskIds }.map { it.id } + out.tasks.map { it.id }).toHashSet()
         val snapshot = s.copy(
             calendarSources = keep(s.calendarSources, inScope.calendars, out.calendars),
-            tasks = keep(s.tasks, inScope.tasks, out.tasks),
-            timeBlocks = keep(s.timeBlocks, inScope.blocks, out.blocks),
+            tasks = keepById(s.tasks, inScope.tasks, out.tasks) { it.id },
+            timeBlocks = keepById(s.timeBlocks, inScope.blocks, out.blocks) { it.id },
             notes = keep(s.notes, inScope.notes, out.notes),
             workSessions = keep(s.workSessions, inScope.sessions, out.sessions),
             blockExceptions = keep(s.blockExceptions, inScope.exceptions, out.exceptions),

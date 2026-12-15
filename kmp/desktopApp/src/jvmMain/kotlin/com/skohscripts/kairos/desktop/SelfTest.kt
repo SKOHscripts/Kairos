@@ -259,7 +259,7 @@ object SelfTest {
                 )
             }
         }
-        val skippedSample = SkippedSeries("Note de frais", 14, listOf(LocalDate(2026, 7, 1), LocalDate(2026, 8, 1)))
+        val skippedSample = SkippedSeries("rule:FREQ=MONTHLY;BYMONTHDAY=14|Note de frais", "Note de frais", 1, listOf(LocalDate(2026, 7, 14), LocalDate(2026, 8, 14)))
         val calendar = runBlocking {
             DesktopServices.open(dataDir, inMemory = true).also { s -> s.repository.importCalendar(calendarPlan.name ?: "Travail", false, calendarPlan, calendarToday) }
         }
@@ -585,7 +585,7 @@ object SelfTest {
             // Liste des fonctionnalités (docs/spec/liste-fonctionnalites.md, issue #153).
             Shot("features", 900, 1400, atWidth(900.dp) { FeatureListScreen(teamEnabled = true, onOpen = {}) }),
             Shot("features-narrow", 360, 1400, atWidth(360.dp) { FeatureListScreen(teamEnabled = false, onOpen = {}) }),
-            // Avis des mois sautés (docs/spec/recurrence.md § Avis des mois sautés, issue #111) : à 360 dp, les boutons passent sous le texte.
+            // Avis des mois sautés (docs/spec/recurrence.md R13-R16, issue #111) : à 360 dp, les boutons passent sous le texte.
             Shot("demo", 1200, 1000, demoShell(NavigationLayout.RAIL)),
             Shot("demo-narrow", 360, 1000, demoShell(NavigationLayout.BOTTOM_BAR)),
             Shot("skipped-months", 900, 300, atWidth(900.dp) { SkippedSeriesNotice(skippedSample, onRecreate = {}, onIgnore = {}) }),

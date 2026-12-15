@@ -110,10 +110,10 @@ import com.skohscripts.kairos.core.model.TaskTree
 import com.skohscripts.kairos.core.stats.SplitAdvice
 import com.skohscripts.kairos.core.model.TaskDependency
 import com.skohscripts.kairos.core.model.RecurrencePreset
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatUnit
-import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.ui.generated.resources.delete_series_body_rule
 import com.skohscripts.kairos.ui.generated.resources.delete_series_one
 import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
@@ -318,12 +318,10 @@ internal fun EditTaskDialog(
     val spentBaseline = remember(task.id) { TimeCorrection.total(sessions, task.manualTimeSpentMinutes, now).takeIf { it > 0 }?.toString().orEmpty() }
     val timedMinutes = remember(task.id) { TimeTracking.totalMinutes(sessions, now) }
     var spent by remember { mutableStateOf(spentBaseline) }
-    var recurrence by remember { mutableStateOf(task.recurrence) }
-    // Règle personnalisée (docs/spec/recurrence-personnalisee.md) : celle de la tâche, ou celle choisie dans le dialogue.
-    var customRule by remember { mutableStateOf(task.repeatRule) }
+    // La règle (docs/spec/recurrence.md R20-R22) : celle de la tâche (un code d'avant la 4.8 lu comme sa règle), une entrée du menu
+    // ou celle du dialogue « Personnaliser… » ; `null` = aucune.
+    var rule by remember { mutableStateOf(RecurrenceMigration.taskRule(task, task.deadline ?: day)) }
     var editingRule by remember { mutableStateOf(false) }
-    // Jour du mois de « le N du mois » (et de l'ancre d'une « mensuelle ») : gardé tel quel tant qu'on ne choisit rien (§ Rien ne casse).
-    var dayOfMonth by remember { mutableStateOf(task.recurrenceDayOfMonth) }
     var pin by remember { mutableStateOf(task.pinnedStart?.time?.let(Dates::field).orEmpty()) }
     var habitOn by remember { mutableStateOf(task.habitSince != null) }
     var habitAfter by remember { mutableStateOf(task.habitAfter) }
@@ -379,7 +377,7 @@ internal fun EditTaskDialog(
     val pinInvalid = pin.isNotBlank() && parsedPin == null
     // Date de départ de la règle : échéance, sinon date programmée, sinon le jour affiché (les libellés du menu la suivent).
     val recurrenceStart = parsedDeadline ?: parsedScheduled ?: day
-    val recurrencePreset = RecurrencePreset.ofTask(recurrence, dayOfMonth, customRule, recurrenceStart)
+    val recurrencePreset = RecurrencePreset.ofTask(rule, recurrenceStart)
     // Vidé : inchangé (l'ancien « pas de temps saisi ») ; seul un « 0 » explicite ramène le total à zéro.
     val spentPlan = if (spent.isNotBlank() && spent != spentBaseline) TimeCorrection.plan(sessions, task.manualTimeSpentMinutes, spent.toIntOrNull() ?: 0, now, trimmable) else null
     val spentInvalid = spentPlan != null && (spent.toIntOrNull() ?: 0) < spentPlan.floor
@@ -553,7 +551,7 @@ internal fun EditTaskDialog(
                                 minutes.toIntOrNull()?.takeIf { it > 0 }?.let { stringResource(Res.string.edit_summary_estimate, duration(it)) },
                                 parsedScheduled?.let { stringResource(Res.string.edit_summary_scheduled, Dates.short(it, language, today)) },
                                 parsedPin?.let { stringResource(Res.string.edit_summary_pinned, Dates.field(it)) },
-                                stringResource(Res.string.edit_summary_recurring).takeIf { recurrence != TaskRecurrence.NONE },
+                                stringResource(Res.string.edit_summary_recurring).takeIf { rule != null },
                                 spent.toIntOrNull()?.takeIf { it > 0 }?.let { stringResource(Res.string.edit_summary_spent, duration(it)) },
                                 proposal?.takeIf { modelDiffers }?.let { stringResource(Res.string.edit_summary_model, duration(it.estimate.minutes)) },
                             ),
@@ -636,19 +634,14 @@ internal fun EditTaskDialog(
                                     RecurrenceMenuField(
                                         text = recurrenceFieldText(
                                             recurrencePreset,
-                                            customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM } ?: RepeatRule.ofTask(recurrence, dayOfMonth, recurrenceStart),
+                                            rule,
                                             forTask = true,
                                             start = recurrenceStart,
                                             today = today,
                                         ),
                                         label = stringResource(Res.string.field_recurrence),
                                         start = recurrenceStart,
-                                        onPick = { preset ->
-                                            val picked = preset.forTask(recurrenceStart)
-                                            recurrence = picked.recurrence
-                                            picked.dayOfMonth?.let { dayOfMonth = it }
-                                            picked.rule?.let { customRule = it }
-                                        },
+                                        onPick = { preset -> rule = preset.forTask(recurrenceStart) },
                                         onCustom = { editingRule = true },
                                         modifier = Modifier.coachField(EditField.RECURRENCE, coach),
                                     )
@@ -692,7 +685,7 @@ internal fun EditTaskDialog(
                             }
                         }
                         // Habitude (docs/spec/habitudes.md § Interface) : une série Perso éligible ; l'heure de l'habitude est l'heure fixe.
-                        if (habit != null && recurrence in Habits.ELIGIBLE_RULES) {
+                        if (habit != null && Habits.eligibleRule(rule)) {
                             val status = Habits.status(habit.scores).takeIf { task.habitSince != null && habitOn }
                             SectionToggle(
                                 stringResource(Res.string.habit_section),
@@ -830,9 +823,8 @@ internal fun EditTaskDialog(
                                     projectTag = project,
                                     taskType = type,
                                     scheduledDate = parsedScheduled,
-                                    recurrence = recurrence,
-                                    recurrenceRule = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }?.encode().orEmpty(),
-                                    recurrenceDayOfMonth = dayOfMonth,
+                                    recurrence = if (rule == null) TaskRecurrence.NONE else TaskRecurrence.CUSTOM,
+                                    recurrenceRule = rule?.encode().orEmpty(),
                                     pinTime = parsedPin,
                                     pinDay = day,
                                     // Champ non touché : le temps saisi d'origine, aucune session ; changé : le plan de correction.
@@ -883,23 +875,13 @@ internal fun EditTaskDialog(
     if (editingRule) {
         val start = recurrenceStart
         CustomRecurrenceDialog(
-            initial = customRule?.takeIf { recurrence == TaskRecurrence.CUSTOM }
-                ?: RepeatRule.ofTask(recurrence, dayOfMonth, start)
-                ?: RepeatRule.from(RepeatUnit.WEEKS, start),
+            initial = rule ?: RepeatRule.from(RepeatUnit.WEEKS, start),
             start = start,
             forTask = true,
             today = today,
             onDismiss = { editingRule = false },
-            onConfirm = { rule ->
-                // Une règle qui a un code d'avant la 4.8 s'enregistre avec ce code (« Rien ne casse »).
-                val legacy = RepeatRule.legacyTask(rule, parsedDeadline, day)
-                if (legacy != null) {
-                    recurrence = legacy.first
-                    legacy.second?.let { dayOfMonth = it }
-                } else {
-                    recurrence = TaskRecurrence.CUSTOM
-                    customRule = rule
-                }
+            onConfirm = { picked ->
+                rule = picked
                 editingRule = false
             },
         )

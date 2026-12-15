@@ -9,6 +9,7 @@ import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskRecurrence
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.core.model.TimeBlock
+import com.skohscripts.kairos.core.model.repeatRule
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
@@ -18,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Règles personnalisées dans le moteur de récurrence (docs/spec/recurrence-personnalisee.md, issue #335). */
+/** Règles personnalisées dans le moteur de récurrence (docs/spec/recurrence.md, issues #335 et #337). */
 class CustomRecurrenceTest {
     private val now = Instant.parse("2026-12-14T08:00:00Z")
     private fun d(y: Int, m: Int, day: Int) = LocalDate(y, m, day)
@@ -80,7 +81,7 @@ class CustomRecurrenceTest {
         // « Seulement celle-ci » : le filigrane de la série écarte l'occurrence.
         assertEquals(
             listOf(d(2026, 12, 25)),
-            Recurrence.calendarOccurrences(listOf(first, friday), d(2026, 12, 21), emptySet(), now, mapOf(Recurrence.customSeriesKey(1) to "2026-12-22"))
+            Recurrence.calendarOccurrences(listOf(first, friday), d(2026, 12, 21), emptySet(), now, mapOf(Recurrence.seriesKey(rule, first.title) to "2026-12-22"))
                 .map { it.deadline },
         )
     }
@@ -106,16 +107,21 @@ class CustomRecurrenceTest {
         assertEquals(d(2026, 12, 14), Recurrence.firstCustomOccurrence(daily, d(2026, 12, 10), d(2026, 12, 14), emptySet())!!.nominal)
     }
 
+    /** recurrence R25, R27: a pre-4.8 series and a rule series are computed side by side, by one engine, each on its own dates. */
     @Test
-    fun legacy_series_are_untouched_by_custom_series() {
+    fun legacy_and_custom_series_are_computed_by_one_engine() {
         val legacy = Task(
             id = 5, title = "Note de frais", recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 23,
             deadline = d(2026, 11, 23), recurrencePeriod = "2026-11", createdAt = now, updatedAt = now,
         )
         val custom = task(1, RepeatRule(RepeatUnit.DAYS, trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 12, 14)), d(2026, 12, 14), period = "2026-12-14")
         val created = Recurrence.calendarOccurrences(listOf(legacy, custom), d(2026, 12, 15), emptySet(), now)
-        assertEquals(listOf(TaskRecurrence.MONTHLY_ON_DAY to d(2026, 12, 23), TaskRecurrence.CUSTOM to d(2026, 12, 15)), created.map { it.recurrence to it.deadline })
-        assertEquals("2026-12", created.first().recurrencePeriod)
+        assertEquals(listOf(d(2026, 12, 23), d(2026, 12, 15)), created.map { it.deadline })
+        // L'occurrence de l'ancienne série est écrite comme sa règle, dans la série de son membre, clé = date nominale.
+        assertTrue(created.all { it.recurrence == TaskRecurrence.CUSTOM })
+        assertEquals(23, Recurrence.monthlyDay(created.first().repeatRule))
+        assertEquals(5L, created.first().seriesId)
+        assertEquals("2026-12-23", created.first().recurrencePeriod)
     }
 
     @Test
@@ -142,5 +148,51 @@ class CustomRecurrenceTest {
         val projected = com.skohscripts.kairos.core.team.TeamWork.occurrences(view, d(2026, 12, 14), d(2027, 1, 15))
         assertEquals(listOf(d(2026, 12, 18), d(2026, 12, 29), d(2027, 1, 1), d(2027, 1, 12), d(2027, 1, 15)), projected.map { it.deadline })
         assertTrue(projected.all { it.id < 0 && it.recurrenceRule == team.recurrenceRule })
+    }
+
+    /** recurrence R4: a due date earlier than the rule's start starts the grid there. */
+    @Test
+    fun a_due_date_before_the_start_starts_the_grid() {
+        val rule = RepeatRule(RepeatUnit.DAYS, interval = 3, start = d(2026, 12, 20))
+        val done = task(1, rule, d(2026, 12, 14), TaskStatus.DONE)
+        assertEquals(d(2026, 12, 17), Recurrence.nextOccurrence(done, d(2026, 12, 14), listOf(done), now)!!.deadline)
+    }
+
+    /** recurrence R6, R27: a monthly rule done before its due date comes back the month after, never in the same month. */
+    @Test
+    fun a_monthly_rule_done_early_comes_back_next_month() {
+        val rule = RepeatRule(RepeatUnit.MONTHS, dayOfMonth = 15, moveBack = false)
+        val early = task(1, rule, d(2027, 1, 15), TaskStatus.DONE)
+        assertEquals(d(2027, 2, 15), Recurrence.nextOccurrence(early, d(2027, 1, 5), listOf(early), now)!!.deadline)
+        // Une échéance posée avant le jour de la règle : le mois suivant aussi, comme l'ancienne mensuelle.
+        val before = task(1, rule, d(2027, 1, 10), TaskStatus.DONE)
+        assertEquals(LegacyRecurrence.nextDeadline(TaskRecurrence.MONTHLY, d(2027, 1, 10), dayOfMonth = 15), Recurrence.nextOccurrence(before, d(2027, 1, 10), listOf(before), now)!!.deadline)
+    }
+
+    /** recurrence R8: a member of a later period covers the earlier occurrences of the series. */
+    @Test
+    fun a_later_occurrence_covers_an_earlier_period() {
+        val rule = RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(1, 4), trigger = RepeatTrigger.FIXED_DATE, start = d(2026, 12, 1))
+        val tuesday = d(2026, 12, 15)
+        val friday = task(1, rule, d(2026, 12, 18), period = "2026-12-18")
+        assertTrue(Recurrence.calendarOccurrences(listOf(friday), tuesday, emptySet(), now).isEmpty())
+        val older = task(1, rule, d(2026, 12, 11), period = "2026-12-11")
+        assertEquals(listOf(tuesday, d(2026, 12, 18)), Recurrence.calendarOccurrences(listOf(older), tuesday, emptySet(), now).map { it.deadline })
+    }
+
+    /** recurrence R13: a personal monthly rule on a fixed date has the skipped notice, keyed by its shared series key. */
+    @Test
+    fun a_custom_monthly_series_has_a_skipped_notice() {
+        // Le dernier vendredi du mois, à date fixe ; le mardi 29 septembre 2026, juillet et août n'ont pas d'occurrence.
+        val rule = RepeatRule(RepeatUnit.MONTHS, byRank = true, rank = Recurrence.LAST_RANK, rankWeekday = 4, trigger = RepeatTrigger.FIXED_DATE)
+        val june = task(1, rule, d(2026, 6, 26), period = "2026-06-26")
+        val series = Recurrence.skippedSeries(listOf(june), d(2026, 9, 29), emptyMap()).single()
+        assertEquals(listOf(d(2026, 7, 31), d(2026, 8, 28)), series.dates)
+        assertEquals(Recurrence.seriesKey(rule, "Arroser"), series.key)
+        // Une mensuelle « une fois celle-ci faite » ou une hebdomadaire à date fixe n'en ont pas.
+        val afterDone = task(1, rule.copy(trigger = RepeatTrigger.AFTER_DONE), d(2026, 6, 26))
+        val weekly = task(1, RepeatRule(RepeatUnit.WEEKS, weekdays = setOf(4), trigger = RepeatTrigger.FIXED_DATE), d(2026, 6, 26), period = "2026-06-26")
+        assertTrue(Recurrence.skippedSeries(listOf(afterDone), d(2026, 9, 29), emptyMap()).isEmpty())
+        assertTrue(Recurrence.skippedSeries(listOf(weekly), d(2026, 9, 29), emptyMap()).isEmpty())
     }
 }

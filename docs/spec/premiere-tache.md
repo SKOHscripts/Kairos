@@ -82,7 +82,7 @@ déroutant sans explication.
    Kairos », sous le chapitre « Organiser », l'entrée « Créer ma première tâche récurrente » (« Pas à pas : la règle,
    la première date et les suivantes. ») ouvre la vue Jour et la vraie fiche d'une nouvelle tâche avec le même
    panneau. Cinq étapes : ce qui revient (titre) ; la première date (échéance et date programmée : la règle part de
-   là) ; la règle (le menu « Récurrence » de `recurrence-personnalisee.md` : « Tous les jours », « Tous les jours
+   là) ; la règle (le menu « Récurrence » de `recurrence.md` : « Tous les jours », « Tous les jours
    ouvrés », « Chaque semaine (le mardi) » reviennent quand on termine une occurrence ; « Chaque mois (le 15) » et
    « Chaque année (le 14 mars) » sont posées à leur date, faites ou non, et reculent au jour ouvré d'avant ;
    « Personnaliser… » fait le reste : tous les N jours, plusieurs jours de la semaine, une fin), avec, **pour chaque
@@ -206,7 +206,7 @@ cerne la ligne de la tâche (2 dp primaire) et la liste défile jusqu'à elle (`
   `DayScreen(firstTaskRecurring)` garde `coachRecurring` (`rememberSaveable`) et passe
   `CoachSession(steps = RecurrenceCoach.STEPS, holidays)`. La même création, les mêmes félicitations ; l'invitation
   de la première tâche n'est pas concernée (`firstTaskDone` n'est posé que par l'accompagnement de la première tâche).
-- **Aperçu** : `RecurrencePreset.preview(base, holidays)` (`core`, pur, `recurrence-personnalisee.md` § Entrées du
+- **Aperçu** : `RecurrencePreset.preview(base, holidays)` (`core`, pur, `recurrence.md` R20, R21 ; entrées du
   menu) rend, pour chaque entrée du menu autre que « Aucune », la prochaine échéance après `base`. `base` = échéance
   saisie, sinon date programmée, sinon aujourd'hui ; fériés = `Workdays.holidaysFor` des réglages. `CoachPanel(extra)`
   affiche `RecurrencePreview` (une ligne par entrée, libellée comme dans le menu, l'entrée choisie en gras et suivie de

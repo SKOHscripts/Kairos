@@ -6,7 +6,6 @@ import com.skohscripts.kairos.core.model.RecurrencePreset
 import com.skohscripts.kairos.core.model.RepeatRule
 import com.skohscripts.kairos.core.model.RepeatTrigger
 import com.skohscripts.kairos.core.model.RepeatUnit
-import com.skohscripts.kairos.core.model.repeatRule
 import com.skohscripts.kairos.ui.generated.resources.block_badge_yearly
 import com.skohscripts.kairos.ui.recurrence.CustomRecurrenceDialog
 import com.skohscripts.kairos.ui.recurrence.RecurrenceMenuField
@@ -68,6 +67,7 @@ import com.skohscripts.kairos.ui.generated.resources.block_restore
 import com.skohscripts.kairos.ui.generated.resources.block_scope_all
 import com.skohscripts.kairos.ui.generated.resources.block_scope_one
 import com.skohscripts.kairos.ui.generated.resources.block_skip
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.BlockKind
 import com.skohscripts.kairos.core.model.BlockRecurrence
 import com.skohscripts.kairos.core.model.TimeBlock
@@ -118,8 +118,7 @@ internal class BlockFormState(
     start: LocalTime?,
     end: LocalTime?,
     deepwork: Boolean,
-    recurrence: BlockRecurrence,
-    rule: RepeatRule? = null,
+    rule: RepeatRule?,
 ) {
     /** Le jour proposé à l'ouverture : le repli du sélecteur de date quand le champ est vide. */
     val initialDay: LocalDate = day
@@ -131,9 +130,7 @@ internal class BlockFormState(
     var start by mutableStateOf(start?.let(Dates::field).orEmpty())
     var end by mutableStateOf(end?.let(Dates::field).orEmpty())
     var deepwork by mutableStateOf(deepwork)
-    var recurrence by mutableStateOf(recurrence)
-
-    /** Règle personnalisée (docs/spec/recurrence-personnalisee.md) : lue quand [recurrence] est [BlockRecurrence.CUSTOM]. */
+    /** La règle du créneau, `null` sans récurrence (docs/spec/recurrence.md R25 : toute série est une règle). */
     var rule by mutableStateOf(rule)
 
     val parsedDay get() = Dates.parseDate(day, dayFirst)
@@ -146,13 +143,16 @@ internal class BlockFormState(
         val s = parsedStart ?: return null
         val e = parsedEnd ?: return null
         if (e <= s) return null
-        val text = rule?.takeIf { recurrence == BlockRecurrence.CUSTOM }?.encode().orEmpty()
-        return BlockEdit(title, d.atTime(s), d.atTime(e), if (deepwork) BlockKind.DEEPWORK else BlockKind.BUSY, recurrence, text)
+        val recurrence = if (rule == null) BlockRecurrence.NONE else BlockRecurrence.CUSTOM
+        val kind = if (deepwork) BlockKind.DEEPWORK else BlockKind.BUSY
+        return BlockEdit(title, d.atTime(s), d.atTime(e), kind, recurrence, rule?.encode().orEmpty())
     }
 
     companion object {
-        fun empty(day: LocalDate) = BlockFormState("", day, null, null, false, BlockRecurrence.NONE)
-        fun of(b: TimeBlock) = BlockFormState(b.title, b.start.date, b.start.time, b.end.time, b.kind == BlockKind.DEEPWORK, b.recurrence, b.repeatRule)
+        fun empty(day: LocalDate) = BlockFormState("", day, null, null, false, null)
+        fun of(b: TimeBlock) = BlockFormState(
+            b.title, b.start.date, b.start.time, b.end.time, b.kind == BlockKind.DEEPWORK, RecurrenceMigration.blockRule(b),
+        )
     }
 }
 
@@ -224,50 +224,31 @@ internal fun rankLabel(rank: Int) = when (rank) {
 }
 
 /**
- * Champ « Récurrence » d'un créneau : le menu partagé avec les tâches (docs/spec/recurrence-personnalisee.md § L'éditeur), libellé
- * d'après la date du créneau, puis « Personnaliser… », qui ouvre le dialogue (un créneau y est toujours à date fixe). Une règle qui
- * a un code d'avant la 4.8 s'enregistre avec ce code.
+ * Champ « Récurrence » d'un créneau : le menu partagé avec les tâches (docs/spec/recurrence.md R20-R24), libellé d'après la
+ * date du créneau, puis « Personnaliser… », qui ouvre le dialogue (un créneau y est toujours à date fixe). Le choix s'enregistre
+ * comme sa règle (R25).
  */
 @Composable
 private fun BlockRecurrenceField(state: BlockFormState) {
     val day = state.parsedDay ?: state.initialDay
     var editing by remember { mutableStateOf(false) }
-    val rule = state.rule?.takeIf { state.recurrence == BlockRecurrence.CUSTOM }
     RecurrenceMenuField(
-        text = recurrenceFieldText(
-            RecurrencePreset.ofBlock(state.recurrence, rule, day),
-            rule ?: RepeatRule.ofBlock(state.recurrence, day),
-            forTask = false,
-            start = day,
-            today = day,
-        ),
+        text = recurrenceFieldText(RecurrencePreset.ofBlock(state.rule, day), state.rule, forTask = false, start = day, today = day),
         label = stringResource(Res.string.block_recurrence),
         start = day,
-        onPick = { preset ->
-            val picked = preset.forBlock(day)
-            state.recurrence = picked.recurrence
-            picked.rule?.let { state.rule = it }
-        },
+        onPick = { preset -> state.rule = preset.forBlock(day) },
         onCustom = { editing = true },
         fieldModifier = Modifier.width(260.dp),
     )
     if (editing) {
         CustomRecurrenceDialog(
-            initial = state.rule?.takeIf { state.recurrence == BlockRecurrence.CUSTOM }
-                ?: RepeatRule.ofBlock(state.recurrence, day)
-                ?: RepeatRule.from(RepeatUnit.WEEKS, day, RepeatTrigger.FIXED_DATE),
+            initial = state.rule ?: RepeatRule.from(RepeatUnit.WEEKS, day, RepeatTrigger.FIXED_DATE),
             start = day,
             forTask = false,
             today = day,
             onDismiss = { editing = false },
             onConfirm = { rule ->
-                val legacy = RepeatRule.legacyBlock(rule, day)
-                if (legacy != null) {
-                    state.recurrence = legacy
-                } else {
-                    state.recurrence = BlockRecurrence.CUSTOM
-                    state.rule = rule
-                }
+                state.rule = rule
                 editing = false
             },
         )
@@ -336,21 +317,14 @@ internal fun DayBlockList(blocks: List<EditableBlock>, language: String, onEdit:
     }
 }
 
-private fun recurrenceBadge(b: TimeBlock) = when (b.recurrence) {
-    BlockRecurrence.DAILY -> Res.string.block_badge_daily
-    BlockRecurrence.WEEKDAYS -> Res.string.block_badge_weekdays
-    BlockRecurrence.WEEKLY -> Res.string.block_badge_weekly
-    BlockRecurrence.MONTHLY_DAY, BlockRecurrence.MONTHLY_WEEKDAY -> Res.string.block_badge_monthly
-    // Règle personnalisée : le mot court de son unité.
-    BlockRecurrence.CUSTOM -> b.repeatRule?.let { rule ->
-        when (rule.unit) {
-            RepeatUnit.DAYS -> if (rule.workdaysOnly) Res.string.block_badge_weekdays else Res.string.block_badge_daily
-            RepeatUnit.WEEKS -> Res.string.block_badge_weekly
-            RepeatUnit.MONTHS -> Res.string.block_badge_monthly
-            RepeatUnit.YEARS -> Res.string.block_badge_yearly
-        }
+/** Le mot court de l'unité de la règle du créneau (une règle d'avant la 4.8 comprise, lue par [RecurrenceMigration]). */
+private fun recurrenceBadge(b: TimeBlock) = RecurrenceMigration.blockRule(b)?.let { rule ->
+    when (rule.unit) {
+        RepeatUnit.DAYS -> if (rule.workdaysOnly) Res.string.block_badge_weekdays else Res.string.block_badge_daily
+        RepeatUnit.WEEKS -> Res.string.block_badge_weekly
+        RepeatUnit.MONTHS -> Res.string.block_badge_monthly
+        RepeatUnit.YEARS -> Res.string.block_badge_yearly
     }
-    BlockRecurrence.NONE -> null
 }
 
 /** Supprimer un créneau importé (issue #136) : il reviendra au prochain import de son calendrier, le dialogue le dit. */

@@ -109,7 +109,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Éditeur des récurrences (docs/spec/recurrence-personnalisee.md § Interface) : le menu « Récurrence » de la fiche d'une tâche
+ * Éditeur des récurrences (docs/spec/recurrence.md R20-R24) : le menu « Récurrence » de la fiche d'une tâche
  * et du dialogue d'un créneau, sa ligne « Personnaliser… », le dialogue « Récurrence personnalisée » et le résumé d'une règle.
  */
 

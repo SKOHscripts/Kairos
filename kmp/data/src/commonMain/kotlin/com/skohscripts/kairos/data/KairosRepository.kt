@@ -14,6 +14,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.skohscripts.kairos.core.KairosBuild
 import com.skohscripts.kairos.core.engine.Dependencies
 import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.WorkSession
 import com.skohscripts.kairos.core.model.InterruptionSource
 import com.skohscripts.kairos.core.model.Interruption
@@ -89,7 +90,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -163,7 +163,8 @@ class KairosRepository(
 
     /** Relit la base et publie l'état (à l'ouverture) ; une base synchronisée est réconciliée en entier (rattrapage). */
     suspend fun load(): KairosSnapshot = mutex.withLock {
-        val all = readAll()
+        // Le moteur unique (docs/spec/recurrence.md R26) : au lancement, chaque série encore au code d'avant la 4.8 est réécrite.
+        val all = migrateStored(readAll())
         syncState.value = syncStore.load()
         reconcileAfter(previous = null, all = all)
         refreshSyncExtras(all)
@@ -431,31 +432,23 @@ class KairosRepository(
     }
 
     /**
-     * « Seulement ce mois » (issue #282) : supprime l'occurrence [taskId] d'une série « le N du mois » et pose le filigrane de la
-     * série à son mois (le plus tardif des deux) : la vue Jour ne la recrée pas, l'avis des mois sautés ne la signale pas.
+     * « Seulement celle-ci » (docs/spec/recurrence.md R12, R16 ; « Seulement ce mois » d'une série « le N du mois », issue #282) :
+     * supprime l'occurrence [taskId] d'une série à date fixe et pose le filigrane de la série à sa clé de période (la plus tardive
+     * des deux) : la vue Jour ne la recrée pas, l'avis des occurrences sautées ne la signale pas.
      */
     suspend fun skipCalendarMonth(taskId: Long) {
         val task = find(taskId) ?: return
-        if (task.recurrence == TaskRecurrence.CUSTOM) {
-            // Règle personnalisée « à date fixe » (4.8.0) : « Seulement celle-ci », filigrane de la série à la clé de l'occurrence.
-            val period = task.recurrencePeriod
-            deleteOccurrence(taskId)
-            if (period.isEmpty()) return
-            val key = Recurrence.customSeriesKey(task.seriesId ?: task.id)
-            updateRecurrence { r -> r.copy(skipIgnored = r.skipIgnored + (key to maxOf(period, r.skipIgnored[key].orEmpty()))) }
-            return
-        }
-        val month = Recurrence.occurrencePeriod(task)
-        val day = task.recurrenceDayOfMonth
+        val rule = task.repeatRule
+        val key = rule?.let { Recurrence.occurrenceKey(task, it) }
         deleteOccurrence(taskId)
-        if (month == null || day == null) return
-        val key = Recurrence.seriesKey(day, task.title)
-        updateRecurrence { r -> r.copy(skipIgnored = r.skipIgnored + (key to maxOf(month, r.skipIgnored[key].orEmpty()))) }
+        if (rule == null || key == null) return
+        val series = Recurrence.seriesKey(rule, task.title)
+        updateRecurrence { r -> r.copy(skipIgnored = r.skipIgnored + (series to maxOf(key, r.skipIgnored[series].orEmpty()))) }
     }
 
     /**
-     * « Arrêter la série » (issue #282) : supprime l'occurrence [taskId] et retire la règle « le N du mois » des autres membres de
-     * sa série, sans toucher leur `updatedAt` (le jour où une tâche faite compte comme faite ne bouge pas) : la série n'existe plus.
+     * « Arrêter la série » (R12, issue #282) : supprime l'occurrence [taskId] et retire la règle des autres membres de sa série à
+     * date fixe, sans toucher leur `updatedAt` (le jour où une tâche faite compte comme faite ne bouge pas) : la série n'existe plus.
      */
     suspend fun stopCalendarSeries(taskId: Long) {
         val task = find(taskId) ?: return
@@ -465,21 +458,20 @@ class KairosRepository(
         write { for (m in members) updateRow(m.copy(recurrence = TaskRecurrence.NONE, recurrenceRule = ""), touch = false) }
     }
 
-    /** Séries sautées de l'espace Perso à [today], filigranes de « Ignorer » compris (docs/spec/recurrence.md § Avis des mois sautés). */
-    private fun skipped(today: LocalDate, title: String, dayOfMonth: Int) =
-        Recurrence.skippedSeries(state.value.tasks, today, state.value.settings.recurrence?.skipIgnored.orEmpty())
-            .firstOrNull { it.title == title && it.dayOfMonth == dayOfMonth }
+    /** La série sautée de clé [key] à [today], filigranes de « Ignorer » compris (docs/spec/recurrence.md R13-R16). */
+    private fun skipped(today: LocalDate, key: String) =
+        Recurrence.skippedSeries(state.value.tasks, today, state.value.settings.recurrence?.skipIgnored.orEmpty()).firstOrNull { it.key == key }
 
     /**
-     * « Les recréer » (issue #111) : une occurrence par mois sauté de la série, déjà en retard. Recalculé dans la transaction (l'état a
-     * pu changer) ; rend les identifiants créés, vide s'il n'y a plus rien de sauté (deux appels n'en créent pas deux fois).
+     * « Les recréer » (R15, issue #111) : une occurrence par date sautée de la série, déjà en retard. Recalculé dans la
+     * transaction (l'état a pu changer) ; rend les identifiants créés, vide s'il n'y a plus rien de sauté (deux appels n'en
+     * créent pas deux fois).
      */
-    suspend fun recreateSkippedOccurrences(title: String, dayOfMonth: Int, today: LocalDate): List<Long> {
-        if (skipped(today, title, dayOfMonth) == null) return emptyList()
+    suspend fun recreateSkippedOccurrences(key: String, today: LocalDate): List<Long> {
+        if (skipped(today, key) == null) return emptyList()
         val created = mutableListOf<Long>()
         write {
-            val series = skipped(today, title, dayOfMonth) ?: return@write
-            val settings = state.value.settings
+            val series = skipped(today, key) ?: return@write
             // L'année d'aujourd'hui et la précédente : les douze mois en arrière y sont tous.
             val holidays = Workdays.holidaysFor(today, state.value)
             Recurrence.recreateSkipped(state.value.tasks, series, holidays, clock.now()).forEach { task -> insertOccurrence(task)?.let { created += it } }
@@ -488,21 +480,19 @@ class KairosRepository(
     }
 
     /**
-     * « Ignorer » : pose le filigrane de la série au dernier mois sauté (il masque ce mois et les précédents) et rend l'ancien
+     * « Ignorer » (R16) : pose le filigrane de la série à sa dernière date sautée (il la masque, et les précédentes) et rend l'ancien
      * filigrane, pour « Annuler » ([restoreSkipNotice]). Rien n'est écrit s'il n'y a rien de sauté.
      */
-    suspend fun ignoreSkippedOccurrences(title: String, dayOfMonth: Int, today: LocalDate): String? {
-        val key = Recurrence.seriesKey(dayOfMonth, title)
+    suspend fun ignoreSkippedOccurrences(key: String, today: LocalDate): String? {
         val previous = state.value.settings.recurrence?.skipIgnored?.get(key)
-        val series = skipped(today, title, dayOfMonth) ?: return previous
-        val last = Recurrence.period(series.months.last())
+        val series = skipped(today, key) ?: return previous
+        val last = series.dates.last().toString()
         updateRecurrence { it.copy(skipIgnored = it.skipIgnored + (key to last)) }
         return previous
     }
 
     /** « Annuler » après « Ignorer » : remet le filigrane d'avant ([previous], ou rien), l'avis revient. */
-    suspend fun restoreSkipNotice(title: String, dayOfMonth: Int, previous: String?) {
-        val key = Recurrence.seriesKey(dayOfMonth, title)
+    suspend fun restoreSkipNotice(key: String, previous: String?) {
         updateRecurrence { if (previous == null) it.copy(skipIgnored = it.skipIgnored - key) else it.copy(skipIgnored = it.skipIgnored + (key to previous)) }
     }
 
@@ -521,7 +511,7 @@ class KairosRepository(
         write {
             val weekly = edit.recurrence == TaskRecurrence.WEEKLY
             val onDay = edit.recurrence == TaskRecurrence.MONTHLY_ON_DAY
-            fun applied(task: Task) = task.copy(
+            fun applied(task: Task) = RecurrenceMigration.legacyTask(task).let { old -> task.copy(
                     title = edit.title.trim().ifEmpty { task.title }.take(ExportCodec.MAX_TITLE),
                     description = edit.description,
                     priority = edit.priority?.takeIf { it in PRIORITY_VALUES },
@@ -533,15 +523,15 @@ class KairosRepository(
                     taskType = edit.taskType.trim(),
                     // Règle personnalisée (4.8.0) : son texte, toujours parti d'une date (celle de l'échéance, sinon d'aujourd'hui) ;
                     // illisible, la tâche n'a pas de règle (elle se relirait « aucune »).
-                    recurrence = if (edit.recurrence == TaskRecurrence.CUSTOM && customRuleText(edit).isEmpty()) TaskRecurrence.NONE else edit.recurrence,
-                    recurrenceRule = if (edit.recurrence == TaskRecurrence.CUSTOM) customRuleText(edit) else "",
+                    recurrence = if (edit.recurrence == TaskRecurrence.CUSTOM && customRuleText(edit, task).isEmpty()) TaskRecurrence.NONE else edit.recurrence,
+                    recurrenceRule = if (edit.recurrence == TaskRecurrence.CUSTOM) customRuleText(edit, task) else "",
                     // Le jour du mois saisi ne vaut que pour la série calendaire ; les ancres de la récurrence
                     // hebdomadaire et mensuelle sont le jour de l'échéance (recurrence.md, issue #197).
                     // Échéance inchangée (fiche de l'occurrence de février enregistrée telle quelle) : l'ancre reste, sinon
                     // le 31 redeviendrait le 28.
                     recurrenceDayOfMonth = edit.recurrenceDayOfMonth?.takeIf { onDay && it in 1..31 }
                         ?: edit.deadline?.takeIf { edit.recurrence == TaskRecurrence.MONTHLY }?.let { d ->
-                            if (task.recurrence == TaskRecurrence.MONTHLY && d == task.deadline) task.recurrenceDayOfMonth ?: d.day else d.day
+                            if (old.recurrence == TaskRecurrence.MONTHLY && d == task.deadline) old.recurrenceDayOfMonth ?: d.day else d.day
                         },
                     recurrenceDayOfWeek = edit.deadline?.takeIf { weekly }?.let(Workdays::weekday),
                     // La date programmée prime sur le jour affiché : l'heure fixe tombe ce jour-là.
@@ -551,7 +541,7 @@ class KairosRepository(
                     teamExcluded = edit.teamExcluded?.takeIf { task.space == TaskSpace.PERSONAL } ?: task.teamExcluded,
                     // Note à envoyer (docs/spec/equipe-echanges.md § Notes) : nettoyée, bornée ; `null` = inchangée.
                     noteOut = edit.noteOut?.let { ExchangeNote.clean(it).orEmpty() } ?: task.noteOut,
-            ).let { t ->
+            ) }.let { t ->
                 // Habitude (docs/spec/habitudes.md § Interface) : `null` = inchangée ; déclarée seulement sur une tâche éligible
                 // (sa règle après l'édition), la date de déclaration d'une habitude déjà déclarée est gardée.
                 val habit = edit.habit ?: return@let t
@@ -567,25 +557,14 @@ class KairosRepository(
             // changés dans la fiche s'écrivent ; les autres gardent la valeur actuelle, peut-être arrivée d'un autre appareil.
             var updated = (if (opened == null) applied(task) else keepUnchanged(task, opened.task, applied(opened.task)))
                 .let { t -> edit.proposal?.let { proposed(t, it.to) } ?: t }
-            // Série « le N du mois » enregistrée sans échéance : la tâche EST l'occurrence de ce mois. Sans cela, l'affichage
-            // suivant en créait une seconde, de même titre, et l'originale restait « sans créneau » (recurrence.md).
-            val seriesDay = updated.recurrenceDayOfMonth
-            if (onDay && seriesDay != null && updated.deadline == null && updated.recurrencePeriod.isEmpty()) {
-                // Le jour N de ce mois est déjà passé : la tâche est l'occurrence du mois suivant (sinon elle naissait en retard).
-                val holidays = holidaysNow()
-                var month = today()
-                var deadline = Recurrence.calendarDeadline(seriesDay, month, holidays)
-                if (deadline < month) {
-                    month = LocalDate(month.year, month.month.ordinal + 1, 1).plus(DatePeriod(months = 1))
-                    deadline = Recurrence.calendarDeadline(seriesDay, month, holidays)
-                }
-                updated = updated.copy(deadline = deadline, scheduledDate = updated.scheduledDate ?: deadline, recurrencePeriod = Recurrence.period(month))
-            }
-            // Règle personnalisée « à date fixe » enregistrée sans période (docs/spec/recurrence-personnalisee.md) : la tâche EST la
+            // Un code d'avant la 4.8 (fiche d'une ancienne version, accompagnement) s'enregistre comme sa règle (docs/spec/recurrence.md
+            // R26) : la suite ne voit que des règles.
+            updated = RecurrenceMigration.migrateTask(updated, today())
+            // Règle personnalisée « à date fixe » enregistrée sans période (docs/spec/recurrence.md) : la tâche EST la
             // première occurrence dont la période n'est pas finie ; sinon le calendrier en créerait une seconde.
             // Règle changée vers ou depuis une règle personnalisée : l'ancienne clé de période ne vaut plus (mois « 2026-12 » d'une
             // série « le N du mois », date nominale d'une règle personnalisée) ; la tâche est replacée sur la nouvelle règle.
-            if ((updated.recurrence == TaskRecurrence.CUSTOM || task.recurrence == TaskRecurrence.CUSTOM) && updated.recurrenceCode != task.recurrenceCode) {
+            if (updated.recurrenceCode != RecurrenceMigration.migrateTask(task, today()).recurrenceCode) {
                 updated = updated.copy(recurrencePeriod = "")
             }
             val customRule = updated.repeatRule
@@ -2208,6 +2187,27 @@ class KairosRepository(
         }
     }
 
+    /**
+     * Le moteur unique (docs/spec/recurrence.md R26) : réécrit en règle les tâches, créneaux et filigranes encore au code d'avant la
+     * 4.8 ([RecurrenceMigration.migrate]), sans toucher `updatedAt`, et rend l'état relu ; [all] tel quel s'il n'y a rien à
+     * réécrire. Appelé au lancement et après chaque écriture ([write]) : un import, une fusion de synchronisation ou un choix venu
+     * d'une ancienne fiche y passent donc aussi.
+     */
+    private suspend fun migrateStored(all: KairosSnapshot): KairosSnapshot {
+        val migrated = RecurrenceMigration.migrate(all, today())
+        if (migrated === all) return all
+        database.transaction {
+            val tasks = all.tasks.associateBy { it.id }
+            for (t in migrated.tasks) if (tasks[t.id] != t) updateRow(t, touch = false)
+            val blocks = all.timeBlocks.associateBy { it.id }
+            for (b in migrated.timeBlocks) {
+                if (blocks[b.id] != b) queries.updateTimeBlock(b.title, b.start.toString(), b.end.toString(), b.kind.code, b.recurrenceCode, b.id)
+            }
+            if (migrated.settings != all.settings) queries.writeSettings(json.encodeToString(Settings.serializer(), migrated.settings))
+        }
+        return readAll()
+    }
+
     /** Écrit [t] ; [touch] faux garde son `updatedAt` (écriture qui n'est pas une action du propriétaire de la tâche). */
     private suspend fun updateRow(t: Task, touch: Boolean = true) {
         queries.updateTask(
@@ -2295,7 +2295,7 @@ class KairosRepository(
         val updated = mutex.withLock {
             val before = state.value
             database.transaction { block() }
-            val all = readAll()
+            val all = migrateStored(readAll())
             reconcileAfter(before, all, rebase)
             val published = publish(all)
             published.takeIf { !notifyOnlyIfChanged || it != before }
@@ -2345,7 +2345,7 @@ class KairosRepository(
             syncStore.clear()
             syncStore.save(null, synced.data)
         }
-        val all = readAll()
+        val all = migrateStored(readAll())
         syncState.value = synced.data
         reconcileAfter(previous = null, all = all)
         refreshSyncExtras(all)
@@ -2391,7 +2391,8 @@ class KairosRepository(
                 if (!out.changes.isEmpty) syncStore.write(SyncStore.LAST_MERGE, LastMerge.encode(LastMerge(now, out.changes.added.values.sum(), out.changes.modified.values.sum(), out.changes.removed.values.sum())))
             }
             syncState.value = out.merged.data
-            var all = readAll()
+            // Une fusion avec un appareil d'avant la 4.8 apporte ses codes : réécrits comme leurs règles (docs/spec/recurrence.md R26).
+            var all = migrateStored(readAll())
             reconcileAfter(previous = null, all = all)
             val repaired = SyncRepair.repair(all, syncState.value)
             if (repaired.repairs.isNotEmpty()) {
@@ -2641,8 +2642,11 @@ data class EditBase(val task: Task, val blockers: Set<Long>)
  * Le texte de la règle personnalisée de [edit] : celui de la fiche, avec une date de départ (l'échéance, sinon aujourd'hui) s'il
  * n'en a pas ; vide s'il est illisible (la tâche n'a alors pas de règle lisible et se lit « aucune »).
  */
-private fun customRuleText(edit: TaskEdit): String {
+private fun customRuleText(edit: TaskEdit, stored: Task): String {
     val rule = RepeatRule.decode(edit.recurrenceRule) ?: return ""
+    // Même règle que celle de la tâche (fiche enregistrée telle quelle, ou rouverte dans « Personnaliser… ») : son texte est
+    // gardé, date de départ comprise ou absente (docs/spec/recurrence.md R21).
+    stored.repeatRule?.takeIf { it.canonical() == rule.canonical() && (rule.start == null || rule.start == it.start) }?.let { return stored.recurrenceRule }
     return (if (rule.start != null) rule else rule.copy(start = edit.deadline ?: edit.pinDay)).encode()
 }
 

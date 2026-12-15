@@ -162,7 +162,7 @@ JSON UTF-8 indenté :
   pas à leur défaut, sans changer `formatVersion` ; à la lecture, un score hors de 1 à 7 est refusé.
   version du format** (un champ de plus que les anciens lecteurs ignorent) ; une tâche sans série s'exporte comme avant
   (`LearnedDurationsRepositoryTest.theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone`). Même règle pour `settings.learning`
-  et pour `settings.recurrence` (3.13.0, mémoire des avis de mois sautés ignorés, `recurrence.md` § Avis des mois sautés) :
+  et pour `settings.recurrence` (3.13.0, mémoire des avis de mois sautés ignorés, `recurrence.md` R13-R16) :
   absent tant que rien n'est ignoré, aller-retour sans perte (`KairosRepositoryTest.theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`).
 - **Créneaux** (3.8.0) : `recurrence` peut valoir `monthly_day` ou `monthly_weekday` (`recurrence.md`) ; une version
   antérieure lit un code inconnu comme `""` (le créneau devient ponctuel à sa date d'origine). `blockExceptions`

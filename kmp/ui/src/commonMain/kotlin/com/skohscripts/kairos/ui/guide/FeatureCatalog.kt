@@ -315,7 +315,7 @@ object FeatureCatalog {
         FeatureCard("subtasks", GuideChapter.ORGANIZE, { KairosIcons.Layers }, Res.string.card_subtasks_title, Res.string.card_subtasks_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_PARENTS)),
         FeatureCard("subtasks_edit", GuideChapter.ORGANIZE, { KairosIcons.Checklist }, Res.string.card_subtasks_edit_title, Res.string.card_subtasks_edit_body, GuideTarget.Personal(Destination.DAY, GuideSection.DAY_PARENTS), since = "3.3.0"),
         FeatureCard("recurrence", GuideChapter.ORGANIZE, { KairosIcons.Repeat }, Res.string.card_recurrence_title, Res.string.card_recurrence_body, GuideTarget.Personal(Destination.DAY)),
-        // Récurrence personnalisée (docs/spec/recurrence-personnalisee.md, issue #335) : une carte à part, qui dit toutes les nouveautés.
+        // Récurrence personnalisée (docs/spec/recurrence.md, issue #335) : une carte à part, qui dit toutes les nouveautés.
         FeatureCard("recurrence_custom", GuideChapter.ORGANIZE, { KairosIcons.EventRepeat }, Res.string.card_recurrence_custom_title, Res.string.card_recurrence_custom_body, GuideTarget.Personal(Destination.DAY), since = "4.8.0"),
         // Habitudes (docs/spec/habitudes.md, issue #284) : la carte lance l'accompagnement de la première habitude.
         FeatureCard("habits", GuideChapter.ORGANIZE, { KairosIcons.SelfImprovement }, Res.string.card_habits_title, Res.string.card_habits_body, GuideTarget.Habit(), since = "4.6.0"),

@@ -126,7 +126,7 @@ CREATE TABLE day_mark (
     created_at TEXT NOT NULL
 );
 
--- Exceptions d'occurrences de créneaux récurrents (3.8.0, docs/spec/recurrence.md § Une seule occurrence) : au plus une
+-- Exceptions d'occurrences de créneaux récurrents (3.8.0, docs/spec/recurrence.md R18) : au plus une
 -- par (modèle, jour). skipped = 1 : occurrence sautée ; sinon title / start / end (heures locales « 09:30 ») remplacent
 -- ceux du modèle ce jour-là, NULL = ceux du modèle. Référence block_id sans FOREIGN KEY. Même définition que 8.sqm.
 CREATE TABLE time_block_exception (

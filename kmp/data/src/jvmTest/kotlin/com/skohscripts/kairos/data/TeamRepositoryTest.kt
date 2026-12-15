@@ -476,7 +476,9 @@ class TeamRepositoryTest {
         val personal = f.repo.createTask("Revue mensuelle")!!
         f.repo.updateTask(personal, TaskEdit(title = "Revue mensuelle", priority = 1, points = 3, deadline = LocalDate(2026, 8, 5), recurrence = TaskRecurrence.MONTHLY_ON_DAY, recurrenceDayOfMonth = 5, pinDay = day))
 
-        f.repo.ensureCalendarOccurrences(day)
+        // Chaque graine est devenue l'occurrence de septembre (docs/spec/recurrence.md R9) : octobre crée la suivante de chaque série.
+        val october = LocalDate(2026, 10, 1)
+        f.repo.ensureCalendarOccurrences(october)
         val created = f.repo.snapshot.value.tasks.filter { it.id > personal }
         assertEquals(setOf(TaskSpace.TEAM to f.alex, TaskSpace.PERSONAL to null), created.map { it.space to it.assigneeId }.toSet())
         val team = created.single { it.space == TaskSpace.TEAM }
@@ -486,7 +488,7 @@ class TeamRepositoryTest {
         assertNull(created.single { it.space == TaskSpace.PERSONAL }.teamUid)
         // Idempotent.
         val count = f.repo.snapshot.value.tasks.size
-        f.repo.ensureCalendarOccurrences(day)
+        f.repo.ensureCalendarOccurrences(october)
         assertEquals(count, f.repo.snapshot.value.tasks.size)
     }
 

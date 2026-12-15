@@ -28,6 +28,7 @@ import com.skohscripts.kairos.ui.guide.demo.LocalDemoTour
 import com.skohscripts.kairos.ui.guide.demo.DemoSpot
 import com.skohscripts.kairos.ui.guide.demo.DemoMark
 import com.skohscripts.kairos.core.engine.Recurrence
+import com.skohscripts.kairos.core.engine.RecurrenceMigration
 import com.skohscripts.kairos.core.model.BlockSource
 import com.skohscripts.kairos.ui.app.withDeviceCalendars
 import com.skohscripts.kairos.ui.app.LocalShowcaseTask
@@ -630,14 +631,14 @@ fun DayScreen(
                     )
                 }
 
-                // Avis des mois sautés (docs/spec/recurrence.md § Avis des mois sautés) : le vrai aujourd'hui seulement.
+                // Avis des mois sautés (docs/spec/recurrence.md R13-R16) : le vrai aujourd'hui seulement.
                 if (day == today) skipped.forEach { series ->
                     one("skipped-${series.key}") {
                         SkippedSeriesNotice(
                             series,
                             onRecreate = {
                                 scope.launch {
-                                    val ids = repository.recreateSkippedOccurrences(series.title, series.dayOfMonth, today)
+                                    val ids = repository.recreateSkippedOccurrences(series.key, today)
                                     if (ids.isEmpty()) return@launch
                                     val message = if (ids.size == 1) {
                                         getString(Res.string.skipped_recreated_one, series.title)
@@ -649,9 +650,9 @@ fun DayScreen(
                             },
                             onIgnore = {
                                 scope.launch {
-                                    val previous = repository.ignoreSkippedOccurrences(series.title, series.dayOfMonth, today)
+                                    val previous = repository.ignoreSkippedOccurrences(series.key, today)
                                     undo(getString(Res.string.skipped_ignored, series.title), getString(Res.string.action_revert)) {
-                                        scope.launch { repository.restoreSkipNotice(series.title, series.dayOfMonth, previous) }
+                                        scope.launch { repository.restoreSkipNotice(series.key, previous) }
                                     }
                                 }
                             },
@@ -954,12 +955,11 @@ fun DayScreen(
                     editingId = null
                 },
                 onDelete = { scope.launch { repository.deleteTask(id) }; editingId = null },
-                // Occurrence d'une série « le N du mois » (issue #282) : ce mois seulement, ou toute la série. Règle personnalisée à
-                // date fixe (docs/spec/recurrence-personnalisee.md) : celle-ci seulement, ou toute la série, sans jour du mois.
-                // `calendarSeriesOf` n'en rend que pour ces deux sortes de séries (une « le N du mois » a toujours son jour).
+                // Occurrence d'une série à date fixe (docs/spec/recurrence.md R12) : celle-ci seulement, ou toute la série. Une série
+                // « tous les mois, le N » garde ses mots d'avant (issue #282 : « ce mois seulement », « le N du mois »).
                 calendarSeries = Recurrence.calendarSeriesOf(stored.tasks, task).takeIf { it.isNotEmpty() }?.let {
                     CalendarSeriesDelete(
-                        task.recurrenceDayOfMonth.takeIf { task.recurrence != TaskRecurrence.CUSTOM },
+                        Recurrence.monthlyDay(RecurrenceMigration.taskRule(task, day)),
                         onSkipMonth = { scope.launch { repository.skipCalendarMonth(id) }; editingId = null },
                         onStopSeries = { scope.launch { repository.stopCalendarSeries(id) }; editingId = null },
                     )
