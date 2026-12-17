@@ -103,6 +103,9 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   jusqu'à la 4.1, au précédent **de son canal** : les finales entre elles, les préversions entre elles, identifiant
   `.preview`).
 - Une version finale ne se tague pas sans sa note de version dans les six langues (« Kairos tag »).
+- À partir du premier tag qui suit la 4.8.0-beta.1, aucune version, beta comprise, ne se tague sur une épingle de
+  `wip` qui n'est pas la dernière release de sa majeure, ni avec un `suite.json` invalide (« Kairos tag », décision 0005
+  de SKOHscripts/wip) ; chaque PR vérifie `suite.json` (« Kairos checks »).
 - Aucune version ne se tague sans sa section dans `CHANGELOG.md`, écrite par la PR de release (« Kairos tag ») ; la PR
   de release propose toujours la version de `kmp/gradle.properties` (`test_set_version.py`).
 - Une PR qui ajoute une fonctionnalité (carte du catalogue) ou change le format du fichier ne passe pas tant que `main`
@@ -223,7 +226,11 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   la seule note lue, et elle doit dire les nouveautés de la mineure.
 - **« Kairos tag »** (`.github/workflows/kmp-tag.yml`, lancement manuel sur `main`, champ `version` à recopier) : refuse
   une version qui n'est pas celle de `kmp/gradle.properties`, hors du cycle, un `versionCode` hors formule, un tag qui
-  existe déjà, une finale sans ses six notes, et un commit dont la CI (`kmp.yml`) est rouge ou en cours ; une CI absente (commit qui ne touche que la documentation, hors
+  existe déjà, une finale sans ses six notes, une épingle de `wip` qui n'est pas un tag de release de wip, le dernier de
+  sa majeure, ou un `suite.json` invalide (à partir du premier tag qui suit la 4.8.0-beta.1,
+  betas comprises, #329 : `python3 wip/tools/versions.py release --tool kairos`, le sous-module extrait, avant tout
+  effet de bord ; décision 0005 de SKOHscripts/wip ; la beta.1, épinglée sur wip v1.0.0, respectait la règle sans être
+  vérifiée), et un commit dont la CI (`kmp.yml`) est rouge ou en cours ; une CI absente (commit qui ne touche que la documentation, hors
   des chemins de `kmp.yml`) passe, la release refaisant les tests (`gh run list` rend alors une liste vide, lue `// empty`
   depuis le 2026-11-15 : lue `.[0]`, elle donnait « null null », pris pour une CI en cours). Refuse aussi une table des fériés
   périmée face à la dernière python-holidays, après avoir ouvert la PR `holidays/<version>` qui la met à jour (`jours-feries.md`
@@ -276,7 +283,8 @@ On choisit le numéro d'après ce que la version **contient depuis la dernière 
     fonctionnalité (la file de sous-tâches, #209, en `4.1.0-beta.2`, `sous-taches.md` ; les fondations communes de
     la suite et la carte du code, #312 et #313, pendant les betas de la 4.7.0, décision du propriétaire du 2026-12-14 :
     outillage du dépôt, sans carte ni changement visible, qui ne retarde pas l'essai du chrono visible et des pauses,
-    `docs/ROADMAP.md`) ;
+    `docs/ROADMAP.md`) ; la porte des versions de la suite, #329, pendant les betas de la 4.8.0, décision du
+    propriétaire du 2026-12-15 : outillage de CI, sans carte ni changement visible, que la 4.7.0 n'a pas eu à temps) ;
   - `beta.N+1` quand des correctifs ont été fusionnés et qu'il faut les faire essayer ;
   - la **finale** quand la dernière beta a tourné chez ses testeurs sans régression (repère : une semaine), notes de
     version écrites.
@@ -817,7 +825,9 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   menu, identité de l'app, tests des scripts de `kmp/tools/`, `publication.md` § Vérification continue ; et, depuis le
   2026-12-14, #312, les copies des fichiers partagés de la suite comparées au sous-module `wip` par
   `wip/tools/sync_claude.py --check`, qui échoue sur un écart, et un avis, jamais un échec, quand l'épingle de `wip` est
-  en retard sur son `main`, décision 0003 de SKOHscripts/wip) et `version` (§ Version attendue).
+  en retard sur son `main`, décision 0003 de SKOHscripts/wip ; depuis le 2026-12-15, #329, `suite.json` à la racine,
+  `{"compatible": {"hermes": "*"}}` tant que Kairos ne dépend pas de HERMES, validé par
+  `wip/tools/versions.py suite --tool kairos`, décision 0005 de SKOHscripts/wip) et `version` (§ Version attendue).
 - `labels.yml` (« Kairos labels », chaque lundi et à la demande, 2026-12-14, #312) : applique les labels communs de la
   suite (`wip/.github/labels.json`, à l'épingle) avec `wip/tools/apply_labels.py` et le `GITHUB_TOKEN` du dépôt
   (`issues: write`) ; crée ou met à jour, ne supprime jamais (les labels de domaine restent).

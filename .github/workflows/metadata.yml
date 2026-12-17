@@ -28,6 +28,8 @@ jobs:
       # Skills, règles de la suite et gabarits d'issue et de PR : copies identiques à wip à l'épingle
       # (docs/spec/shared-skills.md et templates.md de SKOHscripts/wip).
       - run: python3 wip/tools/sync_claude.py --check --into .
+      # Les versions de HERMES avec lesquelles Kairos marche (suite.json, décision 0005 de SKOHscripts/wip).
+      - run: python3 wip/tools/versions.py suite --tool kairos
       # Épingle en retard sur wip : un avis, jamais un échec (décision 0003 de SKOHscripts/wip).
       - name: Épingle de wip
         run: |
