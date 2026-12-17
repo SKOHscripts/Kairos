@@ -10,7 +10,8 @@ this spec covers what is Kairos's own. Files covered: `code-map.json`, `kmp/tool
 
 Status: implemented on 2026-11-15 (owner's request); generator moved to wip on 2026-12-14
 ([#313](https://github.com/SKOHscripts/Kairos/issues/313), SKOHscripts/wip#17). Rewritten in the common format of the
-suite on the same day (decision 0004 of SKOHscripts/wip).
+suite on the same day (decision 0004 of SKOHscripts/wip). Suite bar and theme choice on 2026-12-17
+([#315](https://github.com/SKOHscripts/Kairos/issues/315)).
 
 ## 1. Business need
 
@@ -39,7 +40,8 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
   shows the commit it was generated from.
 - **R3.** The page is in English, carries the site's header and menu (eleven entries, "Code map" current, "Web version"
   as on the other pages, `publication.md` § Menu du site) and the site's fonts, and loads nothing from a third party.
-  Light and dark themes follow the system; readable at 360 px (the graph scrolls horizontally, the list does not).
+  It carries the suite bar of the site, and its light or dark theme follows the reader's choice in that bar, or the
+  system without one (`publication.md` § Barre de la suite et recherche); readable at 360 px (the graph scrolls horizontally, the list does not).
 - **R4.** The page is regenerated at each publication of the site, from `main`.
 - **R5.** "Kairos checks" runs `python3 wip/tools/make_code_map.py --check` on every pull request and every push to
   `main`: a spec that cites a file, a function or a test that does not exist fails the check. The modules that no spec
@@ -71,7 +73,9 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
 - R3: placeholders, no third-party resource, the menu
   (`kmp/tools/test_code_map_page.py::CodeMapPageTest::test_holds_the_generator_placeholders`,
   `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_is_self_contained`,
-  `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_carries_the_site_menu`).
+  `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_carries_the_site_menu`,
+  `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_honours_the_theme_choice`); the bar itself is checked with
+  the other pages (`kmp/tools/test_make_suite_bar.py::SuiteBarTest::test_every_page_carries_the_bar`).
 - R4: the "Pages" workflow is green on `main`, and the page shows the published commit.
 - R5: `python3 wip/tools/make_code_map.py --check` reports 0 errors on the repository (checked on 2026-12-17, after the 31
   broken citations of #331 were fixed), and the "Kairos checks" run is green.
@@ -131,6 +135,11 @@ None.
   prefix, which added 17 dependency lines toward `core` and `ui` that do not exist in the sources.
 - **The page embeds only the links between packages** as JSON: files, declarations and specs are already in the HTML
   (embedding everything doubled the weight, about 410 KB against 330 KB).
+- **Dark colours under the suite bar's two selectors** (2026-12-17, #315): `:root[data-theme="dark"]`, and
+  `:root:not([data-theme="light"])` inside `prefers-color-scheme: dark`, as the bar's integration contract asks
+  (SKOHscripts/wip `suite-bar.md`, Interfaces, step 4). Rejected: the former block under `prefers-color-scheme` alone,
+  which ignored the reader's choice. The page is not in the site's search index (`publication.md` § Décisions).
+  The template's search field style is scoped to its own field (`#q`), so that it does not reach the bar's field.
 - **Triggers of `pages.yml`**: `androidApp` and `desktopApp` stay out of the triggers (they do not change the download
   page); their map updates at the next publication. The specs, the template, `code-map.json` and the `wip` pin trigger
   the publication.

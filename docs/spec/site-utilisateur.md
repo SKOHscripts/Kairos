@@ -123,6 +123,9 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
   couvrait déjà les sources), et un `schedule` quotidien (`41 4 * * *`) tient la feuille de route à jour.
   Permission ajoutée : `issues: read` (milestones et issues).
 - **`metadata.yml`** (sans filtre de chemins) : `make_site_pages.py --check` après `validate_menu.py`.
+- **Barre de la suite** (2026-12-17, #315) : les pages utilisateur et la feuille de route la reçoivent comme toutes les
+  pages, à l'étape « Barre de la suite » qui suit la feuille de route dans `pages.yml` ; elles entrent dans l'index de
+  recherche du site, en français et en anglais (`publication.md` § Barre de la suite et recherche).
 - **Menu** (`validate_menu.py`, `publication.md` § Menu du site) : onze entrées dans l'ordre Télécharger,
   Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du code, Code
   source, Soutenir, sur les neuf pages versionnées ; en espagnol, allemand, russe et italien, les cinq entrées

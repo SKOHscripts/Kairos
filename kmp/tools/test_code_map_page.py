@@ -30,6 +30,12 @@ class CodeMapPageTest(unittest.TestCase):
             self.assertEqual(2, self.page.count(f'href="{href}"'), label)
         self.assertEqual(2, self.page.count('href="./" aria-current="page">Code map<'))
 
+    def test_honours_the_theme_choice(self):
+        """carte-du-code R3 : sombre sous le choix « dark » de la barre de la suite, et sous le système sombre sauf
+        choix « light »."""
+        self.assertRegex(self.page, r'@media \(prefers-color-scheme: dark\) \{ :root:not\(\[data-theme="light"\]\) \{')
+        self.assertIn(':root[data-theme="dark"] {', self.page)
+
 
 if __name__ == "__main__":
     unittest.main()

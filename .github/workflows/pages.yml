@@ -21,7 +21,7 @@ on:
     # La page ne dépend que de la version web, du site et des captures : ni Android, ni bureau, ni scripts ; la carte du
     # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs, de son gabarit, de sa configuration et du
     # générateur de wip (l'épingle du sous-module `wip`), ré-inclus après « !kmp/tools/** ».
-    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/code-map.html", "code-map.json", "wip", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
+    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/code-map.html", "code-map.json", "wip", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "kmp/tools/make_suite_bar.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   # La release créée par kmp-release.yml (jeton GITHUB_TOKEN) ne déclenche pas
@@ -151,6 +151,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 kmp/tools/make_roadmap_page.py "$RUNNER_TEMP/site"
+      # Barre de la suite [wip] et index de recherche (docs/spec/publication.md § Barre de la suite et recherche) : après
+      # toutes les étapes qui écrivent des pages, pour qu'aucune ne parte sans la barre ; fichiers du wip épinglé.
+      - name: Barre de la suite
+        run: python3 kmp/tools/make_suite_bar.py "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
