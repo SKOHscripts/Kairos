@@ -399,7 +399,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   (`validate_og.py`, `validate_badges.py`) ne lisent que les `index.html` de langue : ces pages n'en dépendent pas.
   Les README ne gardent qu'un court résumé et le lien (section « Pourquoi j'ai construit Kairos »).
 - **Page « Habitudes » (4.6.0, `habitudes.md` § README, site, magasins)** : générée à la publication par
-  `kmp/tools/make_science_pages.py` (ex-`make_habits_page.py`) depuis `HabitScience.kt` et les `strings.xml`, en six
+  `kmp/tools/make_science_pages.py` (ex-make_habits_page.py) depuis `HabitScience.kt` et les `strings.xml`, en six
   langues (`habitudes/`, `<langue>/habits/`), avec le menu de la page de téléchargement de sa langue (liens relatifs un
   niveau plus bas, aucune entrée courante) ; elle n'est pas une entrée du menu.
 - **Page « Pomodoro » (4.7.0, `pauses-pomodoro.md` § Site)** : générée par le même script depuis `PomodoroScience.kt`, en
@@ -475,7 +475,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `kmp/ui/src/commonMain/composeResources/font/` sous `fonts/`, les captures
   des fiches Fastlane sous `screens/fr/` et `screens/en/` (une seule source),
   la version web stable sous `app/`, et la carte du code sous `code/` (générée par le générateur de wip,
-  `wip/tools/make_code_map.py`, depuis le gabarit `kmp/tools/code-map.html`, `carte-du-code.md`).
+  le script make_code_map.py du sous-module `wip`, depuis le gabarit `kmp/tools/code-map.html`, `carte-du-code.md`).
 - Cible des liens :
   - une release stable de la version 3 ou plus récente (`v3.*`, `v4.*`…) existe : `releases/download/<son tag>`, pas de
     bandeau, « Utiliser Kairos en ligne » vers `app/` ;

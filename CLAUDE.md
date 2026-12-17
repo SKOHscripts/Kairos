@@ -114,8 +114,9 @@ marqué « no spec » est une piste pour la bijectivité.
 
 - `cd kmp && ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest`.
 - `python3 -m unittest discover -s kmp/tools -p 'test_*.py'`, `python3 kmp/tools/validate_menu.py`,
-  `python3 kmp/tools/make_site_pages.py --check`, `python3 wip/tools/sync_claude.py --check --into .` (copies de wip)
-  et `python3 wip/tools/versions.py suite --tool kairos` (`suite.json`).
+  `python3 kmp/tools/make_site_pages.py --check`, `python3 wip/tools/sync_claude.py --check --into .` (copies de wip),
+  `python3 wip/tools/versions.py suite --tool kairos` (`suite.json`) et `python3 wip/tools/make_code_map.py --check`
+  (les specs ne citent que du code qui existe).
 - Interface : `./gradlew :desktopApp:run --args=--self-test=/tmp/captures` (rendu hors écran, à regarder, clair et
   sombre, bureau et téléphone de 360 dp) ; captures des magasins régénérées si un écran capturé change
   (`--store-screenshots`) ; version web vérifiée dans Chromium depuis la sortie compilée, ou dire pourquoi non.

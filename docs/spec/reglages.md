@@ -183,7 +183,7 @@ un nombre) ne doit jamais être enregistré, ni à moitié.
   jamais refusée, `holidayCountry` seulement, `jours-feries.md` ; `language` est un
   `TEXT` normalisé par `UiLanguage.normalize`, jamais refusé), bornes
   incluses, borne basse exclue (`minExclusive`), lecture et écriture.
-  Bornes de `app/config.py` : durée par défaut ≥ 1 ; marge, horizon, poids
+  Bornes de app/config.py de la version Python : durée par défaut ≥ 1 ; marge, horizon, poids
   de l'urgence, échéance implicite, seuils « traîne » et de surcharge, pénalité du creux, seuils
   du chrono ≥ 0 ; heures 0-23 ; base de valeur > 0 ; points par défaut ≥ 1 ;
   fenêtre des stats ≥ 1.

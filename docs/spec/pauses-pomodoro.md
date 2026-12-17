@@ -260,7 +260,7 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
 
 ### Site (`kmp/tools/make_science_pages.py`)
 
-- `make_habits_page.py` devient `make_science_pages.py` : deux pages décrites par une table (source Kotlin, préfixe des
+- make_habits_page.py devient `make_science_pages.py` : deux pages décrites par une table (source Kotlin, préfixe des
   affirmations, clés de titre, de corps, d'introduction et de notes, chemins) ; « Habitudes » inchangée (`habitudes/`,
   `<langue>/habits/`), « Pomodoro » nouvelle (`pomodoro/`, `<langue>/pomodoro/`). `--check` vérifie les deux.
   `.github/workflows/pages.yml` l'appelle à la place de l'ancien script.

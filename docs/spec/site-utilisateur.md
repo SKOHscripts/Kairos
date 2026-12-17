@@ -90,7 +90,7 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
   les quatre pages écrites en Markdown ; `DESCRIPTIONS` : la `meta description` de chacune des cinq.
 - **Rendu** (`Renderer`, `markdown(text, href)` → HTML et ancres) : titres avec ancre à la GitHub (`slug`, doublons
   suffixés `-1`, `-2`), paragraphes, listes imbriquées (puces et numérotées), tableaux, citations, blocs de code,
-  gras, italique, code, liens, images, `<https://…>`. Le même rendu existe dans wip (`tools/make_portal.py`) jusqu'au
+  gras, italique, code, liens, images, `<https://…>`. Le même rendu existe dans wip (tools/make_portal.py) jusqu'au
   générateur commun (wip #18).
 - **Liens** (`make_href`) : une autre source devient le lien relatif vers sa page (l'ancre est vérifiée contre les
   titres de la page cible, d'où deux passages dans `build`) ; un autre fichier du dépôt devient son adresse GitHub

@@ -279,7 +279,7 @@ Tests à écrire à l'implémentation des jalons restants :
 - Sauvegarde automatique d'Android (`allowBackup="true"`, déjà) : `data_extraction_rules.xml` et `fullBackupContent` **excluent**
   les préférences `online-secrets` (un chiffrat restauré sur un autre appareil serait illisible : autant ne pas le copier).
 - Retour OAuth (O3/O4, non implémenté) : `intent-filter` (`VIEW`, `DEFAULT`, `BROWSABLE`) sur `MainActivity`.
-  Les schémas de `Providers.kt` et le traitement par `onNewIntent` restent prévus.
+  Les schémas de Providers.kt (fichier à créer) et le traitement par `onNewIntent` restent prévus.
 - Tâche de fond : `SyncJobService` (`JobService`, `android:permission="android.permission.BIND_JOB_SERVICE"`, attribut du service, pas
   une permission demandée). `JobScheduler` plutôt que `WorkManager` (dépendance et fusion de permissions) ou `AlarmManager`
   (§ Décisions).
@@ -562,7 +562,7 @@ Les champs de `Settings`, dont `textZoom` et `subtaskChain`, gardent leur classe
   **navigateur du système** (`ACTION_VIEW` sur Android, `LocalUriHandler` sur le bureau ; **jamais une `WebView`**) ; reçoit le code à
   l'adresse de redirection ; vérifie `state` (une seule fois, durée de vie 10 minutes) ; échange le code au point de terminaison de
   jeton avec le `code_verifier` ; garde jetons et expiration dans `account:<compte>`. Les jetons d'accès ne sont envoyés qu'aux hôtes
-  fixes de `Providers.kt` ; toute `nextLink`/`nextPageToken` qui sort de cet hôte est refusée.
+  fixes de Providers.kt (à créer) ; toute `nextLink`/`nextPageToken` qui sort de cet hôte est refusée.
 - **Retour** : Android, schéma propre à l'application (`MainActivity.onNewIntent`) ; bureau, **boucle locale** (`127.0.0.1`, port libre,
   `com.sun.net.httpserver`, module `jdk.httpserver` ajouté au runtime) ouverte **le temps de la connexion seulement** (5 minutes au
   plus, une requête, chemin et `state` vérifiés, page de fin dans la langue de l'interface). L'instance unique de la 4.0 n'ouvre aucun
@@ -587,7 +587,7 @@ Les champs de `Settings`, dont `textZoom` et `subtaskChain`, gardent leur classe
 - **Retrait** : les jetons locaux sont effacés ; Google est prévenu au mieux (`/revoke`, sans bloquer) ; Microsoft n'a pas de point de
   révocation public pour ce flux : la carte renvoie, dans son aide, vers la page des applications du compte pour révoquer.
 - **Ce qu'il faut côté fournisseur** : le propriétaire termine l'inscription avant de commencer le connecteur.
-  Les identifiants de client sont publics, dans `Providers.kt` ; aucun secret de client ne va dans le dépôt.
+  Les identifiants de client sont publics, dans Providers.kt (à créer) ; aucun secret de client ne va dans le dépôt.
   - **Microsoft** : une inscription d'application dans Microsoft Entra (gratuite), « comptes de n'importe quel annuaire
     d'organisation et comptes Microsoft personnels », plateforme « Applications mobiles et de bureau » avec les adresses de redirection
     (schéma propre à l'application pour Android, `http://localhost` pour le bureau), « Autoriser les flux de client public » = oui,
@@ -627,7 +627,7 @@ Les champs de `Settings`, dont `textZoom` et `subtaskChain`, gardent leur classe
 - **Un échec ne bloque jamais** : l'écran n'attend pas ; l'erreur est écrite en base et lue par la carte.
 - Pas de sauvegarde à chaque synchronisation (§ Décisions) ; la première, à l'ajout, a la sienne.
 
-### Web (O1, #260 ; `webApp/WebHttp.kt`, `webApp/WebServices.kt`, `ui/app/BrowserConnections.kt`)
+### Web (O1, #260 ; `webApp/.../WebHttp.kt`, `webApp/.../WebServices.kt`, `ui/app/BrowserConnections.kt`)
 
 - Seul le **lien ICS** est proposé. **CalDAV et OAuth n'y sont pas proposés**, pour trois raisons : (1) aucun magasin de secrets (tout
   script de l'origine lit IndexedDB, l'OPFS et `localStorage` : un mot de passe ou un jeton de rafraîchissement y serait lisible) ; (2) les

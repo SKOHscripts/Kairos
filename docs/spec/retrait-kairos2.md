@@ -67,12 +67,12 @@ de lever les blocages liés à cette version.
 
 **Supprimer**
 
-- Code : `core/legacy/Kairos2Import.kt` ; `androidApp/.../AndroidLegacy.kt` ;
-  `desktopApp/.../LegacyFiles.kt` ; le flux d'import de `ui/app/Replace.kt` (le fichier reste : `fileStamp`, `fileSlug`,
+- Code : core/legacy/Kairos2Import.kt ; androidApp/.../AndroidLegacy.kt ;
+  desktopApp/.../LegacyFiles.kt ; le flux d'import de `ui/app/Replace.kt` (le fichier reste : `fileStamp`, `fileSlug`,
   `saveBackup`, `replaceWithBackup`, `clearTeamDataWithBackup`) ;
   `MainActivity.openFileInto` ; les champs `legacy` et `migrated` d'`AppServices`
   et leur câblage dans `AndroidServices`, `DesktopServices`, `DataDirectory` ;
-  `kmp/tools/gen_legacy_db.py`.
+  kmp/tools/gen_legacy_db.py.
 - Interface : `rememberLegacyImport` / `LegacyImportDialog`, le bouton « Importer une base
   Kairos 2.x » de la carte Données des Réglages, et les chaînes `legacy_*`,
   `welcome_legacy_*`, `welcome_migrated`, `welcome_keep_examples` (FR et EN) ;

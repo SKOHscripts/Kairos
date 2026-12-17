@@ -4,7 +4,7 @@ _Role: give the organisation of the Kairos code (modules, packages, files, depen
 specs that describe them) as a compact index for coding agents and a public page that updates itself. The generator is
 the suite's, in the `wip` submodule ([its spec](https://github.com/SKOHscripts/wip/blob/main/docs/spec/code-map.md));
 this spec covers what is Kairos's own. Files covered: `code-map.json`, `kmp/tools/code-map.html`,
-`kmp/tools/test_code_map_page.py`, `.github/workflows/pages.yml` (step "Carte du code"), `CLAUDE.md` (§ Carte du code),
+`kmp/tools/test_code_map_page.py`, `.github/workflows/pages.yml` (step "Carte du code"), `.github/workflows/metadata.yml` ("Kairos checks"), `CLAUDE.md` (§ Carte du code),
 `README.md` and `README.fr.md` (link in the documents section). Tests: `kmp/tools/test_code_map_page.py`
 (`python3 -m unittest discover -s kmp/tools -p 'test_*.py'`)._
 
@@ -41,6 +41,10 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
   as on the other pages, `publication.md` § Menu du site) and the site's fonts, and loads nothing from a third party.
   Light and dark themes follow the system; readable at 360 px (the graph scrolls horizontally, the list does not).
 - **R4.** The page is regenerated at each publication of the site, from `main`.
+- **R5.** "Kairos checks" runs `python3 wip/tools/make_code_map.py --check` on every pull request and every push to
+  `main`: a spec that cites a file, a function or a test that does not exist fails the check. The modules that no spec
+  cites are a warning, not a failure. A spec whose status line says "not implemented" is skipped (rule of the
+  generator).
 
 ### Business rules and data
 
@@ -62,31 +66,35 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
 
 ### Success criteria
 
-- R1, R2: the generator's tests in wip (`tools/test_make_code_map.py` of SKOHscripts/wip), and its parity check on
+- R1, R2: the generator's tests in wip (tools/test_make_code_map.py of SKOHscripts/wip), and its parity check on
   this repository on 2026-12-14 (same packages, files, declarations and spec links as the former generator).
 - R3: placeholders, no third-party resource, the menu
   (`kmp/tools/test_code_map_page.py::CodeMapPageTest::test_holds_the_generator_placeholders`,
   `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_is_self_contained`,
   `kmp/tools/test_code_map_page.py::CodeMapPageTest::test_carries_the_site_menu`).
 - R4: the "Pages" workflow is green on `main`, and the page shows the published commit.
+- R5: `python3 wip/tools/make_code_map.py --check` reports 0 errors on the repository (checked on 2026-12-17, after the 31
+  broken citations of #331 were fixed), and the "Kairos checks" run is green.
 
 ### Out of scope / deferred
 
 - A call graph between functions: heavy and fragile without a compiler (owner's choice of 2026-11-15).
 - Tests, resources and generated code outside the source sets.
 - An index committed to the repository, or a map per branch or pull request.
-- `--check` of spec citations: the older French specs cite files loosely; it starts when they are rewritten.
+- Giving every module a spec: the "cited by no spec" warnings of `--check` stay warnings.
 
 ## 2. Technical solution
 
 ### Design
 
-- The generator, `wip/tools/make_code_map.py`, at the pinned commit of the `wip` submodule, reads `code-map.json`.
-- `kmp/tools/code-map.html`: the former page of `kmp/tools/make_code_map.py` (fonts, palette of the charter, header,
+- The generator of the suite (make_code_map.py, in the `wip` submodule), at the pinned commit, reads `code-map.json`.
+- `kmp/tools/code-map.html`: the former page of kmp/tools/make_code_map.py (fonts, palette of the charter, header,
   menu, search script), turned into a template.
 - `pages.yml`, step "Carte du code": checkout with `submodules: true`, then
   `python3 wip/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA"`, then `@@WEB@@`
   replaced by the web entry and a check that no placeholder is left.
+- `metadata.yml`, job `metadata` (checkout with `submodules: true`): the step `python3 wip/tools/make_code_map.py --check`,
+  without a path filter, like the other quick checks.
 
 ### Data model and migrations
 
@@ -98,15 +106,17 @@ None.
 |---|---|
 | `python3 wip/tools/make_code_map.py --index <filter>` | Index for agents (`CLAUDE.md` § Carte du code). |
 | `python3 wip/tools/make_code_map.py --html <file> --stamp <commit>` | The page, from the template. |
+| `python3 wip/tools/make_code_map.py --check` | Exit 1 and one `error:` line per citation of a spec that matches no code; warnings for modules without spec. |
 
 ### Traceability
 
 | Req. | Code | Tests |
 |------|------|-------|
-| R1 | `code-map.json` | wip `tools/test_make_code_map.py` |
-| R2 | `code-map.json`, `kmp/tools/code-map.html` | wip `tools/test_make_code_map.py` |
+| R1 | `code-map.json` | wip tools/test_make_code_map.py |
+| R2 | `code-map.json`, `kmp/tools/code-map.html` | wip tools/test_make_code_map.py |
 | R3 | `kmp/tools/code-map.html` | `kmp/tools/test_code_map_page.py::CodeMapPageTest` |
 | R4 | `.github/workflows/pages.yml` | the workflow run |
+| R5 | `.github/workflows/metadata.yml` | the "Kairos checks" run; wip tools/test_make_code_map.py for the generator |
 
 ### Decisions and pitfalls
 
@@ -132,4 +142,4 @@ None.
 ### Impacts on existing specs
 
 - `publication.md` § Menu du site: the menu of the code map is checked by `test_code_map_page.py`.
-- `architecture.md` § tools: `code-map.html` replaces `make_code_map.py`.
+- `architecture.md` § tools: `code-map.html` replaces make_code_map.py.

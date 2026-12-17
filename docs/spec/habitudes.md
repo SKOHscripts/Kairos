@@ -294,7 +294,7 @@ génériques s'appellent `science_…` (titre, bouton, niveaux, DOI).
 ### README, site, magasins
 
 - `README.md` et `README.fr.md` : une puce et une ligne du tableau des fonctionnalités.
-- `kmp/tools/make_science_pages.py` (bibliothèque standard ; `make_habits_page.py` avant la 4.7.0) lit `HabitScience.kt` et
+- `kmp/tools/make_science_pages.py` (bibliothèque standard ; make_habits_page.py avant la 4.7.0) lit `HabitScience.kt` et
   les `strings.xml`, écrit `habitudes/index.html` (français) et `<langue>/habits/index.html` (en, es, de, ru, it) dans le
   site assemblé, puis la page « Pomodoro » ; étape « Pages des sources scientifiques » de `.github/workflows/pages.yml`,
   script dans le filtre `paths` ; `--check` vérifie la lecture.

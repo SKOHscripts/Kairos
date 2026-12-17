@@ -1,7 +1,8 @@
 # Contrôles rapides de Kairos (docs/spec/distribution.md § CI) : quelques secondes chacun, sans construire l'application,
 # sur chaque PR et chaque push sur main, sans filtre de chemins (rien ne leur échappe). Deux jobs parallèles :
 # - metadata : fiches, page et README (docs/spec/publication.md § Vérification continue), menu du site, tests des scripts
-#   de kmp/tools/, copies des fichiers partagés de la suite et épingle du sous-module wip ;
+#   de kmp/tools/, copies des fichiers partagés de la suite, épingle du sous-module wip et citations des specs
+#   (docs/spec/carte-du-code.md) ;
 # - version : la version que main doit porter et quand publier (docs/spec/distribution.md § Version attendue).
 name: Kairos checks
 
@@ -30,6 +31,8 @@ jobs:
       - run: python3 wip/tools/sync_claude.py --check --into .
       # Les versions de HERMES avec lesquelles Kairos marche (suite.json, décision 0005 de SKOHscripts/wip).
       - run: python3 wip/tools/versions.py suite --tool kairos
+      # Les specs ne citent que du code qui existe (docs/spec/carte-du-code.md, R5) ; les modules sans spec ne sont qu'un avis.
+      - run: python3 wip/tools/make_code_map.py --check
       # Épingle en retard sur wip : un avis, jamais un échec (décision 0003 de SKOHscripts/wip).
       - name: Épingle de wip
         run: |
