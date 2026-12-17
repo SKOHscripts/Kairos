@@ -88,7 +88,8 @@ class SuiteBarTest(unittest.TestCase):
             self.assertLess(text.index(f'href="{root}suite/suite.css"'),
                             re.search(r'<link rel="stylesheet" href="[^"]*style\.css"|<style', text).start(), name)
             lang = re.search(r'<html lang="([^"]+)"', text).group(1)
-            self.assertIn("Rechercher dans la suite" if lang == "fr" else "Search the suite", text, name)
+            texts = sb.suite_bar.TEXT  # ceux du wip épinglé : la langue de la page, sinon l'anglais
+            self.assertIn(texts.get(lang, texts["en"])["search"], text, name)
         self.assertNotIn("suite-bar", (self.out / "preview" / "index.html").read_text())
         for name, text in sb.suite_bar.files().items():
             self.assertEqual(text, (self.out / name).read_text(encoding="utf-8"), name)

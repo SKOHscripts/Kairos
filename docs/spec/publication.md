@@ -529,8 +529,9 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 - **Fichiers** : ceux de `suite_bar.files()` (`suite/suite.css`, `suite/suite.js`), lus dans le sous-module `wip` à la
   version épinglée et écrits sous `suite/` à la racine du site par la même étape ; jamais recopiés dans le dépôt,
   jamais chargés depuis un autre site.
-- **Textes** : ceux de wip, en français ou en anglais selon la page ; sur les pages en espagnol, allemand, russe et
-  italien, la barre est en anglais (R5 de `suite-bar.md` : wip n'a de textes qu'en anglais et en français).
+- **Textes** : ceux du wip épinglé, dans la langue de la page quand wip les a, en anglais sinon (R5 de
+  `suite-bar.md`) : avec wip 1.2.0, français et anglais ; les pages en espagnol, allemand, russe et italien ont la
+  barre en anglais jusqu'à la version de wip qui apporte leurs textes (SKOHscripts/wip#45), sans rien changer ici.
 - **Thème** : `style.css` et le gabarit de la carte du code (`carte-du-code.md`) donnent les rôles clairs par défaut, et
   les rôles sombres (`KairosDarkColors` de `make_theme.py`) sous `:root[data-theme="dark"]` et, dans
   `@media (prefers-color-scheme: dark)`, sous `:root:not([data-theme="light"])` ; `color-scheme: light dark` sur
