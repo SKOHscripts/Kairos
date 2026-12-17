@@ -128,7 +128,7 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
   recherche du site, en français et en anglais (`publication.md` § Barre de la suite et recherche).
 - **Menu** (`validate_menu.py`, `publication.md` § Menu du site) : onze entrées dans l'ordre Télécharger,
   Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du code, Code
-  source, Soutenir, sur les neuf pages versionnées ; en espagnol, allemand, russe et italien, les cinq entrées
+  source, Soutenir (douze depuis le 2026-12-18 : Spécifications après Carte du code, #314), sur les neuf pages versionnées ; en espagnol, allemand, russe et italien, les cinq entrées
   nouvelles mènent aux pages anglaises (`hreflang="en"`), marquées « (en inglés) », « (auf Englisch) »,
   « (на английском) », « (in inglese) ». La carte du code (gabarit `kmp/tools/code-map.html`) suit, en anglais.
 - **README** : `validate_badges.py` attend une rangée de boutons par README (l'en-tête) ;

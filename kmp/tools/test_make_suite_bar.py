@@ -1,6 +1,7 @@
 """Tests de la barre de la suite et de l'index de recherche du site (make_suite_bar.py, docs/spec/publication.md
 § Barre de la suite et recherche) : python3 -m unittest discover -s kmp/tools -p 'test_*.py'."""
 import contextlib
+import html
 import io
 import json
 import pathlib
@@ -16,12 +17,21 @@ import make_site_pages as sp
 import make_suite_bar as sb
 from test_make_roadmap_page import DATA
 
+try:  # le générateur du site des spécifications et ses dépendances (wip/tools/requirements-site.txt)
+    import make_site
+except ImportError:
+    make_site = None
+
 NODE = shutil.which("node")
+needs_docs = unittest.skipUnless(make_site, "dépendances du site des spécifications absentes "
+                                            "(pip install --require-hashes -r wip/tools/requirements-site.txt)")
+FOREIGN = re.compile(r'<(?:script|link|img|iframe|source)\b[^>]*\b(?:src|href)="(?:https?:)?//|url\(["\']?(?:https?:)?//')
 
 
 def assembled(tmp):
     """Le site comme pages.yml l'assemble, sans Gradle ni réseau : site/, une application web factice, les pages
-    « Habitudes » et « Pomodoro », les pages utilisateur, une feuille de route d'exemple et le gabarit de la carte."""
+    « Habitudes » et « Pomodoro », les pages utilisateur, une feuille de route d'exemple, le gabarit de la carte et, si
+    ses dépendances sont là, le site des spécifications sous docs/."""
     out = pathlib.Path(tmp, "site")
     shutil.copytree(sb.ROOT / "site", out)
     (out / "preview").mkdir()
@@ -33,6 +43,10 @@ def assembled(tmp):
     for name, text in pages.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(text, encoding="utf-8")
+    if make_site:
+        for name, data in make_site.build(sb.ROOT, "0" * 40, "2026-12-18")[0].items():
+            (out / "docs" / name).parent.mkdir(parents=True, exist_ok=True)
+            (out / "docs" / name).write_bytes(data)
     return out
 
 
@@ -58,7 +72,7 @@ class SuiteBarTest(unittest.TestCase):
         feuille de style du site et la racine qui lui revient ; l'application web reste intacte ; les fichiers de la
         barre sont ceux du wip épinglé."""
         self.assertEqual(0, self.code, self.err)
-        pages = [p for p in sorted(self.out.rglob("*.html")) if p.relative_to(self.out).parts[0] not in sb.APP]
+        pages = [p for p in sorted(self.out.rglob("*.html")) if p.relative_to(self.out).parts[0] not in sb.APP + (sb.DOCS,)]
         names = {p.relative_to(self.out).as_posix() for p in pages}
         for expected in ("index.html", "de/index.html", "histoire/index.html", "en/story/index.html",
                          "en/privacy/index.html", "fonctionnalites/index.html", "en/roadmap/index.html",
@@ -79,23 +93,76 @@ class SuiteBarTest(unittest.TestCase):
         for name, text in sb.suite_bar.files().items():
             self.assertEqual(text, (self.out / name).read_text(encoding="utf-8"), name)
 
+    @needs_docs
+    def test_docs_pages_carry_the_generator_bar(self):
+        """Les pages du site des spécifications portent la barre du générateur (clé `site` de docs-site.json), une fois,
+        de Kairos, et l'étape n'y touche pas."""
+        built = make_site.build(sb.ROOT, "0" * 40, "2026-12-18")[0]
+        pages = sorted((self.out / sb.DOCS).rglob("*.html"))
+        self.assertGreater(len(pages), 70)
+        for page in pages:
+            name = page.relative_to(self.out / sb.DOCS).as_posix()
+            text = page.read_text(encoding="utf-8")
+            self.assertEqual(1, text.count('class="suite-bar"'), name)
+            self.assertIn('<div class="suite-bar" data-site="Kairos"', text, name)
+            self.assertEqual(built[name].decode("utf-8"), text, name)
+
+    def test_nothing_from_another_origin(self):
+        """Aucune page du site (pages du site des spécifications comprises) ne charge un script, une feuille de style,
+        une image ou une police d'un autre site."""
+        for page in sorted(self.out.rglob("*.html")):
+            if page.relative_to(self.out).parts[0] in sb.APP:
+                continue
+            self.assertIsNone(FOREIGN.search(page.read_text(encoding="utf-8")), page.relative_to(self.out))
+        for css in sorted(self.out.rglob("*.css")):
+            self.assertIsNone(FOREIGN.search(css.read_text(encoding="utf-8")), css.relative_to(self.out))
+
+    @needs_docs
+    def test_docs_index(self):
+        """L'index de la racine ne porte que les pages utilisateur ; celui de docs/ est celui du générateur, sans
+        langue, le texte de chaque entrée coupé à DOCS_TEXT caractères, moins de 1,5 Mo ; chaque adresse mène à une
+        page et une ancre du site des spécifications."""
+        root = json.loads((self.out / "search-index.json").read_text(encoding="utf-8"))
+        self.assertFalse([e["u"] for e in root if e["u"].startswith("docs/")])
+        raw = (self.out / sb.DOCS / "search-index.json").read_text(encoding="utf-8")
+        self.assertLess(len(raw.encode()), 1_500_000)
+        docs = json.loads(raw)
+        built = json.loads(make_site.build(sb.ROOT, "0" * 40, "2026-12-18")[0]["search-index.json"])
+        self.assertEqual([dict(e, x=e["x"][:sb.DOCS_TEXT]) for e in built], docs)
+        for e in docs:
+            self.assertNotIn("l", e)
+            self.assertNotRegex(e["u"], r"^([a-z][a-z0-9+.-]*:|/|\.\.)", e)
+            path, _, anchor = e["u"].partition("#")
+            page = (self.out / sb.DOCS / path / "index.html").read_text(encoding="utf-8")
+            if anchor:
+                self.assertIn(f'id="{html.escape(anchor)}"', page, e)
+        self.assertTrue(any(e["u"].startswith("spec/publication/") for e in docs))
+
     def test_page_without_the_bar_fails(self):
-        """Une page qui ne peut pas recevoir la barre (sans <body>, sans feuille de style, sans langue) fait échouer
-        l'étape, qui n'écrit rien."""
+        """Une page qui ne peut pas recevoir la barre (sans <body>, sans feuille de style, sans langue), ou une page de
+        docs/ sans exactement une barre de Kairos, fait échouer l'étape, qui n'écrit rien."""
         for page in ('<html lang="fr"><head><link rel="stylesheet" href="style.css"></head></html>',
                      '<html lang="fr"><head></head><body></body></html>',
                      '<html><head><link rel="stylesheet" href="style.css"></head><body></body></html>'):
-            with tempfile.TemporaryDirectory() as tmp:
-                out = pathlib.Path(tmp)
-                (out / "index.html").write_text("<!doctype html>\n<html lang=\"en\"><head><link rel=\"stylesheet\" "
-                                                "href=\"style.css\"></head><body><main></main></body></html>")
-                (out / "x").mkdir()
-                (out / "x" / "index.html").write_text(page)
-                code, err = run(out)
-                self.assertEqual(1, code, page)
-                self.assertIn("x/index.html", err)
-                self.assertFalse((out / "search-index.json").exists())
-                self.assertNotIn("suite-bar", (out / "index.html").read_text())
+            self.assert_fails("x/index.html", page)
+        bar = '<div class="suite-bar" data-site="Kairos" data-root="../">'
+        for page in ('<html lang="en"><head></head><body></body></html>', f'<html lang="en"><body>{bar}{bar}</body></html>',
+                     '<html lang="en"><body><div class="suite-bar" data-site="hermes" data-root="../"></body></html>'):
+            self.assert_fails("docs/index.html", page)
+
+    def assert_fails(self, name, page):
+        """L'étape lancée sur un site d'une page saine et de `page` échoue en la nommant et n'écrit rien."""
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp)
+            (out / "index.html").write_text("<!doctype html>\n<html lang=\"en\"><head><link rel=\"stylesheet\" "
+                                            "href=\"style.css\"></head><body><main></main></body></html>")
+            (out / name).parent.mkdir()
+            (out / name).write_text(page)
+            code, err = run(out)
+            self.assertEqual(1, code, page)
+            self.assertIn(name, err)
+            self.assertFalse((out / "search-index.json").exists())
+            self.assertNotIn("suite-bar", (out / "index.html").read_text())
 
     def test_index_format(self):
         """L'index suit le format commun (suite-bar § Business rules), en français et en anglais, sans la carte du
@@ -139,6 +206,19 @@ class SuiteBarTest(unittest.TestCase):
         self.assertEqual(total, kept)
         self.assertTrue(fr.startswith("pomodoro/"), fr)
         self.assertTrue(de.startswith("en/pomodoro/"), de)  # pas d'entrée allemande : l'anglais (R10 de suite-bar)
+
+    @needs_docs
+    @unittest.skipUnless(NODE, "node n'est pas installé")
+    def test_docs_engine_finds_the_specs(self):
+        """Le moteur de la barre, depuis une page du site des spécifications (lang="en"), trouve les specs françaises
+        sans langue dans l'index de docs/."""
+        script = sb.ROOT / "wip" / "tools" / "suite" / "suite.js"
+        program = (f"const w = require({json.dumps(str(script))}).wipSuite;"
+                   f"const raw = require('fs').readFileSync({json.dumps(str(self.out / sb.DOCS / 'search-index.json'))}, 'utf8');"
+                   "const index = w.prepare(JSON.parse(raw));"
+                   "console.log(JSON.stringify(w.search(w.language(index, 'en'), 'ordonnancement WSJF').map((h) => h.e.u)));")
+        urls = json.loads(subprocess.run([NODE, "-e", program], capture_output=True, text=True, check=True).stdout)
+        self.assertTrue(urls and urls[0].startswith("spec/ordonnancement/"), urls[:5])
 
     def test_stylesheet_honours_the_theme_choice(self):
         """style.css : rôles sombres sous le choix « dark », et sous le système sombre sauf choix « light » ; aucune

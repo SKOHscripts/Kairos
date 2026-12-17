@@ -1,4 +1,4 @@
-"""Vérifie le menu du site (docs/spec/publication.md § Menu du site) : chaque page versionnée porte les onze entrées, dans
+"""Vérifie le menu du site (docs/spec/publication.md § Menu du site) : chaque page versionnée porte les douze entrées, dans
 l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes (rangée `nav.menu` et bouton
 `details.menu-narrow`). La carte du code, générée depuis le gabarit code-map.html, est vérifiée par test_code_map_page.py ; les pages générées depuis
 `site/pages/` reprennent le menu de la page de téléchargement de leur langue (make_site_pages.py).
@@ -14,21 +14,21 @@ SOURCE = "https://github.com/SKOHscripts/Kairos"
 DONATE = "https://skohscripts.github.io/donate.github.io/"
 LABELS = {
     "fr": ["Télécharger", "Fonctionnalités", "Installer", "Feuille de route", "Apprentissage", "Réglages", "Histoire",
-           "Version web", "Carte du code", "Code source", "Soutenir"],
+           "Version web", "Carte du code", "Spécifications", "Code source", "Soutenir"],
     "en": ["Download", "Features", "Install", "Roadmap", "Machine learning", "Settings", "Story", "Web version",
-           "Code map", "Source code", "Support"],
+           "Code map", "Specifications", "Source code", "Support"],
     "es": ["Descargar", "Funciones (en inglés)", "Instalar (en inglés)", "Hoja de ruta (en inglés)",
            "Aprendizaje automático (en inglés)", "Ajustes (en inglés)", "Historia (en inglés)", "Versión web",
-           "Mapa del código", "Código fuente", "Apoyar"],
+           "Mapa del código", "Especificaciones", "Código fuente", "Apoyar"],
     "de": ["Herunterladen", "Funktionen (auf Englisch)", "Installieren (auf Englisch)", "Fahrplan (auf Englisch)",
            "Maschinelles Lernen (auf Englisch)", "Einstellungen (auf Englisch)", "Geschichte (auf Englisch)",
-           "Webversion", "Code-Karte", "Quellcode", "Unterstützen"],
+           "Webversion", "Code-Karte", "Spezifikationen", "Quellcode", "Unterstützen"],
     "ru": ["Скачать", "Возможности (на английском)", "Установка (на английском)", "Дорожная карта (на английском)",
            "Машинное обучение (на английском)", "Настройки (на английском)", "История (на английском)", "Веб-версия",
-           "Карта кода", "Исходный код", "Поддержать"],
+           "Карта кода", "Спецификации", "Исходный код", "Поддержать"],
     "it": ["Scarica", "Funzionalità (in inglese)", "Installare (in inglese)", "Tabella di marcia (in inglese)",
            "Apprendimento automatico (in inglese)", "Impostazioni (in inglese)", "Storia (in inglese)", "Versione web",
-           "Mappa del codice", "Codice sorgente", "Sostieni"],
+           "Mappa del codice", "Specifiche", "Codice sorgente", "Sostieni"],
 }
 # Les pages utilisateur générées (make_site_pages.py, make_roadmap_page.py), dans l'ordre du menu : dossier français,
 # dossier anglais (celui des quatre autres langues).
@@ -53,7 +53,7 @@ def expected(page):
     lang, up, story, current = PAGES[page]
     download = "./" if current == 0 else "../"
     users = [up + (fr if lang == "fr" else en) for fr, en in USER_PAGES]
-    hrefs = [download, *users, story, up + "@@WEB@@", up + "code/", SOURCE, DONATE]
+    hrefs = [download, *users, story, up + "@@WEB@@", up + "code/", up + "docs/", SOURCE, DONATE]
     return [(label, href, i == current) for i, (label, href) in enumerate(zip(LABELS[lang], hrefs))]
 
 

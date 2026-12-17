@@ -21,12 +21,12 @@ class CodeMapPageTest(unittest.TestCase):
         self.assertIn("../fonts/roboto_regular.ttf", self.page)
 
     def test_carries_the_site_menu(self):
-        # Les onze entrées du menu du site (publication.md § Menu du site), deux fois (rangée et bouton), « Code map »
+        # Les douze entrées du menu du site (publication.md § Menu du site), deux fois (rangée et bouton), « Code map »
         # courant ; « Web version » reçoit app/ ou preview/ de pages.yml, comme les autres pages.
         for label, href in [("Download", "../en/"), ("Features", "../en/features/"), ("Install", "../en/install/"),
                             ("Roadmap", "../en/roadmap/"), ("Machine learning", "../en/machine-learning/"),
                             ("Settings", "../en/settings/"), ("Story", "../en/story/"), ("Web version", "../@@WEB@@"),
-                            ("Code map", "./")]:
+                            ("Code map", "./"), ("Specifications", "../docs/")]:
             self.assertEqual(2, self.page.count(f'href="{href}"'), label)
         self.assertEqual(2, self.page.count('href="./" aria-current="page">Code map<'))
 

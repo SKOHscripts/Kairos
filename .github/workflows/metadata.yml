@@ -2,7 +2,7 @@
 # sur chaque PR et chaque push sur main, sans filtre de chemins (rien ne leur échappe). Deux jobs parallèles :
 # - metadata : fiches, page et README (docs/spec/publication.md § Vérification continue), menu du site, tests des scripts
 #   de kmp/tools/, copies des fichiers partagés de la suite, épingle du sous-module wip et citations des specs
-#   (docs/spec/carte-du-code.md) ;
+#   (docs/spec/carte-du-code.md), site des spécifications (docs/spec/publication.md § Site des spécifications) ;
 # - version : la version que main doit porter et quand publier (docs/spec/distribution.md § Version attendue).
 name: Kairos checks
 
@@ -50,6 +50,13 @@ jobs:
       - run: python3 kmp/tools/make_site_pages.py --check
       # Identité de l'app figée (docs/spec/distribution.md § Identité de l'app).
       - run: python3 kmp/tools/validate_identity.py
+      # Site des spécifications (docs/spec/publication.md § Site des spécifications) : dépendances figées du générateur de
+      # wip, puis liens, ancres, citations et images vérifiés ; les tests de kmp/tools/ construisent aussi ce site.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --require-hashes -r wip/tools/requirements-site.txt
+      - run: python3 wip/tools/make_site.py --check
       # Scripts de kmp/tools/ (nettoyage des artefacts, carte du code, version attendue…).
       - run: python3 -m unittest discover -s kmp/tools -p 'test_*.py'
 
