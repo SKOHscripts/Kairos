@@ -4,7 +4,7 @@ _Rôle : laisser Kairos pour le bureau télécharger, vérifier et installer lui
 mises à jour ouvre seulement la page de la release sur GitHub. Fichiers existants touchés : `core/updates/UpdateCheck.kt`,
 `core/model/Settings.kt`, `core/sync/SyncScope.kt`, `core/settings/SettingsForm.kt`, `desktopApp/.../DesktopUpdates.kt`,
 `desktopApp/.../DesktopServices.kt`, `desktopApp/.../Main.kt`, `ui/.../app/Updates.kt`, `ui/.../settings/SettingsScreen.kt`, textes.
-Nouveaux fichiers (noms proposés) : `core/updates/ReleaseAssets.kt`, `desktopApp/.../UpdateInstaller.kt`, `desktopApp/.../UpdateVerifier.kt`.
+Nouveaux fichiers (noms proposés) : core/updates/ReleaseAssets.kt, desktopApp/.../UpdateInstaller.kt, desktopApp/.../UpdateVerifier.kt (jamais créés).
 Tests : voir § Critères de succès ; tous les noms de tests de cette spec sont proposés._
 
 État : issue #249, proposée par @pyroMain404 (PR #250). Spécifiée le 2026-11-19, jamais implémentée. **Abandonnée le 2026-12-01**

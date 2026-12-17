@@ -5,7 +5,7 @@ _Rôle : ce que chaque membre peut faire (capacité), ce qu'on lui a confié
 déterministe qui dit quand chaque tâche devrait finir, et la suggestion de
 répartition du backlog. Fichiers prévus : `kmp/core/.../core/team/`
 (`Capacity.kt`, `Effort.kt`, `LoadPlan.kt`, `AssignmentSuggestion.kt`),
-`kmp/ui/.../team/` (`TeamMembersScreen.kt`, `MemberSheet.kt`,
+`kmp/ui/.../team/` (`TeamMembersScreen.kt`, `MemberSheetContent.kt`,
 `LoadBar.kt`, `SuggestionSheet.kt`). Les prévisions probabilistes sont dans
 `equipe-simulation.md`, qui réutilise ces calculs._
 

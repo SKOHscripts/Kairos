@@ -153,7 +153,7 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
 
 ### Exemples (`ExampleData.snapshot(aujourd'hui, maintenant, langue)`)
 
-Le jeu de `app/tasks_seed.py`, dates relatives à `aujourd'hui`, traduit
+Le jeu de app/tasks_seed.py de la version Python, dates relatives à `aujourd'hui`, traduit
 (français, anglais) : dix tâches (une P0 à échéance à J+2, une P1 à J+7, une
 épinglée à 9 h 30, une mère et deux sous-tâches, un bloqueur et la tâche qu'il
 bloque, une tâche à traiter sans priorité ni points, une programmée à J+7),

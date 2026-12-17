@@ -829,7 +829,7 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   `{"compatible": {"hermes": "*"}}` tant que Kairos ne dépend pas de HERMES, validé par
   `wip/tools/versions.py suite --tool kairos`, décision 0005 de SKOHscripts/wip) et `version` (§ Version attendue).
 - `labels.yml` (« Kairos labels », chaque lundi et à la demande, 2026-12-14, #312) : applique les labels communs de la
-  suite (`wip/.github/labels.json`, à l'épingle) avec `wip/tools/apply_labels.py` et le `GITHUB_TOKEN` du dépôt
+  suite (`wip/.github/labels.json`, à l'épingle) avec le script apply_labels.py du sous-module `wip` et le `GITHUB_TOKEN` du dépôt
   (`issues: write`) ; crée ou met à jour, ne supprime jamais (les labels de domaine restent).
   Quelques secondes chacun : sans filtre de chemins, rien ne leur échappe.
 - `pages.yml` : ne se déclenche plus pour `kmp/androidApp/**`, `kmp/desktopApp/**` ni `kmp/tools/**`, sans effet sur la page.

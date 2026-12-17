@@ -62,7 +62,7 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
 
 ### Success criteria
 
-- R1, R2: the generator's tests in wip (`tools/test_make_code_map.py` of SKOHscripts/wip), and its parity check on
+- R1, R2: the generator's tests in wip (tools/test_make_code_map.py of SKOHscripts/wip), and its parity check on
   this repository on 2026-12-14 (same packages, files, declarations and spec links as the former generator).
 - R3: placeholders, no third-party resource, the menu
   (`kmp/tools/test_code_map_page.py::CodeMapPageTest::test_holds_the_generator_placeholders`,
@@ -81,8 +81,8 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
 
 ### Design
 
-- The generator, `wip/tools/make_code_map.py`, at the pinned commit of the `wip` submodule, reads `code-map.json`.
-- `kmp/tools/code-map.html`: the former page of `kmp/tools/make_code_map.py` (fonts, palette of the charter, header,
+- The generator of the suite (make_code_map.py, in the `wip` submodule), at the pinned commit, reads `code-map.json`.
+- `kmp/tools/code-map.html`: the former page of kmp/tools/make_code_map.py (fonts, palette of the charter, header,
   menu, search script), turned into a template.
 - `pages.yml`, step "Carte du code": checkout with `submodules: true`, then
   `python3 wip/tools/make_code_map.py --html "$RUNNER_TEMP/site/code/index.html" --stamp "$GITHUB_SHA"`, then `@@WEB@@`
@@ -103,8 +103,8 @@ None.
 
 | Req. | Code | Tests |
 |------|------|-------|
-| R1 | `code-map.json` | wip `tools/test_make_code_map.py` |
-| R2 | `code-map.json`, `kmp/tools/code-map.html` | wip `tools/test_make_code_map.py` |
+| R1 | `code-map.json` | wip tools/test_make_code_map.py |
+| R2 | `code-map.json`, `kmp/tools/code-map.html` | wip tools/test_make_code_map.py |
 | R3 | `kmp/tools/code-map.html` | `kmp/tools/test_code_map_page.py::CodeMapPageTest` |
 | R4 | `.github/workflows/pages.yml` | the workflow run |
 
@@ -132,4 +132,4 @@ None.
 ### Impacts on existing specs
 
 - `publication.md` § Menu du site: the menu of the code map is checked by `test_code_map_page.py`.
-- `architecture.md` § tools: `code-map.html` replaces `make_code_map.py`.
+- `architecture.md` § tools: `code-map.html` replaces make_code_map.py.

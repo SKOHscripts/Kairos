@@ -214,7 +214,7 @@ Depuis le jalon E1 de l'espace Équipe, la veille du chrono (`ChronoWatcher`) et
 
 ### Calcul (`core`, pur)
 
-- `TimeTracking` (portage de `app/tasks_time.py`) : `sessionMinutes`
+- `TimeTracking` (portage de app/tasks_time.py de la version Python) : `sessionMinutes`
   (minutes entières, jamais négatives, une session ouverte court jusqu'à
   maintenant), `spentMinutesByTask` (sessions **plus** saisie manuelle **plus** temps
   rapporté par un membre, `reportedMinutes`, `equipe-echanges.md`),

@@ -11,6 +11,8 @@ migration `19.sqm`, `KairosRepository`), `ui/app/{CalDavClient,OnlineGate,TaskCo
 `FeatureCatalog` (carte `caldavTasks`). Tests : `VTodoTest`, `IcsWriterTest`, `TaskInboxTest`, `TaskMirrorTest`, `CalDavTaskClientTest`,
 `TaskConnectionRepositoryTest`, `NetworkIsolationTest`, `TeamIsolationTest`, `ExportCodecTest`, `FeatureCatalogTest`._
 
+Status: not implemented, planned for 4.11.0 (the generator of the suite skips the citations of such a spec, `wip/docs/spec/code-map.md` R3).
+
 État : issue [#325](https://github.com/SKOHscripts/Kairos/issues/325) (retour d'un utilisateur, Radicale + DAVx5 + GNOME Agenda).
 **Spécifiée le 2026-12-12, non implémentée.** Décision du propriétaire du même jour : la boîte de réception (T1), **puis** le miroir (T2),
 qui **rouvre** le principe 4 de `connexions-en-ligne.md` (« rien ne sort par une connexion ») et la ligne « tâches et contacts : non »
