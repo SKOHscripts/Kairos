@@ -6,7 +6,8 @@ GitHub. Fichiers couverts : `fastlane/metadata/android/` (fiches FR/EN),
 `Main.kt`, `kmp/tools/validate_fastlane.py`, `kmp/tools/fdroid_check.sh`,
 `kmp/tools/make_app_icons.py` (icônes des fiches et de la page, aperçu des liens `site/og/`), `kmp/tools/make_badges.py` et
 `validate_badges.py` (boutons de téléchargement, `site/badges/`), `kmp/tools/validate_og.py` (aperçu des liens),
-`kmp/tools/validate_menu.py` (menu du site), `fdroid/com.skohscripts.kairos.yml`, `fdroid/README.md`, `site/` (dont la
+`kmp/tools/validate_menu.py` (menu du site), `kmp/tools/make_suite_bar.py` et `kmp/tools/test_make_suite_bar.py` (barre de
+la suite et index de recherche), `fdroid/com.skohscripts.kairos.yml`, `fdroid/README.md`, `site/` (dont la
 politique de confidentialité `site/en/privacy/`),
 `.github/workflows/fdroid-check.yml`, `.github/workflows/metadata.yml`, `.github/workflows/pages.yml`. Versions,
 construction et releases : `distribution.md`._
@@ -52,6 +53,11 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
   (rien), où vivent les données, **chaque** connexion réseau que l'application peut ouvrir, à qui, et comment la couper,
   les services tiers (GitHub, magasins, sauvegarde d'Android), comment effacer ses données, et un contact (les issues
   GitHub). En anglais seulement pour l'instant (choix du propriétaire du 2026-11-25).
+- **Barre de la suite [wip]** (2026-12-17, #315) : chaque page du site porte en tête la barre commune de la suite (spec
+  `suite-bar.md` de SKOHscripts/wip) : liens vers le portail [wip], HERMES et Kairos (la page courante), une recherche
+  dans les trois sites et un choix clair ou sombre partagé par les trois. Tout le site suit ce choix, ou le réglage du
+  système tant qu'il n'y en a pas ; la recherche de la barre, sur le portail comme sur chaque site qui la porte,
+  trouve les pages de Kairos.
 
 ### Boutons de téléchargement (3.12.0)
 
@@ -120,6 +126,9 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   connexions de calendrier) y figure, et elle ne cite aucune connexion inexistante. Toute nouvelle connexion réseau la
   met à jour dans le même changement (relecture, pas de test automatique) ; le menu y est vérifié par
   `validate_menu.py`.
+- Une page du site sans la barre de la suite fait échouer la publication ; l'index de recherche suit le format commun,
+  ne mène qu'à des pages et des ancres qui existent et pèse moins de 1,5 Mo ; le site honore le choix de thème
+  (`kmp/tools/test_make_suite_bar.py`).
 
 ### Hors périmètre
 
@@ -418,8 +427,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   la carte du code), **Carte du code** (`code/`), **Code source** (le dépôt GitHub), **Soutenir** (la page de
   don, la même que l'application, `soutien.md`). L'entrée de la page affichée porte `aria-current="page"`.
   - Forme : à 720 px et plus, une rangée de liens dans l'en-tête ; en dessous, un **bouton « Menu »** (icône Material
-    Symbols `menu`, SVG en ligne) qui déplie la liste (`<details>` / `<summary>`), sans JavaScript, comme le reste du
-    site. Les deux formes sont dans la page, l'une cachée par CSS selon la largeur ; cibles de 48 px.
+    Symbols `menu`, SVG en ligne) qui déplie la liste (`<details>` / `<summary>`), sans JavaScript (seule la barre de la
+    suite en emploie, § Barre de la suite). Les deux formes sont dans la page, l'une cachée par CSS selon la largeur ; cibles de 48 px.
   - Libellés (les cinq pages utilisateur entre Télécharger et Histoire, `LABELS` de `validate_menu.py`) : FR
     Télécharger, Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du
     code, Code source, Soutenir ; EN Download, Features, Install, Roadmap, Machine learning, Settings, Story, Web
@@ -487,12 +496,55 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   le gabarit `tools/code-map.html` et les scripts des pages générées), `code-map.json`, l'épingle `wip`, `docs/spec/**`, `site/**`, `fastlane/**` ou `pages.yml` ; release publiée à la main ; **fin du workflow « Kairos 3
   release »** ; lancement manuel.
 
+### Barre de la suite et recherche (`kmp/tools/make_suite_bar.py`, 2026-12-17, #315)
+
+- **Pages** : toutes les pages HTML du site assemblé, versionnées (les six pages de téléchargement, les deux pages
+  « histoire », la politique de confidentialité) comme générées (pages utilisateur, feuille de route, « Habitudes »,
+  « Pomodoro », carte du code), sauf `preview/` et `app/` (l'application web, pas des pages du site).
+- **Un seul mécanisme** : `python3 kmp/tools/make_suite_bar.py <site>`, étape « Barre de la suite » de `pages.yml`, la
+  dernière qui touche aux pages (après la feuille de route). Dans chaque page, `suite_bar.head(racine)` juste avant sa
+  première feuille de style (`<link rel="stylesheet">`, ou le `<style>` de la carte du code) et
+  `suite_bar.bar("Kairos", langue, racine)` juste après `<body>` ; racine : le chemin relatif de la racine du site
+  (`./`, `../`, `../../`) ; langue : le `<html lang>` de la page. Une page sans `<html lang>`, sans `<body>`, sans
+  feuille de style, ou qui porte déjà la barre, fait échouer l'étape, qui n'écrit alors rien : aucune page ne part sans
+  la barre. Les sources (`site/`, gabarits des scripts) ne la portent pas : comme le menu des pages générées, elle
+  n'existe que dans le site assemblé.
+- **Fichiers** : ceux de `suite_bar.files()` (`suite/suite.css`, `suite/suite.js`), lus dans le sous-module `wip` à la
+  version épinglée et écrits sous `suite/` à la racine du site par la même étape ; jamais recopiés dans le dépôt,
+  jamais chargés depuis un autre site.
+- **Textes** : ceux de wip, en français ou en anglais selon la page ; sur les pages en espagnol, allemand, russe et
+  italien, la barre est en anglais (R5 de `suite-bar.md` : wip n'a de textes qu'en anglais et en français).
+- **Thème** : `style.css` et le gabarit de la carte du code (`carte-du-code.md`) donnent les rôles clairs par défaut, et
+  les rôles sombres (`KairosDarkColors` de `make_theme.py`) sous `:root[data-theme="dark"]` et, dans
+  `@media (prefers-color-scheme: dark)`, sous `:root:not([data-theme="light"])` ; `color-scheme: light dark` sur
+  `:root`. Le survol des boutons passe par des variables (`--md-hover`, `--md-primary-hover`). Le seul contrôle du
+  thème est celui de la barre : le site n'en avait pas. Le choix est gardé dans le stockage local du navigateur (clé
+  `wip-theme`, commune aux trois sites) ; la politique de confidentialité le dit, ainsi que la lecture des index des
+  deux autres sites de la suite, à la même adresse, quand on cherche.
+- **Sans JavaScript** : la barre montre le nom et ses deux liens, ni recherche ni bouton de thème ; les pages suivent
+  le système. Le menu reste sans JavaScript.
+- **Index de recherche** (`search-index.json` à la racine du site, format de `suite-bar.md` § Business rules), écrit
+  par la même étape : une entrée par section de titre (`h1` à `h3`) du `<main>` de chaque page française et anglaise,
+  sauf la carte du code. `u` : le dossier de la page, plus `#id` quand le titre a un `id` (les pages générées en ont ;
+  les pages écrites à la main presque jamais, et le résultat mène alors en haut de la page) ; `p` : le `<title>` ;
+  `s` : l'entrée courante du menu, ou le `<title>` pour une page hors menu (« Habitudes », « Pomodoro »,
+  confidentialité) ; `h` : le titre de la section (celui de la page pour le texte qui précède le premier titre) ; `x` :
+  son texte, sans balise, script ni style, espaces réduits ; `i` : vide ; `l` : la langue. Une section sans ancre et
+  sans texte n'a pas d'entrée. Ordre : celui des chemins des pages.
+- **Vérifications** (`test_make_suite_bar.py`, dans `unittest discover` de « Kairos checks ») : sur un site assemblé
+  sans Gradle ni réseau (`site/`, pages utilisateur, « Habitudes » et « Pomodoro », feuille de route d'exemple,
+  gabarit de la carte du code), chaque page porte la barre une fois, en tête de `<body>`, son en-tête avant la feuille
+  de style, et `preview/` reste intact ; une page sans `<body>` fait échouer l'étape sans rien écrire ; l'index suit le
+  format, chaque `u` mène à une page et une ancre qui existent, il pèse moins de 1,5 Mo, et le moteur de la barre
+  (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; `style.css` honore le choix.
+
 ### Politique de confidentialité (`site/en/privacy/index.html`, 2026-11-25, #215)
 
 - Page **anglaise seule**, HTML et CSS seuls (`style.css`, bloc « Page histoire » réutilisé : `main class="story"`,
   `ul.plain`), même en-tête et même menu que la page « histoire » anglaise, **sans entrée courante** (elle n'est pas une
   entrée du menu, comme les pages « Habitudes »). Seul marqueur : `@@WEB@@` du menu, remplacé par `pages.yml` avec ceux des
-  pages « histoire ». Aucune ressource tierce, aucun cookie, aucun script.
+  pages « histoire ». Aucune ressource tierce, aucun cookie ; seul script, celui de la barre de la suite (§ Barre de la
+  suite), dont la page dit le choix de thème gardé dans le navigateur (« Last updated » du 2026-12-17).
 - On y arrive par le pied de page de la page de téléchargement anglaise (« privacy policy ») et par l'adresse donnée au
   Microsoft Store ; les autres langues n'ont pas de lien tant que la page n'est pas traduite.
 - Plan : en bref (rien de collecté, ni compte, ni publicité, ni mesure d'audience, ni rapport de plantage envoyé) ; où
@@ -595,6 +647,22 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   dossier `en/privacy/` comme `en/story/`, pour une adresse sans `.html`. Contact : les issues GitHub, pas d'adresse
   e-mail publique. Écartés : un fichier `PRIVACY.md` du dépôt (GitHub l'affiche, mais hors du site et sans le menu) et
   une page générée depuis le code (les usages du réseau sont peu nombreux et décrits en spec).
+- **Barre de la suite ajoutée au site assemblé** (2026-12-17, #315) : une étape après toutes les autres, qui voit
+  toutes les pages, écrites à la main ou générées. Écartés : coller le balisage dans les neuf pages versionnées (une
+  seconde copie du balisage de suite_bar.py de wip, que `suite-bar.md` refuse) ; un appel dans chacun des quatre générateurs, plus les
+  pages à la main (cinq endroits à tenir d'accord).
+- **Index en français et en anglais seulement** (2026-12-17) : la barre ne se rabat sur l'anglais que si l'index n'a
+  aucune entrée dans la langue de la page (R10 de `suite-bar.md`). Indexer les pages espagnoles, allemandes, russes et
+  italiennes (téléchargement, « Habitudes », « Pomodoro ») cacherait à leurs lecteurs les pages utilisateur anglaises,
+  celles où leur menu les envoie. Écarté : les six langues.
+- **Carte du code hors de l'index** (2026-12-17) : une seule section de milliers de noms de paquets, de fichiers et de
+  déclarations, qui noierait les résultats et le budget ; la page a son propre filtre, et le site des specs (#314) est
+  la recherche des développeurs. Elle porte la barre comme les autres pages.
+- **Un thème sombre pour le site** (2026-12-17) : sans lui, le bouton de la barre n'aurait changé que la barre. Les
+  couleurs sont les rôles sombres générés de l'application, pas un nouveau dessin. Écarté : laisser le site clair seul.
+- **Pas d'`id` ajouté aux titres des pages écrites à la main** (2026-12-17) : leurs résultats mènent en haut de la page.
+  Écarté pour ce changement : toucher aux neuf pages versionnées pour des ancres.
+
 - **Pas d'IzzyOnDroid** : la demande d'inclusion envoyée pour la 3.0.0 a été
   refusée le 2026-09-30, en raison de la part d'IA dans le développement de
   Kairos. F-Droid et les releases GitHub restent les deux canaux Android ;

@@ -18,6 +18,28 @@
   --md-on-surface-variant: #44464F;
   --md-outline: #757780;
   --md-outline-variant: #C5C6D0;
+  --md-hover: rgba(72, 93, 146, 0.08);
+  --md-primary-hover: #3E5283;
+  color-scheme: light dark;
+}
+/* Thème sombre (publication.md § Barre de la suite et recherche) : rôles de KairosDarkColors (make_theme.py), sous le
+   choix « sombre » de la barre de la suite, et sous le réglage sombre du système sauf choix « clair ». Les deux blocs
+   doivent rester identiques. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --md-primary: #B1C5FF; --md-on-primary: #172E60; --md-primary-container: #304578;
+    --md-on-primary-container: #DAE2FF; --md-secondary-container: #404659; --md-surface: #121318;
+    --md-surface-container-low: #1A1B21; --md-surface-container-high: #282A2F; --md-on-surface: #E2E2E9;
+    --md-on-surface-variant: #C5C6D0; --md-outline: #8F9099; --md-outline-variant: #44464F;
+    --md-hover: rgba(177, 197, 255, 0.08); --md-primary-hover: #A5B9F2;
+  }
+}
+:root[data-theme="dark"] {
+  --md-primary: #B1C5FF; --md-on-primary: #172E60; --md-primary-container: #304578;
+  --md-on-primary-container: #DAE2FF; --md-secondary-container: #404659; --md-surface: #121318;
+  --md-surface-container-low: #1A1B21; --md-surface-container-high: #282A2F; --md-on-surface: #E2E2E9;
+  --md-on-surface-variant: #C5C6D0; --md-outline: #8F9099; --md-outline-variant: #44464F;
+  --md-hover: rgba(177, 197, 255, 0.08); --md-primary-hover: #A5B9F2;
 }
 
 * { box-sizing: border-box; }
@@ -116,8 +138,8 @@ h2 { font-size: 22px; line-height: 28px; font-weight: 500; margin: 40px 0 16px; 
   font-weight: 500; font-size: 14px; text-decoration: none; text-align: center;
 }
 .button.filled { background: var(--md-primary); border-color: var(--md-primary); color: var(--md-on-primary); }
-.button:hover { background: rgba(72, 93, 146, 0.08); }
-.button.filled:hover { background: #3E5283; }
+.button:hover { background: var(--md-hover); }
+.button.filled:hover { background: var(--md-primary-hover); }
 .small { font-size: 12px; line-height: 16px; color: var(--md-on-surface-variant); }
 .nowrap { white-space: nowrap; }
 

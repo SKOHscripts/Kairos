@@ -14,15 +14,18 @@
 @font-face { font-family: Roboto; src: url("../fonts/roboto_bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
 :root { --bg: #FAF8FF; --surface: #FFFFFF; --text: #1A1B21; --muted: #44464F; --line: #C5C6D0; --edge: #C5C6D0;
   --primary: #485D92; --on-primary: #FFFFFF; --soft: #DAE2FF; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #121318; --surface: #1A1B21; --text: #E3E2E9; --muted: #C5C6D0;
-  --line: #44464F; --edge: #44464F; --primary: #B1C5FF; --on-primary: #182E60; --soft: #304578; } }
+/* Sombre sous le choix de la barre de la suite, ou sous le système sauf choix « clair » (carte-du-code.md R3). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121318; --surface: #1A1B21; --text: #E3E2E9;
+  --muted: #C5C6D0; --line: #44464F; --edge: #44464F; --primary: #B1C5FF; --on-primary: #182E60; --soft: #304578; } }
+:root[data-theme="dark"] { --bg: #121318; --surface: #1A1B21; --text: #E3E2E9; --muted: #C5C6D0; --line: #44464F;
+  --edge: #44464F; --primary: #B1C5FF; --on-primary: #182E60; --soft: #304578; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 Roboto, system-ui, sans-serif; }
 main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { font-size: 28px; font-weight: 500; margin: 0 0 8px; }
 p.lead { color: var(--muted); margin: 0 0 16px; max-width: 760px; }
 a { color: var(--primary); }
-input[type=search] { width: 100%; max-width: 480px; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+#q { width: 100%; max-width: 480px; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
   border-radius: 4px; background: var(--surface); color: var(--text); min-height: 48px; }
 .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 16px 0 24px; }
 svg text { font: 12px Roboto, system-ui, sans-serif; fill: var(--text); }
