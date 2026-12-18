@@ -1,9 +1,9 @@
-// GÉNÉRÉ par kmp/tools/make_holidays.py (python-holidays 0.109, années 2000-2050) : ne pas éditer.
+// GÉNÉRÉ par kmp/tools/make_holidays.py (python-holidays 0.111, années 2000-2050) : ne pas éditer.
 package com.skohscripts.kairos.core.engine
 
 /** Fériés nationaux par pays (docs/spec/jours-feries.md) : une ligne par année, « AAAA MMJJ MMJJ … ». */
 internal object HolidayTable {
-    const val SOURCE = "python-holidays 0.109"
+    const val SOURCE = "python-holidays 0.111"
     const val FIRST_YEAR = 2000
     const val LAST_YEAR = 2050
 
@@ -434,7 +434,7 @@ internal object HolidayTable {
 """,
         "IE" to """
 2000 0101 0317 0424 0501 0605 0807 1030 1225 1226
-2001 0101 0317 0416 0507 0604 0806 1029 1225 1226
+2001 0101 0317 0416 0507 0604 0806 0914 1029 1225 1226
 2002 0101 0317 0401 0506 0603 0805 1028 1225 1226
 2003 0101 0317 0421 0505 0602 0804 1027 1225 1226
 2004 0101 0317 0412 0503 0607 0802 1025 1225 1226
@@ -444,7 +444,7 @@ internal object HolidayTable {
 2008 0101 0317 0324 0505 0602 0804 1027 1225 1226
 2009 0101 0317 0413 0504 0601 0803 1026 1225 1226
 2010 0101 0317 0405 0503 0607 0802 1025 1225 1226
-2011 0101 0317 0425 0502 0606 0801 0914 1031 1225 1226
+2011 0101 0317 0425 0502 0606 0801 1031 1225 1226
 2012 0101 0317 0409 0507 0604 0806 1029 1225 1226
 2013 0101 0317 0401 0506 0603 0805 1028 1225 1226
 2014 0101 0317 0421 0505 0602 0804 1027 1225 1226
