@@ -7,7 +7,7 @@ GitHub. Fichiers couverts : `fastlane/metadata/android/` (fiches FR/EN),
 `kmp/tools/make_app_icons.py` (icônes des fiches et de la page, aperçu des liens `site/og/`), `kmp/tools/make_badges.py` et
 `validate_badges.py` (boutons de téléchargement, `site/badges/`), `kmp/tools/validate_og.py` (aperçu des liens),
 `kmp/tools/validate_menu.py` (menu du site), `kmp/tools/make_suite_bar.py` et `kmp/tools/test_make_suite_bar.py` (barre de
-la suite et index de recherche), `fdroid/com.skohscripts.kairos.yml`, `fdroid/README.md`, `site/` (dont la
+la suite et index de recherche), `docs-site.json` (site des spécifications), `fdroid/com.skohscripts.kairos.yml`, `fdroid/README.md`, `site/` (dont la
 politique de confidentialité `site/en/privacy/`),
 `.github/workflows/fdroid-check.yml`, `.github/workflows/metadata.yml`, `.github/workflows/pages.yml`. Versions,
 construction et releases : `distribution.md`._
@@ -58,6 +58,11 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
   dans les trois sites et un choix clair ou sombre partagé par les trois. Tout le site suit ce choix, ou le réglage du
   système tant qu'il n'y en a pas ; la recherche de la barre, sur le portail comme sur chaque site qui la porte,
   trouve les pages de Kairos.
+- **Site des spécifications** (décision du propriétaire du 2026-12-17, #314) : les specs de Kairos sont publiées sous
+  `https://skohscripts.github.io/Kairos/docs/`, avec la barre de la suite ; l'entrée « Spécifications » du menu y mène
+  depuis toutes les pages. La recherche de la barre les trouve depuis les pages des spécifications seulement : depuis
+  les pages utilisateur, le portail et HERMES, elle ne trouve que les pages utilisateur (limite connue, § Barre de la
+  suite et recherche). La page de téléchargement ne change pas, sauf cette entrée du menu.
 
 ### Boutons de téléchargement (3.12.0)
 
@@ -128,6 +133,10 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `validate_menu.py`.
 - Une page du site sans la barre de la suite fait échouer la publication ; l'index de recherche suit le format commun,
   ne mène qu'à des pages et des ancres qui existent et pèse moins de 1,5 Mo ; le site honore le choix de thème
+  (`kmp/tools/test_make_suite_bar.py`).
+- Le site des spécifications se construit sans erreur (`make_site.py --check` dans « Kairos checks ») ; chacune de ses
+  pages porte la barre une fois et ne charge rien d'un autre site ; son index (`docs/search-index.json`) mène à des
+  pages et des ancres qui existent et pèse moins de 1,5 Mo, et l'index de la racine n'a aucune entrée sous `docs/`
   (`kmp/tools/test_make_suite_bar.py`).
 
 ### Hors périmètre
@@ -414,33 +423,37 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 - **Page « Pomodoro » (4.7.0, `pauses-pomodoro.md` § Site)** : générée par le même script depuis `PomodoroScience.kt`, en
   six langues (`pomodoro/`, `<langue>/pomodoro/`), même menu, pas une entrée du menu ; liée depuis la puce « Pauses au bon
   moment » de la page Fonctionnalités.
-- **Menu du site (2026-11-15, demande du propriétaire ; onze entrées depuis le 2026-12-06, `site-utilisateur.md`)** :
+- **Menu du site (2026-11-15, demande du propriétaire ; onze entrées depuis le 2026-12-06, `site-utilisateur.md` ;
+  douze depuis le 2026-12-18, #314)** :
   toutes les pages du site (les six pages de téléchargement, les deux pages « histoire », la carte du code `code/`, les
   pages « Habitudes », la politique de confidentialité et les pages utilisateur de `site-utilisateur.md`) portent dans
-  leur en-tête le même menu, dans la langue de la page, à côté du sélecteur de langue qui ne change pas. Onze entrées,
+  leur en-tête le même menu, dans la langue de la page, à côté du sélecteur de langue qui ne change pas. Douze entrées,
   dans cet ordre : **Télécharger** (la page de téléchargement de la langue), **Fonctionnalités**, **Installer**,
   **Feuille de route**, **Apprentissage**, **Réglages** (les pages utilisateur de la langue, `fonctionnalites/`…
   en français, `en/features/`… en anglais ; en espagnol, allemand, russe et italien, les pages anglaises, libellé
   suivi de la langue, `hreflang="en"`, jusqu'à leur traduction, #323), **Histoire** (la page « histoire » de la langue ; en espagnol, allemand, russe et italien,
   la page anglaise, libellé suivi de la langue, `hreflang="en"`), **Version web** (`app/`, ou `preview/` tant qu'aucune
   version stable n'existe : le marqueur `@@WEB@@` que `pages.yml` remplace, aussi dans les pages « histoire » et dans
-  la carte du code), **Carte du code** (`code/`), **Code source** (le dépôt GitHub), **Soutenir** (la page de
+  la carte du code), **Carte du code** (`code/`), **Spécifications** (`docs/`, le site des spécifications, § Site des spécifications ; sans
+  mention de langue, comme la carte du code : l'habillage est anglais, les specs surtout en français), **Code source**
+  (le dépôt GitHub), **Soutenir** (la page de
   don, la même que l'application, `soutien.md`). L'entrée de la page affichée porte `aria-current="page"`.
   - Forme : à 720 px et plus, une rangée de liens dans l'en-tête ; en dessous, un **bouton « Menu »** (icône Material
     Symbols `menu`, SVG en ligne) qui déplie la liste (`<details>` / `<summary>`), sans JavaScript (seule la barre de la
     suite en emploie, § Barre de la suite). Les deux formes sont dans la page, l'une cachée par CSS selon la largeur ; cibles de 48 px.
   - Libellés (les cinq pages utilisateur entre Télécharger et Histoire, `LABELS` de `validate_menu.py`) : FR
     Télécharger, Fonctionnalités, Installer, Feuille de route, Apprentissage, Réglages, Histoire, Version web, Carte du
-    code, Code source, Soutenir ; EN Download, Features, Install, Roadmap, Machine learning, Settings, Story, Web
-    version, Code map, Source code, Support ; ES Descargar, Funciones, Instalar, Hoja de ruta, Aprendizaje
-    automático, Ajustes, Historia, Versión web, Mapa del código, Código fuente, Apoyar ; DE Herunterladen, Funktionen,
-    Installieren, Fahrplan, Maschinelles Lernen, Einstellungen, Geschichte, Webversion, Code-Karte, Quellcode,
-    Unterstützen ; RU Скачать, Возможности, Установка, Дорожная карта, Машинное обучение, Настройки, История,
-    Веб-версия, Карта кода, Исходный код, Поддержать ; IT Scarica, Funzionalità, Installare, Tabella di marcia,
-    Apprendimento automatico, Impostazioni, Storia, Versione web, Mappa del codice, Codice sorgente, Sostieni. Dans ces
+    code, Spécifications, Code source, Soutenir ; EN Download, Features, Install, Roadmap, Machine learning, Settings,
+    Story, Web version, Code map, Specifications, Source code, Support ; ES Descargar, Funciones, Instalar, Hoja de
+    ruta, Aprendizaje automático, Ajustes, Historia, Versión web, Mapa del código, Especificaciones, Código fuente,
+    Apoyar ; DE Herunterladen, Funktionen, Installieren, Fahrplan, Maschinelles Lernen, Einstellungen, Geschichte,
+    Webversion, Code-Karte, Spezifikationen, Quellcode, Unterstützen ; RU Скачать, Возможности, Установка, Дорожная
+    карта, Машинное обучение, Настройки, История, Веб-версия, Карта кода, Спецификации, Исходный код, Поддержать ; IT
+    Scarica, Funzionalità, Installare, Tabella di marcia, Apprendimento automatico, Impostazioni, Storia, Versione web,
+    Mappa del codice, Specifiche, Codice sorgente, Sostieni. Dans ces
     quatre langues, les six entrées qui mènent à une page anglaise (Fonctionnalités à Histoire) sont suivies de
     « (en inglés) », « (auf Englisch) », « (на английском) », « (in inglese) ». La carte du code est en anglais.
-  - `kmp/tools/validate_menu.py` (lancé par `metadata.yml`) vérifie que chaque page versionnée porte les onze entrées, dans
+  - `kmp/tools/validate_menu.py` (lancé par `metadata.yml`) vérifie que chaque page versionnée porte les douze entrées, dans
     l'ordre, avec la bonne cible et la bonne entrée courante, dans ses deux formes ; `test_code_map_page.py` vérifie le
     menu du gabarit de la carte du code (`kmp/tools/code-map.html`).
 - `site/index.html` (français), `site/en/`, `site/es/`, `site/de/`, `site/ru/` et `site/it/` (`index.html` chacun, 3.11.0),
@@ -500,20 +513,25 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 
 - **Pages** : toutes les pages HTML du site assemblé, versionnées (les six pages de téléchargement, les deux pages
   « histoire », la politique de confidentialité) comme générées (pages utilisateur, feuille de route, « Habitudes »,
-  « Pomodoro », carte du code), sauf `preview/` et `app/` (l'application web, pas des pages du site).
+  « Pomodoro », carte du code), sauf `preview/` et `app/` (l'application web, pas des pages du site). Les pages du site
+  des spécifications (`docs/`, § Site des spécifications) portent déjà la barre, écrite par le générateur de wip depuis
+  le même `suite_bar` (clé `site` de `docs-site.json`) : l'étape vérifie que chacune en porte exactement une, de Kairos,
+  et n'y touche pas ; sinon, elle échoue comme pour toute page sans barre.
 - **Un seul mécanisme** : `python3 kmp/tools/make_suite_bar.py <site>`, étape « Barre de la suite » de `pages.yml`, la
   dernière qui touche aux pages (après la feuille de route). Dans chaque page, `suite_bar.head(racine)` juste avant sa
   première feuille de style (`<link rel="stylesheet">`, ou le `<style>` de la carte du code) et
   `suite_bar.bar("Kairos", langue, racine)` juste après `<body>` ; racine : le chemin relatif de la racine du site
   (`./`, `../`, `../../`) ; langue : le `<html lang>` de la page. Une page sans `<html lang>`, sans `<body>`, sans
   feuille de style, ou qui porte déjà la barre, fait échouer l'étape, qui n'écrit alors rien : aucune page ne part sans
-  la barre. Les sources (`site/`, gabarits des scripts) ne la portent pas : comme le menu des pages générées, elle
+  la barre (hors `docs/`, une page qui porte déjà la barre trahit un second passage). Les sources (`site/`, gabarits des
+  scripts) ne la portent pas : comme le menu des pages générées, elle
   n'existe que dans le site assemblé.
 - **Fichiers** : ceux de `suite_bar.files()` (`suite/suite.css`, `suite/suite.js`), lus dans le sous-module `wip` à la
   version épinglée et écrits sous `suite/` à la racine du site par la même étape ; jamais recopiés dans le dépôt,
   jamais chargés depuis un autre site.
-- **Textes** : ceux de wip, en français ou en anglais selon la page ; sur les pages en espagnol, allemand, russe et
-  italien, la barre est en anglais (R5 de `suite-bar.md` : wip n'a de textes qu'en anglais et en français).
+- **Textes** : ceux du wip épinglé, dans la langue de la page quand wip les a, en anglais sinon (R5 de
+  `suite-bar.md`) : avec wip 1.2.0, français et anglais ; les pages en espagnol, allemand, russe et italien ont la
+  barre en anglais jusqu'à la version de wip qui apporte leurs textes (SKOHscripts/wip#45), sans rien changer ici.
 - **Thème** : `style.css` et le gabarit de la carte du code (`carte-du-code.md`) donnent les rôles clairs par défaut, et
   les rôles sombres (`KairosDarkColors` de `make_theme.py`) sous `:root[data-theme="dark"]` et, dans
   `@media (prefers-color-scheme: dark)`, sous `:root:not([data-theme="light"])` ; `color-scheme: light dark` sur
@@ -530,13 +548,54 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `s` : l'entrée courante du menu, ou le `<title>` pour une page hors menu (« Habitudes », « Pomodoro »,
   confidentialité) ; `h` : le titre de la section (celui de la page pour le texte qui précède le premier titre) ; `x` :
   son texte, sans balise, script ni style, espaces réduits ; `i` : vide ; `l` : la langue. Une section sans ancre et
-  sans texte n'a pas d'entrée. Ordre : celui des chemins des pages.
+  sans texte n'a pas d'entrée. Ordre : celui des chemins des pages. Cet index ne porte que les pages utilisateur,
+  rien du site des spécifications.
+- **Index du site des spécifications** (`docs/search-index.json`, écrit par le générateur : une entrée par section de
+  chaque spec, avec ses exigences et ses fichiers cités en `i`, `u` relatif à `docs/`, **sans `l`**) : les pages de
+  `docs/` le lisent, car la barre y prend `docs/` pour la racine du site ; depuis elles, la recherche trouve les specs,
+  le portail et HERMES, mais pas les pages utilisateur. L'étape le réécrit avec le `x` de chaque entrée **coupé à 1 000
+  caractères** (`DOCS_TEXT`) : entier, il pèse 2,1 Mo, au-delà du budget de 1,5 Mo ; un mot plus loin dans une longue
+  section ne se trouve pas (sa page reste trouvée par son titre, ses titres de section, ses exigences et ses fichiers).
+  Chacun des deux index pèse moins de 1,5 Mo, sinon l'étape échoue.
+- **Limite connue** : les specs ne se trouvent que depuis les pages des spécifications ; les pages utilisateur, le
+  portail et HERMES ne les trouvent pas, tant que wip ne permet pas à un site de publier un second index pour un
+  sous-site, montré comme un groupe à part dans les résultats, et lu par les autres sites comme par les pages du site
+  parent. En attendant, l'entrée « Spécifications » du menu y mène.
 - **Vérifications** (`test_make_suite_bar.py`, dans `unittest discover` de « Kairos checks ») : sur un site assemblé
   sans Gradle ni réseau (`site/`, pages utilisateur, « Habitudes » et « Pomodoro », feuille de route d'exemple,
-  gabarit de la carte du code), chaque page porte la barre une fois, en tête de `<body>`, son en-tête avant la feuille
-  de style, et `preview/` reste intact ; une page sans `<body>` fait échouer l'étape sans rien écrire ; l'index suit le
+  gabarit de la carte du code, et site des spécifications construit par le générateur si ses dépendances sont
+  installées), chaque page porte la barre une fois, en tête de `<body>`, son en-tête avant la feuille de style, et
+  `preview/` reste intact ; aucune page ne charge de script, de feuille de style ou d'image d'un autre site ; une page sans `<body>` fait échouer l'étape sans rien écrire ; l'index suit le
   format, chaque `u` mène à une page et une ancre qui existent, il pèse moins de 1,5 Mo, et le moteur de la barre
-  (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; `style.css` honore le choix.
+  (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; l'index de `docs/` est celui du générateur à la
+  coupe près, et le moteur y trouve une spec depuis une page anglaise ; `style.css` honore le choix.
+
+### Site des spécifications (`docs-site.json`, `pages.yml`, 2026-12-18, #314)
+
+- **Générateur** : celui de la suite, make_site.py de wip (spec `docs-site.md` de SKOHscripts/wip), à la version
+  épinglée, avec ses dépendances figées (`wip/tools/requirements-site.txt`, installées par
+  `pip install --require-hashes`, Python 3.11). Il lit `docs-site.json` à la racine du dépôt : `name` « Kairos »,
+  `site` « Kairos » (chaque page porte la barre de la suite, R19), `sections` « Specifications », « Code map »,
+  « Contributor guide ». Kairos n'a ni `docs/decisions/`, ni `docs/plan/`, ni inventaire : pas de « Decisions »,
+  « Plan », « Inventory » ni « Traceability » (aucune spec à l'ancien format n'a d'exigences numérotées).
+- **Contenu** : l'accueil (l'introduction de `README.md`, sans ses badges d'autres sites, R21), les 68 specs de
+  `docs/spec/` dans l'ordre de leur index (`docs/spec/README.md`), la carte du code sous `docs/code/` et le guide du
+  contributeur (`CLAUDE.md` et les skills partagées). L'habillage est en anglais et chaque page déclare
+  `lang="en"`, y compris les specs en français (limite du générateur). Le badge d'état d'une spec vient seulement de sa
+  ligne `Status:` au format de la suite (R20) : les specs à l'ancien format n'en ont pas et ne comptent pas dans les
+  totaux de l'accueil.
+- **Seconde carte du code** (`docs/code/`) : le générateur relie chaque fichier cité par une spec à `code/` du site des
+  spécifications ; sans la section « Code map », chacun de ces liens « map » mènerait à une page absente. La page
+  `code/` du site (`carte-du-code.md`) reste celle du menu.
+- **Publication** : étape « Site des spécifications » de `pages.yml`, après la feuille de route et avant « Barre de la
+  suite » : `python3 wip/tools/make_site.py --out "$RUNNER_TEMP/site/docs" --stamp "$GITHUB_SHA"` ; le reste du site
+  ne change pas. Déclencheurs ajoutés : `docs-site.json`, `README.md`, `CLAUDE.md`, `.claude/skills/**` (les specs,
+  `docs/spec/**`, y étaient déjà).
+- **Vérifications** : « Kairos checks » installe les mêmes dépendances, puis lance
+  `python3 wip/tools/make_site.py --check` (lien ou ancre cassés, citation de code introuvable, image d'un autre site :
+  échec, R16) avant les tests de `kmp/tools/`, dont `test_make_suite_bar.py` (§ Barre de la suite et recherche).
+- **Confidentialité** : rien ne change ; le site des spécifications sert ses polices, ses scripts et ses images, et
+  sa recherche est celle de la barre.
 
 ### Politique de confidentialité (`site/en/privacy/index.html`, 2026-11-25, #215)
 
@@ -662,6 +721,35 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   couleurs sont les rôles sombres générés de l'application, pas un nouveau dessin. Écarté : laisser le site clair seul.
 - **Pas d'`id` ajouté aux titres des pages écrites à la main** (2026-12-17) : leurs résultats mènent en haut de la page.
   Écarté pour ce changement : toucher aux neuf pages versionnées pour des ancres.
+
+- **Un site pour les spécifications, sous `/Kairos/docs/`** (propriétaire, 2026-12-17, #314) : construit par le
+  générateur de la suite, comme celui de HERMES. Écartés : pas de site (les specs restent lisibles seulement sur
+  GitHub), un site à une autre adresse.
+- **La barre des pages `docs/` est celle du générateur, vérifiée et non ajoutée** (2026-12-18) : `site` « Kairos »
+  dans `docs-site.json`, et `make_suite_bar.py` contrôle ces pages au lieu de les modifier. Écartés : sans `site`,
+  ajouter la barre comme ailleurs (le générateur charge alors déjà `suite/suite.js` pour ses filtres : deux moteurs, et
+  le bouton de thème s'inverserait deux fois par clic) ; exclure `docs/` de l'étape (plus aucune garantie de barre sur
+  ces 75 pages).
+- **Deux index, celui de la racine pour les seules pages utilisateur** (2026-12-18) : la barre lit l'index de la racine
+  qu'elle croit être celle du site ; sur les pages `docs/`, c'est `docs/`, qui garde l'index du générateur. Le site
+  utilisateur sert les utilisateurs, en six langues ; les specs et les noms du code, en français, servent les
+  contributeurs. Écartés : un seul index à la racine avec aussi les specs (`u` sous `docs/`) : longues et nombreuses,
+  elles passent avant les pages utilisateur et la barre ne montre que 8 résultats par site (constaté le 2026-12-18 :
+  « pomodoro » depuis la page Fonctionnalités, à 360 px, donne deux specs et deux entrées de la carte du code d'abord,
+  la page « Pomodoro » au 5e rang sur 8) ; mettre les pages utilisateur dans l'index de `docs/` avec des `u` en `../`,
+  hors du format (« relative to the site's root »). Limite assumée, des deux côtés : depuis `docs/`, pas de pages
+  utilisateur dans les résultats ; ailleurs, pas de specs (§ Barre de la suite et recherche, limite connue).
+- **Texte des entrées des specs coupé à 1 000 caractères** (2026-12-18) : entières, elles pèsent 2,1 Mo, au-delà du
+  budget de 1,5 Mo de `suite-bar.md` R6 ; à 1 000, l'index de `docs/` pèse environ 1,2 Mo. Écartés : dépasser le
+  budget ; 1 200 (1,31 Mo) et 1 500 (1,44 Mo), trop près du budget pour les prochaines specs.
+- **Entrées des specs sans langue** (2026-12-18) : le générateur n'en écrit pas, et c'est juste ; ses pages déclarent
+  `lang="en"`, et `l` « fr » cacherait toutes les specs à leur propre barre (R10 de `suite-bar.md`), `l` « en » serait
+  faux.
+- **Une seconde carte du code, sous `docs/`** (2026-12-18) : exigée par les liens « map » du générateur (voir § Site des
+  spécifications). Écartés : des liens cassés sur chaque citation ; retirer `code/` (adresse publique, menu et habillage
+  du site).
+- **Une entrée du menu plutôt qu'un lien de pied de page** (2026-12-18) : le menu est le même partout et vérifié par
+  `validate_menu.py` ; les pieds de page diffèrent d'une page à l'autre et rien ne les vérifie.
 
 - **Pas d'IzzyOnDroid** : la demande d'inclusion envoyée pour la 3.0.0 a été
   refusée le 2026-09-30, en raison de la part d'IA dans le développement de

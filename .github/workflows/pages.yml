@@ -21,7 +21,7 @@ on:
     # La page ne dépend que de la version web, du site et des captures : ni Android, ni bureau, ni scripts ; la carte du
     # code (/code/, docs/spec/carte-du-code.md) dépend en plus des specs, de son gabarit, de sa configuration et du
     # générateur de wip (l'épingle du sous-module `wip`), ré-inclus après « !kmp/tools/** ».
-    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/code-map.html", "code-map.json", "wip", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "kmp/tools/make_suite_bar.py", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
+    paths: ["kmp/**", "!kmp/androidApp/**", "!kmp/desktopApp/**", "!kmp/tools/**", "kmp/tools/code-map.html", "code-map.json", "wip", "kmp/tools/make_science_pages.py", "kmp/tools/make_site_pages.py", "kmp/tools/make_roadmap_page.py", "kmp/tools/make_suite_bar.py", "docs-site.json", "README.md", "CLAUDE.md", ".claude/skills/**", "docs/spec/**", "site/**", "fastlane/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   # La release créée par kmp-release.yml (jeton GITHUB_TOKEN) ne déclenche pas
@@ -147,6 +147,14 @@ jobs:
       # téléchargement de leur langue (d'où leur place après l'assemblage).
       - name: Pages utilisateur
         run: python3 kmp/tools/make_site_pages.py "$RUNNER_TEMP/site"
+      # Site des spécifications sous docs/ (docs/spec/publication.md § Site des spécifications) : générateur de wip,
+      # dépendances figées par leurs empreintes ; avant la barre de la suite, qui vérifie ses pages.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --require-hashes -r wip/tools/requirements-site.txt
+      - name: Site des spécifications
+        run: python3 wip/tools/make_site.py --out "$RUNNER_TEMP/site/docs" --stamp "$GITHUB_SHA"
       - name: Feuille de route
         env:
           GH_TOKEN: ${{ github.token }}

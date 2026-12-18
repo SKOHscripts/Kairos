@@ -38,7 +38,7 @@ Contributors and coding agents read the index and the page; the "Pages" workflow
   the list of packages, each one folding: its files (link to GitHub at the published commit, line count, top-level
   declarations, specs), its dependencies and its specs. A search filters packages, files and declarations. The page
   shows the commit it was generated from.
-- **R3.** The page is in English, carries the site's header and menu (eleven entries, "Code map" current, "Web version"
+- **R3.** The page is in English, carries the site's header and menu (twelve entries since 2026-12-18, "Code map" current, "Web version"
   as on the other pages, `publication.md` § Menu du site) and the site's fonts, and loads nothing from a third party.
   It carries the suite bar of the site, and its light or dark theme follows the reader's choice in that bar, or the
   system without one (`publication.md` § Barre de la suite et recherche); readable at 360 px (the graph scrolls horizontally, the list does not).
@@ -140,6 +140,9 @@ None.
   (SKOHscripts/wip `suite-bar.md`, Interfaces, step 4). Rejected: the former block under `prefers-color-scheme` alone,
   which ignored the reader's choice. The page is not in the site's search index (`publication.md` § Décisions).
   The template's search field style is scoped to its own field (`#q`), so that it does not reach the bar's field.
+- **A second page under `docs/code/`** (2026-12-18, #314): the specifications site publishes the same map with its own
+  chrome, because its generator links every cited file to it (`publication.md` § Site des spécifications). This page,
+  `code/`, stays the one of the site's menu.
 - **Triggers of `pages.yml`**: `androidApp` and `desktopApp` stay out of the triggers (they do not change the download
   page); their map updates at the next publication. The specs, the template, `code-map.json` and the `wip` pin trigger
   the publication.
