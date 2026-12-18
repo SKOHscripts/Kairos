@@ -1,253 +1,418 @@
-# Style « Cadran » : un second langage visuel, inspiré d'iOS
+# "Cadran" style: a second visual language, inspired by iOS
 
-_Rôle : proposer, à côté de Material 3, un style d'interface épuré inspiré d'iOS, au choix dans Réglages → Apparence.
-Fichiers couverts : `kmp/core/.../model/Settings.kt` (`uiStyle`), `kmp/core/.../settings/UiStyle.kt`,
-`kmp/core/.../settings/SettingsForm.kt` (champ `uiStyle`), `kmp/core/.../sync/SyncScope.kt` (`LOCAL_SETTINGS`),
-`kmp/ui/.../theme/KairosStyle.kt` (style courant), `kmp/ui/.../theme/CadranTheme.kt` (schéma, formes, typographie, retour au
-toucher), `kmp/ui/.../theme/KairosTheme.kt`, `kmp/ui/.../theme/ThemeColors.kt` (`accentFor`),
-`kmp/ui/.../theme/KairosComponents.kt` (boutons, puces, segmentés, actions de ligne, interrupteur, cartes),
-`kmp/ui/.../KairosApp.kt`, `kmp/ui/.../navigation/AppShell.kt` (barres et rail), `kmp/ui/.../settings/AppearanceCard.kt`,
+_Role: offer, next to Material 3, a clean interface style inspired by iOS, chosen in Settings → Appearance. Files
+covered: `kmp/core/.../model/Settings.kt` (`uiStyle`), `kmp/core/.../settings/UiStyle.kt`,
+`kmp/core/.../settings/SettingsForm.kt` (`uiStyle` field), `kmp/core/.../sync/SyncScope.kt` (`LOCAL_SETTINGS`),
+`kmp/ui/.../theme/KairosStyle.kt` (current style), `kmp/ui/.../theme/CadranTheme.kt` (scheme, extra colours, shapes,
+typography, touch feedback), `kmp/ui/.../theme/KairosTheme.kt` (`KairosTheme`, `KairosExtraColors.onInversePrimary`),
+`kmp/ui/.../theme/ThemeColors.kt` (`accentFor`), `kmp/ui/.../theme/KairosComponents.kt` (buttons, chips, segmented
+rows, row actions, switch, cards), `kmp/ui/.../day/NowCard.kt` (`RunningCard`, the "Stop the timer" button),
+`kmp/ui/.../KairosApp.kt`, `kmp/ui/.../navigation/AppShell.kt` (bars and rail), `kmp/ui/.../settings/AppearanceCard.kt`,
 `kmp/ui/.../settings/SettingsScreen.kt`, `kmp/ui/.../settings/SettingsFormCards.kt` (`SwitchRow`),
-`kmp/ui/.../settings/SettingsCategory.kt`, `kmp/ui/.../guide/FeatureCatalog.kt` (carte `ui_style`),
-`kmp/desktopApp/.../SelfTest.kt` (captures `cadran-*`). Tests : `core/.../settings/UiStyleTest.kt`,
-`ui/.../theme/CadranThemeTest.kt`, `ui/.../ComponentDensityTest.kt`, `desktopApp/.../CadranStyleUiTest.kt`._
+`kmp/ui/.../settings/SettingsCategory.kt`, `kmp/ui/.../guide/FeatureCatalog.kt` (`ui_style` card),
+`kmp/desktopApp/.../SelfTest.kt` (`cadran-*` captures). Tests: `core/.../settings/UiStyleTest.kt`,
+`ui/.../theme/CadranThemeTest.kt`, `ui/.../theme/ThemeColorsTest.kt`, `ui/.../ComponentDensityTest.kt`,
+`data/.../TeamIsolationTest.kt` (export golden file), `desktopApp/.../CadranStyleUiTest.kt`,
+`desktopApp/.../M5ScreensUiTest.kt`._
 
-État : spécifiée le 2026-11-20 (demande du propriétaire), implémentée pour la 4.3.0.
+Status: specified on 2026-11-20 (owner's request), implemented in 4.3.0; the "Stop the timer" button pair (R13) and the
+judgement of the running card in dark implemented on 2026-12-18 for 4.8.0. Rewritten in the common format of the suite on
+2026-12-18. Ticket: #348 (R13); none for the style itself.
 
-## 1. Besoin métier (cahier des charges)
+## 1. Business need
 
-### Objectif / problème
+### Problem and goal
 
-Kairos parle Material Design 3 (`docs/DESIGN_SYSTEM.md`) : c'est le langage d'Android, mais pas celui de tout le monde. Une
-partie des utilisateurs vient d'iOS, ou préfère un dessin plus sobre : fonds gris neutres, cartes blanches groupées, titres
-en gras, boutons qui pâlissent sous le doigt plutôt qu'une onde, interrupteurs à la iOS. Deux langages peuvent cohabiter dans
-une même application, au choix de l'utilisateur.
+Kairos speaks Material Design 3 (`docs/DESIGN_SYSTEM.md`): it is Android's language, but not everyone's. Some users come
+from iOS, or prefer a plainer look: neutral grey backgrounds, grouped white cards, bold titles, buttons that fade under the
+finger rather than a ripple, iOS-style switches. Two languages can live side by side in one application, at the user's
+choice.
 
-Kairos propose donc un **second style**, « **Cadran** » (le cadran solaire du logo), inspiré d'iOS mais propre à Kairos :
-il garde la couleur choisie, les règles d'usage de la couleur et la densité de la charte.
+Kairos therefore offers a **second style**, "**Cadran**" (the sundial of the logo), inspired by iOS but Kairos's own: it
+keeps the chosen colour, the rules on where colour goes and the density of the charter.
 
-### Comportement attendu (utilisateur)
+### Users and roles
 
-- Réglages → Général → carte **Apparence**, en tête : une rangée à deux segments **« Style »** : **« Material »** (par défaut)
-  et **« Cadran »**, avec une ligne d'aide : « Material : le style d’Android. Cadran : un style épuré inspiré d’iOS, gris
-  neutres, cartes groupées, boutons et interrupteurs à la iOS. Appliqué à « Enregistrer ». ». Comme tout réglage, le choix
-  ne s'applique qu'à **« Enregistrer »** ; tout l'écran change alors de style, sans quitter l'écran ouvert.
-- Le style se combine avec le reste de la carte : **thème sombre** (Cadran a son clair et son sombre), **couleur** (pastilles,
-  couleur libre, couleurs du système : en Cadran, c'est la couleur d'accent) et **taille du texte**.
-- En **Cadran** :
-  - **Fonds** : la page est gris clair (`#F2F2F7`) en clair, noire en sombre ; les cartes, les lignes de tâche, les barres et
-    les menus sont blancs en clair, gris très sombre (`#1C1C1E`) en sombre ; dialogues et remplissages suivent les gris d'iOS.
-    Aucune teinte de la couleur choisie dans les gris.
-  - **Accent** : la couleur choisie, vive (sa teinte et sa saturation), assombrie ou éclaircie juste assez pour rester lisible
-    (4,5:1 au moins sur ses fonds) : liens, boutons, interrupteur allumé, onglet actif.
-  - **Couleurs réservées** de la charte, prises aux couleurs système d'iOS aux mêmes conditions de lisibilité : **rouge** (P0,
-    erreurs, dépassements), **vert** (« fait »), **violet** (deep work). Elles gardent leur usage exclusif.
-  - **Formes** : champs à 10 dp, dialogues à 22 dp ; cartes (12 dp), puces (8 dp) et boutons en pilule comme en Material.
-  - **Texte** : Roboto, mêmes tailles que Material (densité de la charte, 14 sp), mais titres en gras et sans espacement
-    supplémentaire entre les lettres.
-  - **Boutons** : principal plein à la couleur d'accent ; secondaire gris plein (ni contour ni teinte) ; tonal comme en
-    Material ; bouton de texte à la couleur d'accent. Sous le doigt, un bouton **pâlit** (pas d'onde).
-  - **Lignes et éléments cliquables** : sous le doigt, un **voile gris** (le surlignage d'iOS), pas d'onde.
-  - **Segmentés** : un rail gris où le segment choisi est une pastille blanche (grise en sombre), en gras, sans coche.
-  - **Puces** : pilules grises sans contour, la choisie en `secondaryContainer`.
-  - **Interrupteurs** : à la iOS (rail arrondi, rond blanc), allumés à la couleur d'accent.
-  - **Cartes** : pleines, sans contour, blanches sur la page grise (la liste groupée d'iOS).
-  - **Navigation** : barre basse, rail et barre haute sans pastille sous l'onglet actif : l'icône et le libellé actifs prennent la
-    couleur d'accent, les autres sont gris ; la barre du haut a le fond de la page et un titre en gras ; la barre basse a un
-    séparateur en haut.
-- Le style est **propre à l'appareil** (comme la couleur et le thème sombre) : il ne voyage pas par la synchronisation ; il voyage
-  avec l'export et l'import.
-- Hors de l'application, rien ne change : logo, icônes d'installation, page de démarrage (qui précède la lecture des réglages),
-  widgets Android, images exportées des Stats (claires, en Material : une image se colle dans un rapport), captures des magasins.
+One role: the person who uses Kairos on a device. The style is a setting of that device; no other role exists (solo or
+team space alike).
 
-### Critères de succès
+### Requirements
 
-- Material reste le style **par défaut** et ne change **en rien** : mêmes valeurs, mêmes captures qu'avant (`ThemeColorsTest`,
-  `M5ScreensUiTest`, captures `--self-test`).
-- Choisir « Cadran » puis « Enregistrer » enregistre `uiStyle = cadran` et repeint l'écran, qui reste ouvert : le fond devient
-  `#F2F2F7` (`CadranStyleUiTest`).
-- Pour chacune des huit graines proposées, en clair et en sombre : l'accent, le rouge, le vert et le violet atteignent 4,5:1 sur
-  la page, la carte et le dialogue ; le texte secondaire atteint 4,5:1 sur la page, la carte et le remplissage ; le contour 3:1
-  sur la page et la carte ; le texte sur l'accent 4,5:1 (`CadranThemeTest`).
-- Une valeur inconnue (import, fichier édité à la main) donne Material, jamais une erreur (`UiStyleTest`).
-- Aucun appel direct à une carte à contour ou à un interrupteur de Material hors des enveloppes (`ComponentDensityTest`).
-- Aucun écran ne déborde à 420 dp de large en Cadran, clair comme sombre (captures `cadran-narrow`, `cadran-dark-narrow`).
+- **R1.** When the user opens Settings → General → **Appearance**, Kairos shows first a two-segment row **"Style"**:
+  **"Material"** (the default) and **"Cadran"**, with the help line "Material: Android’s look. Cadran: a clean,
+  iOS-inspired look with neutral greys, grouped cards, and iOS-style buttons and switches. Applied on Save." (French:
+  "Material : le style d’Android. Cadran : un style épuré inspiré d’iOS, gris neutres, cartes groupées, boutons et
+  interrupteurs à la iOS. Appliqué à « Enregistrer ». »). Like every setting, the choice applies only on **"Save"**; the
+  whole screen then changes style, without leaving the screen that is open.
+- **R2.** When Cadran is chosen, Kairos combines it with the rest of the Appearance card: the **dark theme** (Cadran has its
+  light and its dark), the **colour** (swatches, custom colour, system colours: in Cadran it is the accent colour) and the
+  **text size**.
+- **R3.** When Cadran is active, Kairos paints the **backgrounds** in the greys of iOS: the page light grey (`#F2F2F7`) in
+  light and black in dark; cards, task rows, bars and menus white in light and very dark grey (`#1C1C1E`) in dark; dialogs
+  and fills follow the iOS greys. No tint of the chosen colour reaches the greys.
+- **R4.** When Cadran is active, Kairos shows the **accent**, the chosen colour kept vivid (its hue and its chroma),
+  darkened or lightened just enough to stay readable (at least 4.5:1 on its backgrounds), on links, buttons, the switched-on
+  switch and the active tab; and the **reserved colours** of the charter, taken from the iOS system colours under the same
+  readability conditions: **red** (P0, errors, overruns), **green** ("done"), **purple** (deep work), each keeping its
+  exclusive use.
+- **R5.** When Cadran is active, Kairos draws **shapes** with fields at 10 dp and dialogs at 22 dp, cards (12 dp), chips
+  (8 dp) and pill buttons as in Material; and **text** in Roboto at the same sizes as Material (the charter's density,
+  14 sp), with bold titles and no extra spacing between letters.
+- **R6.** When Cadran is active, Kairos draws the **controls** the iOS way:
+  - **buttons**: the main one filled with the accent; the secondary one plain grey (neither outline nor tint); the tonal
+    one as in Material; the text button in the accent. Under the finger, a button **fades** (no ripple);
+  - **rows and clickable items**: under the finger, a **grey veil** (the iOS highlight), no ripple;
+  - **segmented rows**: a grey track where the chosen segment is a white pill (grey in dark), in bold, without a check
+    mark;
+  - **chips**: grey pills without an outline, the chosen one in the selection colour;
+  - **switches**: iOS-style (rounded track, white knob), switched on in the accent;
+  - **cards**: filled, without an outline, white on the grey page (the iOS grouped list).
+- **R7.** When Cadran is active, Kairos shows **navigation** (bottom bar, rail and top bar) without a pill under the active
+  tab: the active icon and label take the accent, the others are grey; the top bar has the page background and a bold
+  title; the bottom bar has a separator on top.
+- **R8.** When the user synchronises, exports or imports, Kairos treats the style as **belonging to the device** (like the
+  colour and the dark theme): it does not travel through synchronisation; it travels with export and import.
+- **R9.** Outside the application, Kairos changes nothing with the style: logo, install icons, startup page (shown before
+  the settings are read), Android widgets, images exported from Stats (light, in Material: an image is pasted into a
+  report) and store captures.
+- **R10.** When the user has never chosen a style, Kairos uses **Material**, which stays the default and does not change
+  **at all**: same values, same captures as before the Cadran style existed.
+- **R11.** When the stored style is an unknown value (import, file edited by hand), Kairos uses Material, never an error.
+- **R12.** When Cadran is active, no screen overflows at 420 dp wide, in light or dark.
+- **R13.** When a timer runs, the **"Stop the timer"** button of the running card ("Right now" / « En ce moment », day view) has a
+  label that reaches at least 4.5:1 on the button, and the button, like the card's other accent actions ("Resume note",
+  "Mini window"), reaches at least 4.5:1 on the card, for each of the eight proposed colours, in light and dark, in Cadran
+  and in Material. In Cadran the label takes the text colour of the accent of the other theme (near-black in light, white
+  in dark); in Material it keeps its colour (R10).
 
-### Hors périmètre / différé
+### Business rules and data
 
-- **Verre liquide** (flou translucide des barres et menus) : écarté. Il demande une bibliothèque de flou propre à Android 12 et
-  plus, sans équivalent sur le bureau ni le web, et pèse sur le GPU.
-- **Police d'iOS** : SF Pro n'est pas libre. Écarté aussi : embarquer Inter (police libre proche de SF) : 300 à 600 Ko de plus et
-  une seconde police. Cadran garde Roboto.
-- **Grands titres iOS** (34 sp en tête de page qui se replient au défilement), **chevrons** en bout de ligne, **feuilles** à la iOS,
-  **retour haptique** : différés ; ils touchent chaque écran, pas seulement les composants partagés.
-- **Champs de saisie à la iOS** (sans contour) : écartés ; le contour gris (3:1, `accessibilite.md`) et l'étiquette flottante de
-  Material restent, avec des coins de 10 dp.
-- **Composants Material restants** (menus, cases à cocher, boutons radio, onglets, boutons-icônes des barres) : gardés tels
-  quels, avec une onde neutre (voir § Décisions).
-- D'autres styles ou palettes : pas demandés.
+- Setting `uiStyle`: `"material"` (the default) or `"cadran"`; any other value reads as `"material"` (case and spaces
+  ignored). It belongs to the General category (Appearance card).
+- The **accent** is the chosen colour (`#RRGGBB`); with the system colours, the primary of the system scheme when the
+  platform provides one; the ocean (`#2F6FED`) for an unreadable value or missing system colours.
+- **Colour families** (HCT colour space): from a colour, keep its hue and chroma; the role sits at tone **45** in light and
+  **70** in dark; the text on the role at tone 100 / 10 (light / dark); the container at tone 90 / 30 and its text at
+  tone 10 / 90, at a chroma capped at 32. A chroma out of the sRGB gamut is brought back into it.
+- **Reserved colours**: red `#FF3B30`, green `#34C759`, purple `#AF52DE` (iOS system colours, of which only hue and chroma
+  are used).
+- **Greys** (fixed values, after the iOS system colours; light / dark):
 
-## 2. Solution technique
-
-### Réglage (`core`)
-
-- `Settings.uiStyle: String`, par défaut `"material"` (`Settings.UI_STYLE_MATERIAL`), ou `"cadran"` (`UI_STYLE_CADRAN`).
-- `UiStyle` (`core/settings`, pur) : `normalize(valeur)` (minuscules, espaces retirés ; autre que `cadran` → `material`),
-  `isCadran(valeur)`.
-- `SettingsForm` : champ `uiStyle` (`FieldKind.TEXT`, normalisé par `UiStyle.normalize`, jamais refusé, comme `themeMode`).
-- `SettingsCategory.GENERAL_KEYS` gagne `uiStyle` (catégorie Général, carte Apparence).
-- `SyncScope.LOCAL_SETTINGS` gagne `uiStyle` (propre à l'appareil). Le fichier d'or `solo-export-v1.json` gagne
-  `"uiStyle": "material"` ; un export plus ancien l'ignore à l'import (valeur par défaut).
-
-### Style courant (`ui/theme/KairosStyle.kt`)
-
-- `enum class KairosStyle { MATERIAL, CADRAN }`, `KairosStyle.of(réglage)` (par `UiStyle.isCadran`) ;
-  `LocalKairosStyle` (`staticCompositionLocalOf`, `MATERIAL` par défaut), posé par `KairosTheme`. Seuls le thème, les
-  enveloppes de `KairosComponents` et la coquille de navigation le lisent : un écran ne connaît pas le style.
-
-### Thème (`ui/theme/KairosTheme.kt`, `CadranTheme.kt`)
-
-- `KairosTheme(colorScheme, dark, light, style = MATERIAL, accent = null)` : en `MATERIAL`, inchangé. En `CADRAN` :
-  `CadranTheme.scheme(colorScheme, accent, dark)` remplace le schéma, `CadranTheme.typography(…)` la typographie,
-  `CadranTheme.shapes` les formes, `CadranTheme.extraColors(dark)` la couleur « ok » ; `LocalIndication` devient
-  `CadranHighlight`, et `LocalRippleConfiguration` une onde neutre (`RippleConfiguration(color = onSurface)`).
-  `LocalLightColorScheme` reste le schéma **Material** clair ; `StatsExport` appelle `KairosTheme` sans style : les images
-  exportées restent en Material.
-- `KairosApp` lit `settings.uiStyle` (`KairosStyle.of`) et l'accent `ThemeColors.accentFor(themeColor, systemAvailable)` : la
-  couleur choisie (`0xRRGGBB`) ; `null` pour les couleurs du système quand la plateforme en fournit (l'accent part alors du
-  `primary` du schéma du système) ; l'océan pour une valeur illisible ou les couleurs du système absentes (comme
-  `schemeFor`). Un seul appel à `KairosTheme` dans les deux styles : changer de style ne recrée pas l'écran ouvert.
-- **Familles de couleur** (`CadranTheme.family(rgb, dark)`) : teinte et chroma HCT de `rgb`, rôle au ton **45** en clair, **70**
-  en sombre (`LIGHT_TONE`, `DARK_TONE`), texte du rôle au ton 100 / 10, conteneur au ton 90 / 30 et son texte au ton 10 / 90,
-  à chroma plafonnée à 32 (`CONTAINER_CHROMA`) ; `Hct.from` ramène la chroma dans la gamme sRGB.
-- **Accent** : la famille de la graine (`primary`, `onPrimary`), `inversePrimary` = le rôle de la même famille dans le thème
-  inverse. Les autres rôles de la famille d'accent (`primaryContainer`, `secondary*`) restent ceux du schéma Material de la même
-  graine (un seul bloc teinté par écran, sélection en `secondaryContainer`).
-- **Couleurs réservées** : rouge `#FF3B30` → `error*`, violet `#AF52DE` → `tertiary*` (deep work), vert `#34C759` →
-  `KairosExtraColors.ok*` (`IOS_RED`, `IOS_PURPLE`, `IOS_GREEN` : couleurs système d'iOS, dont seules la teinte et la chroma
-  servent).
-- **Gris** (valeurs fixes, d'après les couleurs système d'iOS ; clair / sombre) :
-
-  | Rôles | Clair | Sombre | Usage |
+  | Roles | Light | Dark | Use |
   |---|---|---|---|
-  | `background`, `surface` | `#F2F2F7` | `#000000` | page (fond groupé d'iOS) |
+  | `background`, `surface` | `#F2F2F7` | `#000000` | page (iOS grouped background) |
   | `surfaceContainerLowest` | `#FFFFFF` | `#000000` | |
-  | `surfaceContainerLow`, `surfaceContainer` | `#FFFFFF` | `#1C1C1E` | cartes, lignes de tâche, barres, menus |
-  | `surfaceContainerHigh` | `#FFFFFF` | `#2C2C2E` | dialogues, feuilles |
-  | `surfaceContainerHighest`, `surfaceVariant` | `#E5E5EA` | `#3A3A3C` | remplissages (puces, badges, rail des segments) |
+  | `surfaceContainerLow`, `surfaceContainer` | `#FFFFFF` | `#1C1C1E` | cards, task rows, bars, menus |
+  | `surfaceContainerHigh` | `#FFFFFF` | `#2C2C2E` | dialogs, sheets |
+  | `surfaceContainerHighest`, `surfaceVariant` | `#E5E5EA` | `#3A3A3C` | fills (chips, badges, segmented track) |
   | `surfaceBright` / `surfaceDim` | `#FFFFFF` / `#E5E5EA` | `#2C2C2E` / `#000000` | |
-  | `onSurface`, `onBackground` | `#000000` | `#FFFFFF` | libellé |
-  | `onSurfaceVariant` | `#636366` | `#AEAEB2` | libellé secondaire, variante lisible |
-  | `outline` | `#8A8A8E` | `#8E8E93` | contours (champs) |
-  | `outlineVariant` | `#C6C6C8` | `#38383A` | séparateur opaque |
-  | `inverseSurface` / `inverseOnSurface` | `#1C1C1E` / `#FFFFFF` | `#F2F2F7` / `#000000` | carte « En ce moment », snackbar |
+  | `onSurface`, `onBackground` | `#000000` | `#FFFFFF` | label |
+  | `onSurfaceVariant` | `#636366` | `#AEAEB2` | secondary label, readable variant |
+  | `outline` | `#8A8A8E` | `#8E8E93` | outlines (fields) |
+  | `outlineVariant` | `#C6C6C8` | `#38383A` | opaque separator |
+  | `inverseSurface` / `inverseOnSurface` | `#1C1C1E` / `#FFFFFF` | `#F2F2F7` / `#000000` | running card ("Right now"), alert snackbar |
 
-  `surfaceTint` est transparent (aucune teinte d'élévation), `scrim` noir.
-- **Formes** (`CadranTheme.shapes`) : `extraSmall` 10 dp (champs), `small` 8, `medium` 12, `large` 16, `extraLarge` 22 dp
-  (dialogues).
-- **Typographie** (`CadranTheme.typography(base)`) : l'échelle de `kairosTypography` (mêmes tailles, mêmes hauteurs de ligne) ;
-  `display*`, `headline*` et `titleLarge` en gras (700) ; `letterSpacing` à 0 partout.
+- **The running card** keeps the inverse surface in both themes: a dark block on the light page, a light block (`#F2F2F7`)
+  on the black page. It is the one strong block that makes the running task impossible to miss (`docs/DESIGN_SYSTEM.md`,
+  rule 9). Its "Stop the timer" button is filled with the accent of the other theme (`inversePrimary`); its label (R13):
 
-### Retour au toucher (`CadranTheme.kt`)
+  | Style | Light | Dark |
+  |---|---|---|
+  | Material | `onPrimaryContainer` of the scheme (tone 30) | `onPrimaryContainer` of the scheme (tone 90) |
+  | Cadran | text of the accent family of the dark theme (tone 10) | text of the accent family of the light theme (tone 100) |
 
-- `CadranHighlight` (`IndicationNodeFactory`) : voile de la couleur du contenu (`LocalContentColor`), 10 % à l'appui et au
-  focus clavier, 5 % au survol. Posé en `LocalIndication`, il sert à tout `clickable`, `selectable` ou `toggleable` sans
-  indication explicite (lignes, pastilles de couleur, lignes à interrupteur), et aux boutons et actions de ligne Cadran.
-- `Modifier.cadranPressDim(source)` : l'opacité tombe à 45 % pendant l'appui, d'un coup, et revient en 150 ms. Boutons, puces,
-  segments et actions de ligne Cadran.
+- **Readability thresholds** (WCAG 2.1 contrast ratio): 4.5:1 for text, 3:1 for outlines.
 
-### Composants (`ui/theme/KairosComponents.kt`)
+### Errors and edge cases
 
-Les enveloppes gardent leur signature ; chacune lit `LocalKairosStyle` et, en Cadran :
+- Unknown or empty `uiStyle` (import, file edited by hand, older version): Material, without a message (R11).
+- An export written before the setting existed has no `uiStyle`: the import keeps the default value (Material).
+- System colours chosen but not provided by the platform: the accent is the ocean, as for the Material scheme.
+- A light chosen colour (honey) or a dark one (slate): the fixed tones keep every pair readable (R4, R13).
+- Material components with no Cadran variant (menus, check boxes, radio buttons, tabs, icon buttons of the bars) keep
+  their look with a neutral ripple, so they still give feedback on touch, hover and keyboard focus.
 
-- `KairosButton`, `KairosTonalButton`, `KairosOutlinedButton`, `KairosTextButton` : `CadranButton`, une `Row` cliquable
-  (`Role.Button`, `minimumInteractiveComponentSize`, 36 dp × 58 dp au moins, forme de l'appelant : pilule par défaut, libellé en
-  `labelLarge`), sans élévation ni onde, `cadranPressDim` et `CadranHighlight` dans la forme. Couleurs
-  (`cadranButtonColors`) : plein → `primary` / `onPrimary` ; tonal → `secondaryContainer` / `onSecondaryContainer` ; secondaire →
-  `surfaceContainerHighest` / `onSurface`, sans le contour par défaut ; texte → transparent / `primary`. Des `colors` passées par
-  l'appelant (différentes des valeurs par défaut de Material, par exemple un bouton de suppression en `error`) sont respectées,
-  un contour choisi aussi. Désactivé : contenu `onSurface` à 38 %, fond `onSurface` à 12 % (sauf un fond transparent).
-- `KairosFilterChip` : la `FilterChip` de Material, pilule (si l'appelant garde la forme par défaut), sans le contour par défaut,
-  conteneur `surfaceContainerHighest`, libellé `onSurface`, choisie en `secondaryContainer` (défaut de Material), avec
-  `cadranPressDim`.
-- `KairosSegmentedRow` / `KairosSegmentedButton` : `CadranSegmentedRow`, une `Row` de 48 dp de haut au moins (cible tactile),
-  segments égaux (`width(IntrinsicSize.Min)`, `weight(1f)`), qui dessine un rail `surfaceContainerHighest` de 32 dp arrondi à
-  9 dp ; `CadranSegment` : `Role.RadioButton`, 48 dp de large au moins, pastille choisie de 28 dp arrondie à 7 dp
-  (`surfaceContainerLowest` en clair, `outline` à 50 % en sombre, soit le `#636366` d'iOS), libellé `labelLarge` en
-  `onSurface`, le choisi en gras, `cadranPressDim`, contour d'accent de 2 dp au focus clavier. `shape`, `contentPadding` et
-  `icon` sont ignorés (aucune coche).
-- `KairosRowIconButton` : une `Box` de 40 dp ronde, `Role.Button`, cible de 48 dp, `cadranPressDim` et `CadranHighlight`, icône
-  de 20 dp à la couleur du contenu (ou `tint`), à 38 % désactivée.
-- `KairosSwitch(checked)` (nouveau, remplace `Switch` dans `SwitchRow`) : en Material, le `Switch` de Material 3 ; en Cadran, un
-  rail de 51 × 31 dp (`primary` allumé, `surfaceContainerHighest` éteint), un rond blanc de 27 dp à 2 dp du bord avec une ombre
-  de 2 dp, couleur et position animées en 200 ms. Affichage seulement : la ligne porte le toucher et le rôle `Switch`.
-- `KairosOutlinedCard(modifier, shape, content)` et `KairosOutlinedCard(onClick, modifier, shape, content)` (nouveaux,
-  remplacent `OutlinedCard` partout) : en Material, l'`OutlinedCard` de Material 3 ; en Cadran, une `Card` pleine
-  `surfaceContainerLow`, sans contour ; la cliquable est découpée à sa forme et `clickable` (`Role.Button`, voile
-  `CadranHighlight`).
+### Non-functional requirements
 
-### Navigation (`navigation/AppShell.kt`)
+- **Accessibility**: the contrast thresholds of R4 and R13 for every proposed colour, in light and dark; touch targets of
+  48 dp kept for every Cadran control (`docs/spec/accessibilite.md`).
+- **Density**: the text sizes of the charter (14 sp body) in both styles (`docs/spec/densite.md`).
+- **i18n**: the strings of the setting in the six languages; "Material" and "Cadran" are names, identical in every
+  language.
+- **Platforms**: Android, desktop and web alike: the style lives in shared code (`kmp/ui`); no new dependency.
 
-- En Cadran, `NavigationBarItem` et `NavigationRailItem` prennent `cadranBarItemColors` / `cadranRailItemColors` : pastille
-  transparente, icône et libellé actifs en `primary`, inactifs en `onSurfaceVariant` ; la barre basse n'a pas d'élévation tonale
-  et un `HorizontalDivider` `outlineVariant` au-dessus ; la `TopAppBar` a le fond `background`. Le titre en gras vient de la
-  typographie (`titleLarge`).
-- La barre horizontale compacte (bureau, web étroit) passe par `KairosFilterChip` : rien de plus.
+### Success criteria
 
-### Carte Apparence (`settings/AppearanceCard.kt`)
+- R1: choosing "Cadran" then "Save" stores `uiStyle = cadran` and repaints the screen, which stays open: the background
+  becomes `#F2F2F7` (`desktopApp/.../CadranStyleUiTest.kt::choosingCadranRepaintsTheScreenOnceSaved`).
+- R2: the accent follows the colour setting, system colours included, and keeps the seed's hue
+  (`ui/.../theme/CadranThemeTest.kt::theAccentSeedFollowsTheThemeColor`, `CadranThemeTest.kt::theAccentKeepsTheSeedHue`);
+  every check of R4 runs on each proposed colour in light and dark (`CadranThemeTest.kt`); the dark theme is seen on the
+  `cadran-dark` and `cadran-settings-general-dark` captures of `--self-test`.
+- R3: the greys are the iOS ones whatever the seed (`CadranThemeTest.kt::greysAreTheIosOnesWhateverTheSeed`).
+- R4: for each of the eight proposed colours, in light and dark: the accent, red, green and purple reach 4.5:1 on the page,
+  the card and the dialog (`CadranThemeTest.kt::accentAndReservedColorsReadOnPageCardAndDialog`); the secondary text
+  reaches 4.5:1 on the page, the card and the fill, the outline 3:1 on the page and the card, the text on the accent 4.5:1
+  (`CadranThemeTest.kt::secondaryTextAndOutlineStayReadable`).
+- R5, R7: looked at on the `cadran`, `cadran-full`, `cadran-home`, `cadran-week`, `cadran-stats`, `cadran-notes` and
+  `cadran-settings` captures of `--self-test` (no automated test reads shapes, weights or bar colours).
+- R6: no direct call to a Material outlined card or switch outside the wrappers
+  (`ui/.../ComponentDensityTest.kt::material3ButtonsAreOnlyUsedInKairosComponents`); the controls are looked at on the
+  `cadran-settings-general` and `cadran-settings-general-dark` captures.
+- R8: the style is a local setting (`core/.../settings/UiStyleTest.kt::theStyleBelongsToTheDevice`); the export carries
+  `"uiStyle": "material"` (`data/.../TeamIsolationTest.kt::soloExportIsByteIdentical`, golden file
+  `solo-export-v1.json`).
+- R9: store captures are rendered from a base left in Material (`--store-screenshots`), and exported Stats images use the
+  light Material scheme (`LocalLightColorScheme`); looked at on the captures, no automated test.
+- R10: Material is the default (`UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`) and keeps the
+  charter values (`ui/.../theme/ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`,
+  `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`) and its screens
+  (`desktopApp/.../M5ScreensUiTest.kt`, captures of `--self-test`).
+- R11: an unknown value gives Material, never an error
+  (`UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`,
+  `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle`).
+- R12: no overflow at 420 dp in Cadran, light or dark (captures `cadran-narrow`, `cadran-dark-narrow`).
+- R13: for each of the eight proposed colours, in light and dark, in Cadran and in Material: the "Stop the timer" label on
+  `inversePrimary` and `inversePrimary` on `inverseSurface` reach 4.5:1
+  (`CadranThemeTest.kt::theStopButtonReadsOnTheRunningCard`); looked at on the `cadran-chrono`, `cadran-dark`,
+  `day-chrono` and `dark-chrono` captures.
 
-- `AppearanceCard(style, onStyleChange, …)` : en tête, avant l'interrupteur « Thème sombre » : libellé `ui_style`,
-  `KairosSegmentedRow` pleine largeur à deux segments `ui_style_material` et `ui_style_cadran`, aide `ui_style_help` ;
-  `SettingsScreen` lui passe la valeur du formulaire `uiStyle` et l'écrit par `onChange("uiStyle", …)`. Chaînes dans les six
-  langues ; « Material » et « Cadran » sont des noms, identiques partout.
+### Out of scope / deferred
 
-### Catalogue, captures
+- **Liquid glass** (translucent blur of bars and menus): rejected. It needs a blur library specific to Android 12 and
+  later, with no equivalent on desktop or web, and it loads the GPU.
+- **The iOS font**: SF Pro is not free. Also rejected: embedding Inter (a free font close to SF): 300 to 600 KB more and a
+  second font. Cadran keeps Roboto.
+- **iOS large titles** (34 sp at the top of the page, folding on scroll), **chevrons** at the end of rows, iOS-style
+  **sheets**, **haptic feedback**: deferred; they touch every screen, not only the shared components.
+- **iOS-style input fields** (without an outline): rejected; the grey outline (3:1, `docs/spec/accessibilite.md`) and the
+  floating label of Material stay, with 10 dp corners.
+- **Remaining Material components** (menus, check boxes, radio buttons, tabs, icon buttons of the bars): kept as they are,
+  with a neutral ripple (see Decisions).
+- Other styles or palettes: not requested.
+- A softer dark value of the running card: not taken (see Decisions, 2026-12-18).
 
-- Carte `ui_style` (chapitre Réglages, icône `Palette`, `since` 4.3.0, toutes plateformes, ouvre la carte Apparence) ;
-  `README_FEATURES` : « Cadran style » ; puce et ligne du tableau « Feature list » des deux README, ligne « Style » du tableau
-  des réglages.
-- `--self-test` : captures `cadran`, `cadran-full`, `cadran-narrow`, `cadran-chrono`, `cadran-dark`, `cadran-dark-narrow`,
-  `cadran-home`, `cadran-week`, `cadran-stats`, `cadran-notes`, `cadran-settings`, `cadran-settings-general` et
-  `cadran-settings-general-dark` (bases d'exemple réglées en Cadran). Les captures des magasins restent en Material.
+## 2. Technical solution
 
-### Décisions et pièges tracés
+### Design
 
-- **Rouvrir « Material 3 uniquement »** (`CLAUDE.md`, `DESIGN_SYSTEM.md`) : décision du propriétaire du 2026-11-20. Material reste
-  le style par défaut et la référence de la charte ; Cadran en est une variante qui garde ses règles d'usage de la couleur, sa
-  densité et ses cibles de 48 dp. Ce qui change est limité au thème, aux enveloppes de `KairosComponents` et à la coquille de
-  navigation.
-- **Accent dérivé de la graine, pas le bleu d'iOS fixe** (choix du propriétaire) : les pastilles et la couleur libre gardent leur
-  sens dans les deux styles ; l'océan au ton 45 est proche du bleu d'iOS. Ton fixe (45 / 70) plutôt que celui de la graine :
-  il garantit 4,5:1 quelle que soit la graine (le miel est clair, l'ardoise sombre) ; le bleu d'iOS (ton ~52) n'atteint que 4:1 sur
-  blanc. En sombre, le texte sur l'accent est foncé (ton 10), comme en Material : un blanc n'y atteindrait pas 4,5:1.
-- **Rouge, vert et violet d'iOS, aux tons lisibles** : les valeurs d'iOS (`#FF3B30`, `#34C759`) sont trop claires pour un texte de
-  14 sp sur blanc (3,5:1 et 2,2:1). On garde leur teinte et leur chroma, au même ton que l'accent. Conteneurs à chroma plafonnée
-  (32) : en pleine chroma, le conteneur sombre du violet rendait les hachures du deep work criardes.
-- **Gris fixes, pas dérivés de la graine** : le gris neutre d'iOS est ce qui distingue Cadran de Material (dont les surfaces sont
-  teintées par la graine). Le texte secondaire prend une variante lisible (`#636366` / `#AEAEB2`), pas le `secondaryLabel` d'iOS
-  (60 % d'opacité, 3,5:1), parce qu'il doit tenir 4,5:1 jusque sur les remplissages (badges). Contour clair `#8A8A8E` plutôt que
-  le `#8E8E93` d'iOS : 3:1 sur la page grise.
-- **Page grise, blocs blancs** : Kairos peint la page en `background` / `surface` et ses blocs (cartes des Réglages, lignes de
-  tâche, menus, barres, dialogues) en `surfaceContainer*` ; en Material les blocs sont plus foncés que la page, en Cadran ils sont
-  blancs sur une page grise (la liste groupée d'iOS). `surface` reste la couleur de la page : ce qui l'emploie (ligne d'une tâche
-  bloquée, barre du haut, rail) se fond dans la page dans les deux styles. Écarté : `surface` blanche, qui rendait la barre du
-  haut, le rail et les tâches bloquées blancs comme les blocs.
-- **`OutlinedCard` enveloppée** : en Cadran, une carte à contour grise sur la page grise ne ressemblait à rien d'iOS ; les 21 appels
-  passent par `KairosOutlinedCard` (carte pleine blanche, sans contour), gardée par `ComponentDensityTest` comme `Switch`.
-- **Onde neutre gardée pour les composants Material restants** (menus, cases à cocher, onglets, boutons-icônes des barres) :
-  sans elle (`LocalRippleConfiguration` à `null`), ils n'auraient plus aucun retour au toucher, au survol ni au focus clavier.
-  Les composants les plus fréquents (boutons, puces, segments, actions de ligne, lignes cliquables, cartes) ont le retour d'iOS.
-- **Pâlir pour un bouton, voile pour une ligne** : c'est la distinction d'iOS (bouton « highlighted » contre cellule sélectionnée).
-  Le voile d'une ligne est un rectangle sur ses bornes ; un bouton le reçoit découpé à sa forme, et pâlit en plus.
-- **Interrupteur allumé à la couleur d'accent, pas au vert d'iOS** : le vert est réservé au « fait » (charte). Le rond reste
-  blanc en sombre comme en clair (iOS) : `Color.White`, aucun rôle du schéma n'étant blanc dans les deux thèmes ; il porte une
-  ombre de 2 dp (élément flottant sur son rail, pas une carte).
-- **Bouton secondaire gris plein, libellé `onSurface`** : le « bordered » gris d'iOS ; un texte d'accent sur ce gris (`#E5E5EA`)
-  tomberait à 4,3:1. **Bouton tonal** : `secondaryContainer` comme en Material ; une teinte d'accent translucide tombait sous
-  4,5:1 sur la page grise.
-- **Mêmes tailles de texte que Material** : la densité de la charte (14 sp) vaut pour les deux styles ; seules les graisses et
-  l'espacement des lettres changent. Un changement de taille ferait déborder des écrans vérifiés à 360 dp.
-- **Changer de style ne recrée pas l'écran** : `KairosTheme` garde la même arborescence dans les deux styles, seuls les
-  `CompositionLocal` changent.
-- **Images exportées des Stats en Material** : `LocalLightColorScheme` reste le schéma Material clair, comme pour le thème sombre ;
-  une image collée dans un rapport ne dépend pas du style de l'appareil.
+**Setting (`core`)**
+
+- `Settings.uiStyle: String`, default `"material"` (`Settings.UI_STYLE_MATERIAL`), or `"cadran"` (`UI_STYLE_CADRAN`).
+- `UiStyle` (`core/settings`, pure): `normalize(value)` (lower case, spaces removed; anything but `cadran` → `material`),
+  `isCadran(value)`.
+- `SettingsForm`: field `uiStyle` (`FieldKind.TEXT`, normalised by `UiStyle.normalize`, never refused, like
+  `themeMode`).
+- `SettingsCategory.GENERAL_KEYS` holds `uiStyle` (General category, Appearance card).
+- `SyncScope.LOCAL_SETTINGS` holds `uiStyle` (device setting). The golden file `solo-export-v1.json` holds
+  `"uiStyle": "material"`; an older export ignores it on import (default value).
+
+**Current style (`ui/theme/KairosStyle.kt`)**
+
+- `enum class KairosStyle { MATERIAL, CADRAN }`, `KairosStyle.of(setting)` (through `UiStyle.isCadran`);
+  `LocalKairosStyle` (`staticCompositionLocalOf`, `MATERIAL` by default), provided by `KairosTheme`. Only the theme, the
+  wrappers of `KairosComponents` and the navigation shell read it: a screen does not know the style.
+
+**Theme (`ui/theme/KairosTheme.kt`, `CadranTheme.kt`)**
+
+- `KairosTheme(colorScheme, dark, light, style = MATERIAL, accent = null)`: in `MATERIAL`, unchanged. In `CADRAN`:
+  `CadranTheme.scheme(colorScheme, accent, dark)` replaces the scheme, `CadranTheme.typography(…)` the typography,
+  `CadranTheme.shapes` the shapes, `CadranTheme.extraColors(colorScheme, accent, dark)` the extra colours ("ok" colour and
+  `onInversePrimary`); `LocalIndication` becomes `CadranHighlight`, and `LocalRippleConfiguration` a neutral ripple
+  (`RippleConfiguration(color = onSurface)`). `LocalLightColorScheme` stays the **Material** light scheme; `StatsExport`
+  calls `KairosTheme` without a style: exported images stay in Material.
+- `KairosApp` reads `settings.uiStyle` (`KairosStyle.of`) and the accent `ThemeColors.accentFor(themeColor,
+  systemAvailable)`: the chosen colour (`0xRRGGBB`); `null` for the system colours when the platform provides them (the
+  accent then starts from the `primary` of the system scheme); the ocean for an unreadable value or missing system colours
+  (like `schemeFor`). One call to `KairosTheme` in both styles: changing style does not recreate the open screen.
+- **Colour families** (`CadranTheme.family(rgb, dark)`): HCT hue and chroma of `rgb`, role at tone **45** in light,
+  **70** in dark (`LIGHT_TONE`, `DARK_TONE`), text of the role at tone 100 / 10, container at tone 90 / 30 and its text at
+  tone 10 / 90, at a chroma capped at 32 (`CONTAINER_CHROMA`); `Hct.from` brings the chroma back into the sRGB gamut.
+- **Accent**: the family of the seed (`primary`, `onPrimary`); `inversePrimary` = the role of the same family in the
+  inverse theme. The seed is `accent`, or the `primary` of the Material scheme when `accent` is `null`
+  (`CadranTheme.seed`, shared by `scheme` and `extraColors`). The other roles of the accent family (`primaryContainer`,
+  `secondary*`) stay those of the Material scheme of the same seed (one tinted block per screen, selection in
+  `secondaryContainer`).
+- **Reserved colours**: red `#FF3B30` → `error*`, purple `#AF52DE` → `tertiary*` (deep work), green `#34C759` →
+  `KairosExtraColors.ok*` (`IOS_RED`, `IOS_PURPLE`, `IOS_GREEN`).
+- **Greys**: the table of § Business rules (`LightGreys`, `DarkGreys`). `surfaceTint` is transparent (no elevation tint),
+  `scrim` black.
+- **Text on `inversePrimary`** (R13): no Material 3 role gives it. `KairosExtraColors.onInversePrimary` carries it:
+  `Color.Unspecified` by default (Material, where `KairosTheme` leaves it unset); in Cadran,
+  `CadranTheme.extraColors` sets it to `family(seed, !dark).onRole`, the colour Cadran already computes for the other
+  theme's `onPrimary`.
+- **Shapes** (`CadranTheme.shapes`): `extraSmall` 10 dp (fields), `small` 8, `medium` 12, `large` 16, `extraLarge` 22 dp
+  (dialogs).
+- **Typography** (`CadranTheme.typography(base)`): the scale of `kairosTypography` (same sizes, same line heights);
+  `display*`, `headline*` and `titleLarge` in bold (700); `letterSpacing` at 0 everywhere.
+
+**Touch feedback (`CadranTheme.kt`)**
+
+- `CadranHighlight` (`IndicationNodeFactory`): a veil of the content colour (`LocalContentColor`), 10 % on press and
+  keyboard focus, 5 % on hover. Provided as `LocalIndication`, it serves every `clickable`, `selectable` or `toggleable`
+  without an explicit indication (rows, colour swatches, switch rows), and the Cadran buttons and row actions.
+- `Modifier.cadranPressDim(source)`: the opacity drops to 45 % during the press, at once, and comes back in 150 ms.
+  Cadran buttons, chips, segments and row actions.
+
+**Components (`ui/theme/KairosComponents.kt`)**
+
+The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
+
+- `KairosButton`, `KairosTonalButton`, `KairosOutlinedButton`, `KairosTextButton`: `CadranButton`, a clickable `Row`
+  (`Role.Button`, `minimumInteractiveComponentSize`, at least 36 dp × 58 dp, the caller's shape: a pill by default, label
+  in `labelLarge`), without elevation or ripple, `cadranPressDim` and `CadranHighlight` within the shape. Colours
+  (`cadranButtonColors`): filled → `primary` / `onPrimary`; tonal → `secondaryContainer` / `onSecondaryContainer`;
+  secondary → `surfaceContainerHighest` / `onSurface`, without the default outline; text → transparent / `primary`.
+  `colors` passed by the caller (different from Material's defaults, for example a delete button in `error`, or the
+  "Stop the timer" button of the running card) are respected, a chosen outline too. Disabled: content `onSurface` at 38 %,
+  background `onSurface` at 12 % (except a transparent background).
+- `KairosFilterChip`: Material's `FilterChip`, a pill (when the caller keeps the default shape), without the default
+  outline, container `surfaceContainerHighest`, label `onSurface`, chosen in `secondaryContainer` (Material's default),
+  with `cadranPressDim`.
+- `KairosSegmentedRow` / `KairosSegmentedButton`: `CadranSegmentedRow`, a `Row` at least 48 dp high (touch target), equal
+  segments (`width(IntrinsicSize.Min)`, `weight(1f)`), which draws a `surfaceContainerHighest` track of 32 dp rounded at
+  9 dp; `CadranSegment`: `Role.RadioButton`, at least 48 dp wide, chosen pill of 28 dp rounded at 7 dp
+  (`surfaceContainerLowest` in light, `outline` at 50 % in dark, that is iOS's `#636366`), label `labelLarge` in
+  `onSurface`, the chosen one in bold, `cadranPressDim`, a 2 dp accent outline on keyboard focus. `shape`,
+  `contentPadding` and `icon` are ignored (no check mark).
+- `KairosRowIconButton`: a round `Box` of 40 dp, `Role.Button`, 48 dp target, `cadranPressDim` and `CadranHighlight`, a
+  20 dp icon in the content colour (or `tint`), at 38 % when disabled.
+- `KairosSwitch(checked)` (replaces `Switch` in `SwitchRow`): in Material, Material 3's `Switch`; in Cadran, a 51 × 31 dp
+  track (`primary` on, `surfaceContainerHighest` off), a white 27 dp knob 2 dp from the edge with a 2 dp shadow, colour and
+  position animated in 200 ms. Display only: the row carries the touch and the `Switch` role.
+- `KairosOutlinedCard(modifier, shape, content)` and `KairosOutlinedCard(onClick, modifier, shape, content)` (replace
+  `OutlinedCard` everywhere): in Material, Material 3's `OutlinedCard`; in Cadran, a filled `Card`
+  `surfaceContainerLow`, without an outline; the clickable one is clipped to its shape and `clickable` (`Role.Button`,
+  `CadranHighlight` veil).
+
+**Running card (`ui/day/NowCard.kt`)**
+
+- `RunningCard`: card `inverseSurface` / `inverseOnSurface`; "Stop the timer" `KairosButton` with
+  `containerColor = inversePrimary` and `contentColor = LocalKairosExtraColors.current.onInversePrimary`, or the scheme's
+  `onPrimaryContainer` when it is unspecified (Material); "Resume note" and "Mini window" `KairosTextButton` in
+  `inversePrimary`.
+
+**Navigation (`navigation/AppShell.kt`)**
+
+- In Cadran, `NavigationBarItem` and `NavigationRailItem` take `cadranBarItemColors` / `cadranRailItemColors`: a
+  transparent pill, active icon and label in `primary`, inactive ones in `onSurfaceVariant`; the bottom bar has no tonal
+  elevation and an `outlineVariant` `HorizontalDivider` above it; the `TopAppBar` has the `background` colour. The bold
+  title comes from the typography (`titleLarge`).
+- The compact horizontal bar (desktop, narrow web) goes through `KairosFilterChip`: nothing more.
+
+**Appearance card (`settings/AppearanceCard.kt`)**
+
+- `AppearanceCard(style, onStyleChange, …)`: first, before the "Dark theme" switch: label `ui_style`, a full-width
+  `KairosSegmentedRow` with two segments `ui_style_material` and `ui_style_cadran`, help `ui_style_help`;
+  `SettingsScreen` passes it the value of the form's `uiStyle` and writes it through `onChange("uiStyle", …)`. Strings in
+  the six languages.
+
+**Catalogue, captures**
+
+- Card `ui_style` (Settings chapter, `Palette` icon, `since` 4.3.0, all platforms, opens the Appearance card);
+  `README_FEATURES`: "Cadran style"; a bullet and a row of the "Feature list" table of the site's Features page, in
+  English and French (`site/pages/en/features.md`, `site/pages/fr/features.md`), and a "Style" row of the settings table
+  of the Settings page (`site/pages/en/settings.md`, `site/pages/fr/settings.md`).
+- `--self-test`: captures `cadran`, `cadran-full`, `cadran-narrow`, `cadran-chrono`, `cadran-dark`, `cadran-dark-narrow`,
+  `cadran-home`, `cadran-week`, `cadran-stats`, `cadran-notes`, `cadran-settings`, `cadran-settings-general` and
+  `cadran-settings-general-dark` (example bases set to Cadran), plus the mini window in Cadran
+  (`mini-timer-cadran-over`, `mini-timer-cadran-dark`, `docs/spec/chrono-visible.md`). The store captures stay in
+  Material.
+
+### Data model and migrations
+
+- One setting, `uiStyle` (text, default `"material"`), stored with the other settings; no schema change, no migration.
+  Export: one more key in the settings object; an export without it imports as Material.
+
+### Interfaces
+
+- Setting `uiStyle`: string, `"material"` (default) or `"cadran"`; any other value reads as `"material"`. Local to the
+  device (`SyncScope.LOCAL_SETTINGS`), exported and imported.
+- `KairosTheme(colorScheme, dark, light, style, accent)`, `CadranTheme.scheme(material, accent, dark)`,
+  `CadranTheme.extraColors(material, accent, dark)`, `KairosExtraColors.onInversePrimary` (`Color`, `Unspecified` by
+  default).
+
+### Traceability
+
+| Req. | Code | Tests |
+|------|------|-------|
+| R1 | `settings/AppearanceCard.kt`, `settings/SettingsScreen.kt`, `KairosApp.kt` | `CadranStyleUiTest.kt::choosingCadranRepaintsTheScreenOnceSaved` |
+| R2 | `ThemeColors.kt::accentFor`, `KairosApp.kt`, `CadranTheme.kt::scheme` | `CadranThemeTest.kt::theAccentSeedFollowsTheThemeColor`, `CadranThemeTest.kt::theAccentKeepsTheSeedHue` |
+| R3 | `CadranTheme.kt` (`LightGreys`, `DarkGreys`) | `CadranThemeTest.kt::greysAreTheIosOnesWhateverTheSeed` |
+| R4 | `CadranTheme.kt::family`, `CadranTheme.kt::scheme`, `CadranTheme.kt::extraColors` | `CadranThemeTest.kt::accentAndReservedColorsReadOnPageCardAndDialog`, `CadranThemeTest.kt::secondaryTextAndOutlineStayReadable` |
+| R5 | `CadranTheme.kt::shapes`, `CadranTheme.kt::typography` | captures `cadran`, `cadran-full` |
+| R6 | `KairosComponents.kt`, `CadranTheme.kt` (`CadranHighlight`, `cadranPressDim`), `settings/SettingsFormCards.kt` | `ComponentDensityTest.kt::material3ButtonsAreOnlyUsedInKairosComponents`, captures `cadran-settings-general*` |
+| R7 | `navigation/AppShell.kt` | captures `cadran`, `cadran-narrow` |
+| R8 | `SyncScope.kt` (`LOCAL_SETTINGS`), `SettingsCategory.kt` | `UiStyleTest.kt::theStyleBelongsToTheDevice`, `TeamIsolationTest.kt::soloExportIsByteIdentical` |
+| R9 | `KairosTheme.kt` (`LocalLightColorScheme`), `KairosApp.kt` | captures |
+| R10 | `KairosTheme.kt` (Material branch unchanged), `Settings.kt` (`uiStyle` default) | `UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`, `M5ScreensUiTest.kt` |
+| R11 | `UiStyle.kt`, `SettingsForm.kt`, `KairosStyle.kt::of` | `UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`, `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle` |
+| R12 | all of the above | captures `cadran-narrow`, `cadran-dark-narrow` |
+| R13 | `day/NowCard.kt::RunningCard`, `CadranTheme.kt::extraColors`, `KairosTheme.kt` (`KairosExtraColors.onInversePrimary`) | `CadranThemeTest.kt::theStopButtonReadsOnTheRunningCard` |
+
+### Decisions and pitfalls
+
+- **Reopening "Material 3 only"** (`CLAUDE.md`, `docs/DESIGN_SYSTEM.md`): owner's decision of 2026-11-20. Material stays
+  the default style and the reference of the charter; Cadran is a variant that keeps its rules on where colour goes, its
+  density and its 48 dp targets. What changes is limited to the theme, the wrappers of `KairosComponents` and the
+  navigation shell.
+- **An accent derived from the seed, not iOS's fixed blue** (owner's choice, 2026-11-20): the swatches and the custom
+  colour keep their meaning in both styles; the ocean at tone 45 is close to iOS's blue. A fixed tone (45 / 70) rather
+  than the seed's: it guarantees 4.5:1 whatever the seed (honey is light, slate dark); iOS's blue (tone ~52) reaches only
+  4:1 on white. In dark, the text on the accent is dark (tone 10), as in Material: a white would not reach 4.5:1 there.
+- **Red, green and purple of iOS, at readable tones** (2026-11-20): the iOS values (`#FF3B30`, `#34C759`) are too light for
+  14 sp text on white (3.5:1 and 2.2:1). Their hue and chroma are kept, at the same tone as the accent. Containers at a
+  capped chroma (32): at full chroma, the dark container of the purple made the deep work hatching garish.
+- **Fixed greys, not derived from the seed** (2026-11-20): the neutral grey of iOS is what sets Cadran apart from Material
+  (whose surfaces are tinted by the seed). The secondary text takes a readable variant (`#636366` / `#AEAEB2`), not iOS's
+  `secondaryLabel` (60 % opacity, 3.5:1), because it must hold 4.5:1 even on fills (badges). Light outline `#8A8A8E`
+  rather than iOS's `#8E8E93`: 3:1 on the grey page.
+- **Grey page, white blocks** (2026-11-20): Kairos paints the page in `background` / `surface` and its blocks (Settings
+  cards, task rows, menus, bars, dialogs) in `surfaceContainer*`; in Material the blocks are darker than the page, in
+  Cadran they are white on a grey page (the iOS grouped list). `surface` stays the page colour: what uses it (a blocked
+  task's row, the top bar, the rail) melts into the page in both styles. Rejected: a white `surface`, which made the top
+  bar, the rail and blocked tasks white like the blocks.
+- **`OutlinedCard` wrapped** (2026-11-20): in Cadran, an outlined grey card on the grey page looked like nothing on iOS;
+  the 21 calls go through `KairosOutlinedCard` (a filled white card without an outline), guarded by
+  `ComponentDensityTest` like `Switch`.
+- **Neutral ripple kept for the remaining Material components** (menus, check boxes, tabs, icon buttons of the bars,
+  2026-11-20): without it (`LocalRippleConfiguration` at `null`), they would have no feedback on touch, hover or keyboard
+  focus. The most frequent components (buttons, chips, segments, row actions, clickable rows, cards) have the iOS
+  feedback.
+- **Fade for a button, veil for a row** (2026-11-20): this is iOS's distinction (a "highlighted" button against a selected
+  cell). A row's veil is a rectangle on its bounds; a button gets it clipped to its shape, and fades as well.
+- **Switch on in the accent, not iOS's green** (2026-11-20): green is reserved for "done" (charter). The knob stays white
+  in dark as in light (iOS): `Color.White`, no role of the scheme being white in both themes; it carries a 2 dp shadow (an
+  element floating on its track, not a card).
+- **Secondary button plain grey, label `onSurface`** (2026-11-20): iOS's grey "bordered"; an accent text on that grey
+  (`#E5E5EA`) would fall to 4.3:1. **Tonal button**: `secondaryContainer` as in Material; a translucent accent tint fell
+  under 4.5:1 on the grey page.
+- **Same text sizes as Material** (2026-11-20): the charter's density (14 sp) holds for both styles; only weights and
+  letter spacing change. A size change would make screens checked at 360 dp overflow.
+- **Changing style does not recreate the screen** (2026-11-20): `KairosTheme` keeps the same tree in both styles; only the
+  `CompositionLocal`s change.
+- **Stats exported images in Material** (2026-11-20): `LocalLightColorScheme` stays the Material light scheme, as for the
+  dark theme; an image pasted into a report does not depend on the device's style.
+- **"Stop the timer" label: the text colour of the inverse accent family** (#348, 2026-12-18). Cadran's `inversePrimary` is
+  the accent at tone 70 (light) / 45 (dark), while the label took Material's `onPrimaryContainer` (tone 30 / 90 of the
+  Material scheme): the two were never a pair, 4.1:1 in light and 4.2:1 in dark with the ocean, under 4.5:1 for every
+  proposed colour. The label now takes `family(seed, !dark).onRole` (tone 10 / 100), the pair Cadran already uses for the
+  other theme's `primary` / `onPrimary`: 7.4:1 to 7.5:1 in light, 5.4:1 in dark, for the eight colours. It travels in
+  `KairosExtraColors.onInversePrimary`, the only place outside the scheme the charter allows for a colour, because no
+  Material 3 role means "text on `inversePrimary`" and `onPrimaryContainer` cannot change (the "Up next" block, « Maintenant », uses it).
+  Material keeps `onPrimaryContainer` (5.0:1 to 5.5:1 for the eight colours: R10). Rejected: the card's colour as the
+  label (`inverseSurface`), one line in `NowCard.kt` for both styles, nearly the same look in Cadran (`#1C1C1E` instead
+  of the accent's tone 10 in light, `#F2F2F7` instead of white in dark) but 4.8:1 in Cadran dark and a change of the
+  Material pixels; Material's `inversePrimary` in Cadran (delete the override), which reads at 5:1 but turns the card's
+  accent from the vivid seed to Material's muted one.
+- **The running card stays `#F2F2F7` in dark** (#348, 2026-12-18, owner's standing answer: keep the inverse surface, judge
+  on a dark capture, soften only the dark value if it glares). Judged on the `cadran-dark` capture: a light block on the
+  black page, the one strong block of the screen, which is what makes the running task impossible to miss. At desktop
+  width it is a column about 320 dp wide; at phone width (360 dp) it spans the width like Material's own light running
+  card in dark (`#E2E2E9` with the ocean), and it does not glare more than that one. Kept. A softer value (`#E5E5EA`) was rejected: the card's
+  accent actions (`inversePrimary`, tone 45) would fall from 4.8:1 to 4.3:1 on it, and it would also change the alert
+  snackbar and the mini window, which share the inverse surface.
+
+### Open questions
+
+None.
