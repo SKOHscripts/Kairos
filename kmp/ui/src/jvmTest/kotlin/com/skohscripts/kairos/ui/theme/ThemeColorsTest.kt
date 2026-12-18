@@ -34,6 +34,7 @@ class ThemeColorsTest {
         "surfaceDim" to s.surfaceDim,
     ).mapValues { it.value.toArgb() }
 
+    /** style-cadran R10: Material garde les valeurs claires de la charte. */
     @Test
     fun the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed() {
         val computed = roles(ThemeColors.seedScheme(0x2F6FED))
@@ -41,6 +42,7 @@ class ThemeColorsTest {
         assertEquals(roles(KairosLightColors), computed)
     }
 
+    /** style-cadran R10: Material garde les valeurs sombres générées. */
     @Test
     fun the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed() {
         assertEquals(roles(KairosDarkColors), roles(ThemeColors.seedScheme(0x2F6FED, dark = true)))

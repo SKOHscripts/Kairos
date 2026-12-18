@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 
 /** Style de l'interface : Material ou Cadran (docs/spec/style-cadran.md). */
 class UiStyleTest {
+    /** style-cadran R10, R11: Material par défaut ; une valeur inconnue donne Material. */
     @Test
     fun materialIsTheDefaultAndAnUnknownValueGivesMaterial() {
         assertEquals(Settings.UI_STYLE_MATERIAL, Settings().uiStyle)
@@ -19,6 +20,7 @@ class UiStyleTest {
         assertFalse(UiStyle.isCadran("lumière"))
     }
 
+    /** style-cadran R11: le formulaire normalise le style et ne le refuse jamais. */
     @Test
     fun theFormNormalisesAndNeverRefusesTheStyle() {
         val values = SettingsForm.values(Settings())
@@ -27,6 +29,7 @@ class UiStyleTest {
         assertEquals(Settings.UI_STYLE_MATERIAL, SettingsForm.validate(values + ("uiStyle" to "glass"), Settings()).settings!!.uiStyle)
     }
 
+    /** style-cadran R8: le style est propre à l'appareil (hors synchronisation). */
     @Test
     fun theStyleBelongsToTheDevice() {
         assertTrue("uiStyle" in SyncScope.LOCAL_SETTINGS)

@@ -60,6 +60,7 @@ class CadranStyleUiTest {
         return buildSet { for (x in 0 until pixels.width) for (y in 0 until pixels.height) add(pixels[x, y].toArgb()) }
     }
 
+    /** style-cadran R1: « Cadran » puis « Enregistrer » enregistre le style et repeint l'écran, qui reste ouvert. */
     @Test
     fun choosingCadranRepaintsTheScreenOnceSaved() = runComposeUiTest {
         val services = services()

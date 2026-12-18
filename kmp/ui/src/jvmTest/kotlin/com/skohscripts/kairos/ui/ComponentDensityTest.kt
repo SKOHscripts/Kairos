@@ -60,6 +60,7 @@ class ComponentDensityTest {
         assertTrue(kotlinFiles().size > 50)
     }
 
+    /** style-cadran R6: aucun appel direct aux composants Material à variante Cadran hors des enveloppes. */
     @Test
     fun material3ButtonsAreOnlyUsedInKairosComponents() {
         val offenders = kotlinFiles().flatMap { file ->
