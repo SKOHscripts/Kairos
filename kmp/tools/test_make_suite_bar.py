@@ -93,6 +93,8 @@ class SuiteBarTest(unittest.TestCase):
         self.assertNotIn("suite-bar", (self.out / "preview" / "index.html").read_text())
         for name, text in sb.suite_bar.files().items():
             self.assertEqual(text, (self.out / name).read_text(encoding="utf-8"), name)
+        for name, data in sb.suite_bar.fonts().items():
+            self.assertEqual(data, (self.out / name).read_bytes(), name)
 
     @needs_docs
     def test_docs_pages_carry_the_generator_bar(self):

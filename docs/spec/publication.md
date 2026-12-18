@@ -526,7 +526,9 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   la barre (hors `docs/`, une page qui porte déjà la barre trahit un second passage). Les sources (`site/`, gabarits des
   scripts) ne la portent pas : comme le menu des pages générées, elle
   n'existe que dans le site assemblé.
-- **Fichiers** : ceux de `suite_bar.files()` (`suite/suite.css`, `suite/suite.js`), lus dans le sous-module `wip` à la
+- **Fichiers** : ceux de `suite_bar.files()` (`suite/suite.css`, `suite/suite.js` et, depuis wip 1.4.0, les jetons du
+  thème de la suite `suite/tokens.css` et `suite/theme.css`) et de `suite_bar.fonts()` (`suite/fonts/`, la police à
+  chasse fixe de la barre et sa licence), lus dans le sous-module `wip` à la
   version épinglée et écrits sous `suite/` à la racine du site par la même étape ; jamais recopiés dans le dépôt,
   jamais chargés depuis un autre site.
 - **Textes** : ceux du wip épinglé, dans la langue de la page quand wip les a, en anglais sinon (R5 de

@@ -161,6 +161,11 @@ def main(argv):
     for name, text in files.items():
         (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(text, encoding="utf-8")
+    # Les polices du thème de la suite, que tokens.css cherche sous suite/fonts/ (wip 1.4.0) : sans elles, la barre
+    # s'écrit dans la police à chasse fixe du système.
+    for name, data in suite_bar.fonts().items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(data)
     pages = sum(name.endswith(".html") for name in files)
     print(f"barre de la suite : {pages} page(s), {len(json.loads(files['search-index.json']))} entrée(s) d'index")
     return 0
