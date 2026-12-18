@@ -179,7 +179,7 @@ chaque reprise ayant un coût [P6] ; et les estimations sont optimistes [P8]. L'
 
 ### Hors périmètre / différé
 
-- Minuteur de pause, cycle de pauses longues, relance automatique : non (`chrono-visible.md` § Décisions).
+- Minuteur de pause, cycle de pauses longues, relance automatique : non (`chrono-visible.md` § Decisions and pitfalls).
 - Seconde cloche si l'on ignore la première : non (§ Décisions).
 - Conseiller l'heure des pauses dans la journée (matin, après-midi) : les résultats sont mêlés, rien n'est retenu.
 - Note « Pour reprendre » hors chrono (depuis la fiche) : la description s'édite déjà à la main.

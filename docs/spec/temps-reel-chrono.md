@@ -149,7 +149,7 @@ oublié » ne sonne qu'une fois.
   pause (« Pomodoro : pause après (min de concentration) », aide « Une cloche. 0 = pas de pause suggérée. »), puis le chrono
   oublié (aide « Deux cloches. »), puis l'arrêt automatique, puis l'interrupteur des cloches avec son aide. Le texte
   d'introduction de la carte parle de concentration et de pause.
-- **Textes du pomodoro réécrits** (issue #324, 4.7.0, `chrono-visible.md` § Réglages du pomodoro clarifiés) : le seuil devient
+- **Textes du pomodoro réécrits** (issue #324, 4.7.0, `chrono-visible.md` § Pomodoro settings clarified) : le seuil devient
   un « rappel de pause », une fois par chrono ; arrêter puis relancer le chrono fait repartir le compte. Pas de minuteur de
   pause (décision du propriétaire, sources citées là-bas). Revu le 2026-12-13 (`pauses-pomodoro.md`) : une cloche par
   séquence de travail continu, le compte ne repart qu'après 5 min d'arrêt, la cloche attend jusqu'à 15 min la fin prévue de
@@ -200,7 +200,7 @@ oublié » ne sonne qu'une fois.
 - Temps de la **semaine** par type : calculé ici (`TimeTracking`), affiché
   par la vue Semaine (`vue-semaine.md`).
 - Mode focus plein écran, notification vers un autre appareil. Minuteur de pause (compte à rebours, cycle pomodoro) : non
-  retenu, `chrono-visible.md` § Hors périmètre. Les rappels hors d'un chrono en cours (tâche à heure fixe,
+  retenu, `chrono-visible.md` § Out of scope. Les rappels hors d'un chrono en cours (tâche à heure fixe,
   tâche suivante) ont leur spec, `rappels.md` (3.8.0) : ils réutilisent le notificateur, les bandeaux et, sur Android, les
   alarmes inexactes et `ChronoReceiver` (`ACTION_REMINDER`).
 - Alarmes exactes (voir Décisions).
@@ -404,7 +404,7 @@ notification native du bureau (GNOME, KDE…), avec ou sans zone de notification
 l'icône du plateau (`Tray` de Compose Desktop, si le bureau en a un). État `ACTIVE` si l'une des deux voies existe,
 sinon `UNAVAILABLE`. Le titre de la fenêtre lit `titlePrefix` ; cloches § Cloches. Toucher l'icône du plateau ramène
 la fenêtre. Windows et macOS : la voie du plateau donne la notification du système (centre de notifications) ; à
-vérifier sur machine. Mini-fenêtre du chrono (`MiniTimerWindow.kt`) : `chrono-visible.md` § Mini-fenêtre.
+vérifier sur machine. Mini-fenêtre du chrono (`MiniTimerWindow.kt`) : `chrono-visible.md` § Mini window.
 
 ### Web
 
