@@ -515,7 +515,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
     portable ; la release y écrit le marqueur `kairos-portable` (Linux,
     Windows) juste avant d'en faire l'archive, après les installeurs
     (`raccourci-portable.md`) ;
-  - option de la JVM : `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` (classe de fenêtre X11) ;
+  - options de la JVM : `--add-opens java.desktop/sun.awt.X11=ALL-UNNAMED` (classe de fenêtre X11) et
+    `--add-exports java.desktop/sun.awt=ALL-UNNAMED` (mini-fenêtre sur tous les bureaux X11, `chrono-visible.md`) ;
   - un seul produit `Kairos` (paquet Linux `kairos`, bundle macOS `com.skohscripts.kairos`, `upgradeUuid` Windows
     `5b0e2d7c-…`), betas comprises depuis la 4.2.0. Version des paquets (`packageVersion`) : `X.Y.(Z*100 + s)`, `s` comme
     pour le `versionCode` (N d'une beta, 99 d'une finale), car MSI, DMG et `.deb` n'acceptent que des numéros et doivent
@@ -1015,7 +1016,11 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
 - **Auto-test sans fenêtre** : `ImageComposeScene` fait le rendu en mémoire
   (Skia), donc il marche sur les runners de CI sans affichage, et vérifie que
   l'image empaquetée (runtime réduit compris) sait réellement rendre
-  l'interface.
+  l'interface. Seule exception (2026-12-18, #349) : avec un affichage, sa dernière étape ouvre un instant une fenêtre
+  de 16 px, faite comme la mini-fenêtre du chrono, lui applique le mécanisme des espaces de travail du système et écrit
+  la réponse dans `workspaces.txt` (dossier des rendus) et sur la sortie (`AllWorkspaces.probe`, `chrono-visible.md`
+  R10 à R12) : les lanceurs macOS de la release exécutent ainsi les appels natifs (Windows n'en a aucun). Une réponse négative ne
+  fait pas échouer l'auto-test ; un plantage natif, si.
 - **Web dans ce conteneur** : la distribution web exige un paquet npm servi par
   `codeload.github.com`, bloqué dans l'environnement de développement (403).
   La compilation Wasm y est vérifiée, et la sortie compilée y est testée dans

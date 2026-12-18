@@ -83,6 +83,8 @@ asynchrone de la base).
   le schéma de la couleur choisie (`apparence.md`).
 - `io.github.jaredmdobson:concentus` 1.0.2 (BSD de libopus, module `audio`) : Opus en Java pur pour les notes vocales
   d'Android et du bureau (`notes-vocales.md` § Codec) ; aucune bibliothèque native.
+- `net.java.dev.jna:jna` 5.19.1 (Apache-2.0 ou LGPL-2.1, au choix ; module `desktopApp`) : appels natifs de macOS pour
+  que la mini-fenêtre du chrono suive l'espace de travail actif (`chrono-visible.md`), chargée sous macOS seulement.
 - `kotlinx-coroutines` 1.11.0 (`-swing` sur le bureau), `kotlinx-datetime`
   0.8.0, `kotlinx-serialization-json` 1.11.0.
 - SQLDelight 2.4.0 (`android-driver`, `sqlite-driver` pour le bureau et les

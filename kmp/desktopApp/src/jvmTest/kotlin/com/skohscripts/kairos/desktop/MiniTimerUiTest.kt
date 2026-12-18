@@ -57,7 +57,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Chrono visible (docs/spec/chrono-visible.md § Critères de succès) : la règle d'affichage de la mini-fenêtre, son contenu
+ * Chrono visible (docs/spec/chrono-visible.md § Success criteria) : la règle d'affichage de la mini-fenêtre, son contenu
  * (temps vivant, dépassement), la note pour reprendre, ses cinq boutons de 48 dp, « Mini-fenêtre » dans « En ce moment » et « Dérangé » venu de
  * l'extérieur. Horloge figée au mardi 24 novembre 2026, 10 h (UTC).
  */
@@ -93,6 +93,7 @@ class MiniTimerUiTest {
     private fun ComposeUiTest.waitTag(tag: String) =
         waitUntil(conditionDescription = "repère « $tag »", timeoutMillis = 15_000) { onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
 
+    /** chrono-visible R1, R6: the mini window shows only while a timer runs and Kairos is minimised, and its transitions. */
     @Test
     fun theWindowShowsOnlyWhileATimerRunsAndKairosIsMinimised() {
         val visible = MiniTimerWindowState.Companion::visible
@@ -112,6 +113,7 @@ class MiniTimerUiTest {
         assertFalse(state.requested, "revenir à Kairos consomme la demande")
     }
 
+    /** chrono-visible R2, R3, R7, R8: live time, estimate, overrun pill, resume note, and the five 48 dp buttons that act. */
     @Test
     fun theCardCountsTheTimeTurnsRedPastTheEstimateAndItsButtonsAct() = runComposeUiTest {
         val services = services()
@@ -161,6 +163,7 @@ class MiniTimerUiTest {
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithTag(MiniTimerTags.TIME, useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
     }
 
+    /** chrono-visible R5: "Mini window" on the "Right now" card calls the desktop's mini window service. */
     @Test
     fun theNowCardOpensTheMiniWindowOnlyWhereThePlatformHasOne() = runComposeUiTest {
         var opened = 0
@@ -172,6 +175,7 @@ class MiniTimerUiTest {
         assertEquals(1, opened)
     }
 
+    /** chrono-visible R5, R17: without a mini window service, neither the button nor the setting shows. */
     @Test
     fun withoutAMiniWindowTheButtonAndTheSettingAreHidden() = runComposeUiTest {
         val services = services()
@@ -182,6 +186,7 @@ class MiniTimerUiTest {
         assertTrue(onAllNodesWithContentDescription("Mini window").fetchSemanticsNodes().isEmpty())
     }
 
+    /** chrono-visible R13: "Interrupted" asked from outside opens the Day view with its dialog, once. */
     @Test
     fun interruptedFromOutsideOpensTheDialogOnTheDayView() = runComposeUiTest {
         val services = services()
