@@ -28,9 +28,6 @@ BUDGET = 1_500_000  # octets, R6 de suite-bar
 # Site des spécifications (make_site.py de wip, publication.md § Site des spécifications) : ses pages portent déjà la
 # barre, écrite par le générateur ; elles sont vérifiées, pas modifiées.
 DOCS = "docs"
-# shortcut: le texte de chaque entrée de l'index de docs/ est coupé (2,1 Mo entières, budget 1,5 Mo) ; à revoir si wip
-# donne au générateur un index qui tient le budget.
-DOCS_TEXT = 1000  # environ 1,2 Mo
 LANG = re.compile(r'<html\b[^>]*\blang="([^"]+)"')
 BODY = re.compile(r"<body\b[^>]*>")
 STYLE = re.compile(r'<link\b[^>]*\brel="stylesheet"|<style\b')
@@ -143,17 +140,10 @@ def build(out):
         raise Errors(errors)
     files.update(suite_bar.files())
     dump = lambda entries: json.dumps(entries, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
-    docs_index = out / DOCS / "search-index.json"
-    if docs_index.exists():
-        # Lu par les pages de docs/ seulement, dont la barre y voit la racine du site ; l'index de la racine garde les
-        # seules pages utilisateur (les specs, en français, y écraseraient leurs résultats).
-        docs = [dict(e, x=e["x"][:DOCS_TEXT]) for e in json.loads(docs_index.read_text(encoding="utf-8"))]
-        files[f"{DOCS}/search-index.json"] = dump(docs)
     files["search-index.json"] = dump(index)
-    too_big = [f"{name} : plus de {BUDGET} octets" for name in ("search-index.json", f"{DOCS}/search-index.json")
-               if len(files.get(name, "").encode()) > BUDGET]
-    if too_big:
-        raise Errors(too_big)
+    # L'index de docs/ est celui du générateur, qui le tient lui-même dans le budget (docs-site R24 de wip).
+    if len(files["search-index.json"].encode()) > BUDGET:
+        raise Errors([f"search-index.json : plus de {BUDGET} octets"])
     return files
 
 

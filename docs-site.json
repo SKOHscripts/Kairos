@@ -1,5 +1,6 @@
 {
   "name": "Kairos",
   "site": "Kairos",
+  "lang": "fr",
   "sections": ["Specifications", "Code map", "Contributor guide"]
 }

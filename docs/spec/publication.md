@@ -60,9 +60,9 @@ disposer d'une **page de téléchargement** claire pour toutes les plateformes.
   trouve les pages de Kairos.
 - **Site des spécifications** (décision du propriétaire du 2026-12-17, #314) : les specs de Kairos sont publiées sous
   `https://skohscripts.github.io/Kairos/docs/`, avec la barre de la suite ; l'entrée « Spécifications » du menu y mène
-  depuis toutes les pages. La recherche de la barre les trouve depuis les pages des spécifications seulement : depuis
-  les pages utilisateur, le portail et HERMES, elle ne trouve que les pages utilisateur (limite connue, § Barre de la
-  suite et recherche). La page de téléchargement ne change pas, sauf cette entrée du menu.
+  depuis toutes les pages. La recherche de la barre les trouve depuis toutes les pages de la suite (pages utilisateur,
+  portail, HERMES), dans un groupe de résultats à part, « Kairos · spécifications » (depuis wip 1.3.0, #346). La page de
+  téléchargement ne change pas, sauf cette entrée du menu.
 
 ### Boutons de téléchargement (3.12.0)
 
@@ -551,37 +551,40 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   sans texte n'a pas d'entrée. Ordre : celui des chemins des pages. Cet index ne porte que les pages utilisateur,
   rien du site des spécifications.
 - **Index du site des spécifications** (`docs/search-index.json`, écrit par le générateur : une entrée par section de
-  chaque spec, avec ses exigences et ses fichiers cités en `i`, `u` relatif à `docs/`, **sans `l`**) : les pages de
-  `docs/` le lisent, car la barre y prend `docs/` pour la racine du site ; depuis elles, la recherche trouve les specs,
-  le portail et HERMES, mais pas les pages utilisateur. L'étape le réécrit avec le `x` de chaque entrée **coupé à 1 000
-  caractères** (`DOCS_TEXT`) : entier, il pèse 2,1 Mo, au-delà du budget de 1,5 Mo ; un mot plus loin dans une longue
-  section ne se trouve pas (sa page reste trouvée par son titre, ses titres de section, ses exigences et ses fichiers).
-  Chacun des deux index pèse moins de 1,5 Mo, sinon l'étape échoue.
-- **Limite connue** : les specs ne se trouvent que depuis les pages des spécifications ; les pages utilisateur, le
-  portail et HERMES ne les trouvent pas, tant que wip ne permet pas à un site de publier un second index pour un
-  sous-site, montré comme un groupe à part dans les résultats, et lu par les autres sites comme par les pages du site
-  parent. En attendant, l'entrée « Spécifications » du menu y mène.
+  chaque spec, avec ses exigences et ses fichiers cités en `i`, `u` relatif à `docs/`, **sans `l`**). L'étape ne le
+  réécrit pas (depuis wip 1.3.0, #346) : le générateur le tient lui-même dans le budget de 1,5 Mo en coupant le `x` de
+  chaque entrée à la même longueur, la plus grande qui tienne (R24 de `docs-site.md` de wip ; 1 659 caractères le
+  2026-12-18, entier il pèse 2,1 Mo), et le dit par un avertissement ; un mot plus loin dans une longue section ne se
+  trouve pas (sa page reste trouvée par son titre, ses titres de section, ses exigences et ses fichiers). L'index de la
+  racine pèse moins de 1,5 Mo, sinon l'étape échoue.
+- **Les deux index sont lus partout** (R14 et R15 de `suite-bar.md` de wip, depuis wip 1.3.0, #346) : `docs/` est le
+  sous-site de Kairos. Les pages utilisateur, le portail et HERMES montrent les specs dans un groupe à part,
+  « Kairos · spécifications », après le groupe « Kairos » ; les pages de `docs/` montrent d'abord ce groupe, puis les
+  pages utilisateur, puis les autres sites. Chaque groupe garde ses 8 résultats : les specs ne chassent pas les pages
+  utilisateur.
 - **Vérifications** (`test_make_suite_bar.py`, dans `unittest discover` de « Kairos checks ») : sur un site assemblé
   sans Gradle ni réseau (`site/`, pages utilisateur, « Habitudes » et « Pomodoro », feuille de route d'exemple,
   gabarit de la carte du code, et site des spécifications construit par le générateur si ses dépendances sont
   installées), chaque page porte la barre une fois, en tête de `<body>`, son en-tête avant la feuille de style, et
   `preview/` reste intact ; aucune page ne charge de script, de feuille de style ou d'image d'un autre site ; une page sans `<body>` fait échouer l'étape sans rien écrire ; l'index suit le
   format, chaque `u` mène à une page et une ancre qui existent, il pèse moins de 1,5 Mo, et le moteur de la barre
-  (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; l'index de `docs/` est celui du générateur à la
-  coupe près, et le moteur y trouve une spec depuis une page anglaise ; `style.css` honore le choix.
+  (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; l'index de `docs/` est celui du générateur,
+  octet pour octet, et le moteur y trouve une spec depuis une page anglaise ; `style.css` honore le choix.
 
 ### Site des spécifications (`docs-site.json`, `pages.yml`, 2026-12-18, #314)
 
 - **Générateur** : celui de la suite, make_site.py de wip (spec `docs-site.md` de SKOHscripts/wip), à la version
   épinglée, avec ses dépendances figées (`wip/tools/requirements-site.txt`, installées par
   `pip install --require-hashes`, Python 3.11). Il lit `docs-site.json` à la racine du dépôt : `name` « Kairos »,
-  `site` « Kairos » (chaque page porte la barre de la suite, R19), `sections` « Specifications », « Code map »,
+  `site` « Kairos » (chaque page porte la barre de la suite, R19), `lang` « fr » (la langue des specs, R23, #346),
+  `sections` « Specifications », « Code map »,
   « Contributor guide ». Kairos n'a ni `docs/decisions/`, ni `docs/plan/`, ni inventaire : pas de « Decisions »,
   « Plan », « Inventory » ni « Traceability » (aucune spec à l'ancien format n'a d'exigences numérotées).
 - **Contenu** : l'accueil (l'introduction de `README.md`, sans ses badges d'autres sites, R21), les 68 specs de
   `docs/spec/` dans l'ordre de leur index (`docs/spec/README.md`), la carte du code sous `docs/code/` et le guide du
-  contributeur (`CLAUDE.md` et les skills partagées). L'habillage est en anglais et chaque page déclare
-  `lang="en"`, y compris les specs en français (limite du générateur). Le badge d'état d'une spec vient seulement de sa
+  contributeur (`CLAUDE.md` et les skills partagées). L'accueil et les specs déclarent `lang="fr"` et portent la barre
+  en français ; l'habillage du générateur reste en anglais et le dit (`lang="en"` sur ses mots), comme les pages qu'il
+  écrit en entier (la carte du code) et les skills partagées (R23). Le badge d'état d'une spec vient seulement de sa
   ligne `Status:` au format de la suite (R20) : les specs à l'ancien format n'en ont pas et ne comptent pas dans les
   totaux de l'accueil.
 - **Seconde carte du code** (`docs/code/`) : le générateur relie chaque fichier cité par une spec à `code/` du site des
@@ -738,13 +741,16 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   « pomodoro » depuis la page Fonctionnalités, à 360 px, donne deux specs et deux entrées de la carte du code d'abord,
   la page « Pomodoro » au 5e rang sur 8) ; mettre les pages utilisateur dans l'index de `docs/` avec des `u` en `../`,
   hors du format (« relative to the site's root »). Limite assumée, des deux côtés : depuis `docs/`, pas de pages
-  utilisateur dans les résultats ; ailleurs, pas de specs (§ Barre de la suite et recherche, limite connue).
+  utilisateur dans les résultats ; ailleurs, pas de specs. Limite levée par wip 1.3.0 (#346) : les deux index
+  restent, et chaque barre lit les deux, en deux groupes.
 - **Texte des entrées des specs coupé à 1 000 caractères** (2026-12-18) : entières, elles pèsent 2,1 Mo, au-delà du
   budget de 1,5 Mo de `suite-bar.md` R6 ; à 1 000, l'index de `docs/` pèse environ 1,2 Mo. Écartés : dépasser le
-  budget ; 1 200 (1,31 Mo) et 1 500 (1,44 Mo), trop près du budget pour les prochaines specs.
-- **Entrées des specs sans langue** (2026-12-18) : le générateur n'en écrit pas, et c'est juste ; ses pages déclarent
-  `lang="en"`, et `l` « fr » cacherait toutes les specs à leur propre barre (R10 de `suite-bar.md`), `l` « en » serait
-  faux.
+  budget ; 1 200 (1,31 Mo) et 1 500 (1,44 Mo), trop près du budget pour les prochaines specs. Retirée le
+  2026-12-18 (#346) : le générateur de wip 1.3.0 coupe lui-même, à la plus grande longueur qui tienne ; une seule règle
+  pour la suite, et plus de constante à réviser quand les specs grossissent.
+- **Entrées des specs sans langue** (2026-12-18) : le générateur n'en écrit pas, et c'est juste ; `l` « fr »
+  cacherait toutes les specs à la barre d'une page anglaise (R10 de `suite-bar.md`), dont celles du portail et de
+  HERMES, et `l` « en » serait faux. Les pages des specs déclarent `lang="fr"` depuis #346 (avant : `lang="en"`).
 - **Une seconde carte du code, sous `docs/`** (2026-12-18) : exigée par les liens « map » du générateur (voir § Site des
   spécifications). Écartés : des liens cassés sur chaque citation ; retirer `code/` (adresse publique, menu et habillage
   du site).
