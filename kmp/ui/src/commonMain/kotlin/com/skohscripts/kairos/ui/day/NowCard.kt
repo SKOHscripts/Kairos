@@ -9,6 +9,7 @@ import com.skohscripts.kairos.ui.theme.KairosButtonIconPadding
 import com.skohscripts.kairos.ui.theme.KairosButton
 import com.skohscripts.kairos.ui.theme.KairosOutlinedButton
 import com.skohscripts.kairos.ui.theme.KairosTextButton
+import com.skohscripts.kairos.ui.theme.LocalKairosExtraColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -162,7 +164,11 @@ internal fun RunningCard(
                 DemoMark(DemoSpot.TIMER_STOP) {
                     KairosButton(
                         onClick = onStop,
-                        colors = ButtonDefaults.buttonColors(containerColor = scheme.inversePrimary, contentColor = scheme.onPrimaryContainer),
+                        // Texte sur `inversePrimary` du style (Cadran), sinon `onPrimaryContainer` (Material) : docs/spec/style-cadran.md R13.
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.inversePrimary,
+                            contentColor = LocalKairosExtraColors.current.onInversePrimary.takeOrElse { scheme.onPrimaryContainer },
+                        ),
                         contentPadding = KairosButtonIconPadding,
                     ) {
                         Icon(KairosIcons.Stop, contentDescription = null, modifier = Modifier.size(18.dp))

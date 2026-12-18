@@ -54,7 +54,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Réglages de bout en bout (docs/spec/reglages.md) : base SQLite en
+ * style-cadran R10: les écrans en Material, le style par défaut. Réglages de bout en bout (docs/spec/reglages.md) : base SQLite en
  * mémoire, horloge figée (mardi 29 septembre 2026, 7 h UTC).
  */
 @OptIn(ExperimentalTestApi::class)

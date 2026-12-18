@@ -81,8 +81,8 @@ object CadranTheme {
      * secondaire, primaire inverse) vient du schéma [material] de la même graine.
      */
     fun scheme(material: ColorScheme, accent: Int?, dark: Boolean): ColorScheme {
-        val primary = family(accent ?: (material.primary.toArgb() and 0xFFFFFF), dark)
-        val inverse = family(accent ?: (material.primary.toArgb() and 0xFFFFFF), !dark)
+        val primary = family(seed(material, accent), dark)
+        val inverse = family(seed(material, accent), !dark)
         val red = family(IOS_RED, dark)
         val purple = family(IOS_PURPLE, dark)
         val g = if (dark) DarkGreys else LightGreys
@@ -120,9 +120,19 @@ object CadranTheme {
         )
     }
 
-    /** Couleur « fait / ok » en Cadran : le vert d'iOS, au même ton que les autres rôles. */
-    fun extraColors(dark: Boolean): KairosExtraColors = family(IOS_GREEN, dark).let {
-        KairosExtraColors(ok = it.role, okContainer = it.container, onOkContainer = it.onContainer)
+    /** La graine de l'accent : [accent] (`0xRRGGBB`), à défaut le `primary` de [material] (couleurs du système). */
+    fun seed(material: ColorScheme, accent: Int?): Int = accent ?: (material.primary.toArgb() and 0xFFFFFF)
+
+    /**
+     * Couleur « fait / ok » en Cadran : le vert d'iOS, au même ton que les autres rôles. Texte sur `inversePrimary` (bouton
+     * « Arrêter le chrono ») : celui de la famille d'accent du thème inverse, dont `inversePrimary` est le rôle ; le
+     * `onPrimaryContainer` de Material n'y atteignait pas 4,5:1 (#348).
+     */
+    fun extraColors(material: ColorScheme, accent: Int?, dark: Boolean): KairosExtraColors = family(IOS_GREEN, dark).let {
+        KairosExtraColors(
+            ok = it.role, okContainer = it.container, onOkContainer = it.onContainer,
+            onInversePrimary = family(seed(material, accent), !dark).onRole,
+        )
     }
 
     /** Champs à 10 dp, dialogues à 22 dp (la charte Material : 4 et 28) ; le reste comme Material. */

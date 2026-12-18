@@ -36,6 +36,11 @@ data class KairosExtraColors(
     val ok: Color = Color(0xFF36693D),
     val okContainer: Color = Color(0xFFB7F1B8),
     val onOkContainer: Color = Color(0xFF1D5127),
+    /**
+     * Texte sur `inversePrimary` : « Arrêter le chrono » de « En ce moment » (docs/spec/style-cadran.md R13). Aucun rôle
+     * MD3 ne le donne ; non spécifié en Material, où le bouton garde `onPrimaryContainer`, posé par le style Cadran.
+     */
+    val onInversePrimary: Color = Color.Unspecified,
 ) {
     companion object {
         /**
@@ -133,7 +138,7 @@ fun KairosTheme(
         shapes = if (cadran) CadranTheme.shapes else KairosShapes,
     ) {
         val extra = when {
-            cadran -> CadranTheme.extraColors(dark)
+            cadran -> CadranTheme.extraColors(colorScheme, accent, dark)
             dark -> KairosExtraColors.dark()
             else -> KairosExtraColors()
         }
