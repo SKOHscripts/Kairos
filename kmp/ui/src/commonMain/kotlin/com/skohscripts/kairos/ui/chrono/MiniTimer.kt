@@ -46,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Largeur de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : cinq boutons de 48 dp et le texte. */
+/** Largeur de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini window) : cinq boutons de 48 dp et le texte. */
 val MiniTimerWidth = 320.dp
 
 /** Étiquettes de test de la mini-fenêtre. */
@@ -70,7 +70,7 @@ data class MiniTimerTask(
 
 /**
  * La tâche du chrono en cours dans la vue Perso, comme la veille du chrono (`ChronoWatcher`) la calcule ; `null` sans chrono.
- * La mini-fenêtre ne lit que la vue Perso (docs/spec/chrono-visible.md § Mini-fenêtre).
+ * La mini-fenêtre ne lit que la vue Perso (docs/spec/chrono-visible.md § Mini window).
  */
 @Composable
 fun rememberMiniTimerTask(services: AppServices): MiniTimerTask? {
@@ -83,7 +83,7 @@ fun rememberMiniTimerTask(services: AppServices): MiniTimerTask? {
 }
 
 /**
- * La mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : la carte « En ce moment » réduite, surface inverse,
+ * La mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini window) : la carte « En ce moment » réduite, surface inverse,
  * sans ombre. Titre sur une ligne, note « Pour reprendre » s'il y en a une, temps vivant et estimation ; au-delà de l'estimation,
  * le temps passe dans une pastille du conteneur d'erreur (la couleur d'erreur seule se lit mal sur la surface inverse). Cinq
  * boutons à icône avec infobulle (quatre sans [onNote]).

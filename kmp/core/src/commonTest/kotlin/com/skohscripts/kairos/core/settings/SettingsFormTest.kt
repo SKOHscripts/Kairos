@@ -53,9 +53,10 @@ class SettingsFormTest {
         assertEquals(1440, validate("timerAutoStopMinutes" to "1440").settings!!.timerAutoStop)
     }
 
+    /** chrono-visible R17: the mini window setting is on by default, local to the device, and only "off" is written. */
     @Test
     fun theMiniTimerIsOnByDefaultAndOnlyTheOffStateIsWritten() {
-        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md § Réglage) : active d'office, seul « non » s'écrit.
+        // Mini-fenêtre du chrono (docs/spec/chrono-visible.md § Model and setting) : active d'office, seul « non » s'écrit.
         assertTrue(base.miniTimerOn)
         assertTrue("miniTimerOnMinimize" in com.skohscripts.kairos.core.sync.SyncScope.LOCAL_SETTINGS)
         assertEquals("true", SettingsForm.values(base)["miniTimerOnMinimize"])
