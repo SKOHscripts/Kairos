@@ -19,6 +19,7 @@ kotlin {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.jna)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
@@ -43,8 +44,9 @@ val appName = "Kairos"
 compose.desktop {
     application {
         mainClass = "com.skohscripts.kairos.desktop.MainKt"
-        // Classe de fenêtre X11 fixée (WindowClass.kt, docs/spec/raccourci-portable.md).
-        jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED")
+        // Classe de fenêtre X11 fixée (WindowClass.kt, docs/spec/raccourci-portable.md) ; mini-fenêtre sur tous les bureaux
+        // X11 (AllWorkspaces.kt, docs/spec/chrono-visible.md) : son pair AWT et le verrou d'AWT viennent de sun.awt.
+        jvmArgs += listOf("--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED", "--add-exports=java.desktop/sun.awt=ALL-UNNAMED")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             packageName = appName

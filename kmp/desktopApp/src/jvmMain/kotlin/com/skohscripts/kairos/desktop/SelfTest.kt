@@ -646,6 +646,10 @@ object SelfTest {
             val png = render(width, height, content)
             output?.let { it.mkdirs(); File(it, "desktop-$name.png").writeBytes(png) }
         }
+        // Les appels natifs des espaces de travail, sur le système qui lance l'auto-test (docs/spec/chrono-visible.md R10 à R12).
+        val workspaces = AllWorkspaces.probe()
+        output?.let { File(it, "workspaces.txt").writeText("$workspaces\n") }
+        println("Espaces de travail : $workspaces")
         println("Kairos ${KairosBuild.VERSION_NAME} : auto-test réussi")
         0
     } catch (e: Throwable) {

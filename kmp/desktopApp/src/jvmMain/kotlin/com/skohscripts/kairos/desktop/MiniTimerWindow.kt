@@ -5,6 +5,7 @@ import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,9 +31,11 @@ import com.skohscripts.kairos.ui.chrono.MiniTimerWidth
 import com.skohscripts.kairos.ui.chrono.ResumeNoteEditor
 import com.skohscripts.kairos.ui.chrono.rememberMiniTimerTask
 import kotlinx.coroutines.launch
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 
 /**
- * État de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini-fenêtre) : demandée par le bouton « Mini-fenêtre »,
+ * État de la mini-fenêtre du chrono (docs/spec/chrono-visible.md § Mini window) : demandée par le bouton « Mini-fenêtre »,
  * fermée par son bouton, et sa place, gardée en mémoire jusqu'à la fermeture de Kairos.
  */
 class MiniTimerWindowState {
@@ -72,7 +75,8 @@ class MiniTimerWindowState {
 
 /**
  * La mini-fenêtre : sans cadre (la carte a ses coins arrondis, d'où la transparence), toujours au premier plan, non focalisable
- * (un clic n'enlève pas le clavier à l'application où l'on travaille), déplacée en la faisant glisser. Rien sans chrono.
+ * (un clic n'enlève pas le clavier à l'application où l'on travaille), déplacée en la faisant glisser, sur l'espace de
+ * travail actif (docs/spec/chrono-visible.md R10). Rien sans chrono.
  */
 @Composable
 fun MiniTimerWindow(
@@ -102,6 +106,8 @@ fun MiniTimerWindow(
         focusable = false,
         alwaysOnTop = true,
     ) {
+        // Non focalisable : Windows la montre ainsi sur chaque bureau virtuel ; focalisable, elle serait rangée sur un seul.
+        FollowActiveWorkspace(window)
         KairosSettingsTheme(services, Platform.DESKTOP) {
             WindowDraggableArea {
                 MiniTimer(
@@ -126,6 +132,8 @@ fun MiniTimerWindow(
             resizable = false,
             alwaysOnTop = true,
         ) {
+            // Linux et macOS ; sous Windows, la note reste sur le bureau virtuel où elle s'est ouverte (R11).
+            FollowActiveWorkspace(window)
             KairosSettingsTheme(services, Platform.DESKTOP) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     ResumeNoteEditor(
@@ -140,5 +148,20 @@ fun MiniTimerWindow(
                 }
             }
         }
+    }
+}
+
+/**
+ * Suivre l'espace de travail actif (docs/spec/chrono-visible.md R10 à R12) : sous Linux et macOS, la fenêtre ouverte rejoint
+ * tous les espaces ; rien à faire sous Windows. Tout échec laisse la fenêtre où elle est.
+ */
+@Composable
+private fun FollowActiveWorkspace(window: java.awt.Window) {
+    DisposableEffect(window) {
+        val opened = object : WindowAdapter() {
+            override fun windowOpened(e: WindowEvent) = AllWorkspaces.join(window)
+        }
+        if (window.isShowing) AllWorkspaces.join(window) else window.addWindowListener(opened)
+        onDispose { window.removeWindowListener(opened) }
     }
 }
