@@ -121,7 +121,7 @@ class SuiteBarTest(unittest.TestCase):
     @needs_docs
     def test_docs_index(self):
         """L'index de la racine ne porte que les pages utilisateur ; celui de docs/ est celui du générateur, sans
-        langue, le texte de chaque entrée coupé à DOCS_TEXT caractères, moins de 1,5 Mo ; chaque adresse mène à une
+        langue, que l'étape ne réécrit pas, moins de 1,5 Mo (le générateur coupe les textes) ; chaque adresse mène à une
         page et une ancre du site des spécifications."""
         root = json.loads((self.out / "search-index.json").read_text(encoding="utf-8"))
         self.assertFalse([e["u"] for e in root if e["u"].startswith("docs/")])
@@ -129,7 +129,7 @@ class SuiteBarTest(unittest.TestCase):
         self.assertLess(len(raw.encode()), 1_500_000)
         docs = json.loads(raw)
         built = json.loads(make_site.build(sb.ROOT, "0" * 40, "2026-12-18")[0]["search-index.json"])
-        self.assertEqual([dict(e, x=e["x"][:sb.DOCS_TEXT]) for e in built], docs)
+        self.assertEqual(built, docs)
         for e in docs:
             self.assertNotIn("l", e)
             self.assertNotRegex(e["u"], r"^([a-z][a-z0-9+.-]*:|/|\.\.)", e)
