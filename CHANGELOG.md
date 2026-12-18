@@ -1,5 +1,40 @@
 # Changelog
 
+## [4.8.0](https://github.com/SKOHscripts/Kairos/compare/v4.8.0-beta.1...v4.8.0) (2026-12-18)
+
+
+### Features
+
+* **site:** publish the specifications site under /Kairos/docs/ [[#314](https://github.com/SKOHscripts/Kairos/issues/314)] ([336e3f0](https://github.com/SKOHscripts/Kairos/commit/336e3f0fa3c77cd97ac38434879866c7e8d712ac))
+* **site:** show the suite bar, its search and a dark theme [[#315](https://github.com/SKOHscripts/Kairos/issues/315)] ([8ac9ecc](https://github.com/SKOHscripts/Kairos/commit/8ac9ecc39b932e82e886846b653560d03e2e5b4e))
+
+
+### Bug fixes
+
+* **timer:** keep the mini window on the active workspace [[#349](https://github.com/SKOHscripts/Kairos/issues/349)] ([4dfe031](https://github.com/SKOHscripts/Kairos/commit/4dfe031d847f88d907ca383efcb02683a2db37ff))
+* **ui:** make the Stop timer button readable in the Cadran style [[#348](https://github.com/SKOHscripts/Kairos/issues/348)] ([a5ac1a1](https://github.com/SKOHscripts/Kairos/commit/a5ac1a1362cd39297e3bc9a4ed12f7b7b2f2d422))
+
+
+### Specs and documentation
+
+* **roadmap:** record what 4.8.0 ships, ready to tag [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([2a4fe38](https://github.com/SKOHscripts/Kairos/commit/2a4fe389b0648a16468a9e896df748c9ccfe81f2))
+* **spec:** fix the 31 broken citations found by the code map check [[#331](https://github.com/SKOHscripts/Kairos/issues/331)] ([0a73473](https://github.com/SKOHscripts/Kairos/commit/0a7347314939c79f96bf898d12465599efe5f207))
+* **spec:** rewrite the Cadran style spec, add the Stop button pair [[#348](https://github.com/SKOHscripts/Kairos/issues/348)] ([6ed4200](https://github.com/SKOHscripts/Kairos/commit/6ed4200fd7618dcb2c5aa949992db45361f5f7fe))
+* **spec:** rewrite the timer-in-sight spec in the common format [[#349](https://github.com/SKOHscripts/Kairos/issues/349)] ([239552d](https://github.com/SKOHscripts/Kairos/commit/239552d12819aa470bb9c3c9739cc5c51be3e309))
+* **store:** write the 4.8.0 release notes [[#335](https://github.com/SKOHscripts/Kairos/issues/335)] ([81c1230](https://github.com/SKOHscripts/Kairos/commit/81c12307cbd5bc9215c225da613dfc966c77dcb4))
+
+
+### Build
+
+* **site:** move the wip pin to 1.3.0, declare French, drop the index cut [[#346](https://github.com/SKOHscripts/Kairos/issues/346)] ([00aa911](https://github.com/SKOHscripts/Kairos/commit/00aa911fa0c930ccbf5d4c628e4bf07ea52cc6fb))
+* **site:** move the wip pin to 1.4.0, the suite theme on the specifications site [[#351](https://github.com/SKOHscripts/Kairos/issues/351)] ([0e641a6](https://github.com/SKOHscripts/Kairos/commit/0e641a609ac091a49c94ba4266a55501688532a9))
+
+
+### CI
+
+* **checks:** run the code map check on every pull request [[#331](https://github.com/SKOHscripts/Kairos/issues/331)] ([5058363](https://github.com/SKOHscripts/Kairos/commit/5058363e6474dc8a4d574650a24eb67832f7554b))
+* **release:** declare the HERMES versions Kairos works with and gate tags on a wip release [[#329](https://github.com/SKOHscripts/Kairos/issues/329)] ([aa9ffd6](https://github.com/SKOHscripts/Kairos/commit/aa9ffd6fc9e4075b38c24ec84a026b252bfa0a4c))
+
 ## [4.8.0-beta.1](https://github.com/SKOHscripts/Kairos/compare/v4.7.0...v4.8.0-beta.1) (2026-12-15)
 
 
