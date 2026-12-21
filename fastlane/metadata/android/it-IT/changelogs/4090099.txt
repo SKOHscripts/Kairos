@@ -1,0 +1,1 @@
+Kairos 4.9: ospita tu stesso la versione web. Un’immagine container per amd64 e arm64 (ghcr.io/skohscripts/kairos) e un file Compose pronto servono Kairos sul tuo computer o NAS con docker compose up -d. Le attività restano nel browser: aprila in HTTPS o su localhost; Kairos ora avvisa quando una pagina non può salvare nulla. La versione web non scarica più font da Google.
