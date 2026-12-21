@@ -12,6 +12,7 @@ external object KairosWeb : JsAny {
     fun opfsWrite(name: String, text: String): Promise<JsAny?>
     fun opfsBackup(name: String, text: String, keep: Int): Promise<JsAny?>
     fun persist(): Promise<JsBoolean>
+    fun secureStorage(): Boolean
     fun download(name: String, text: String, type: String)
     fun downloadBase64(name: String, base64: String, type: String)
     fun pickText(): Promise<JsString?>

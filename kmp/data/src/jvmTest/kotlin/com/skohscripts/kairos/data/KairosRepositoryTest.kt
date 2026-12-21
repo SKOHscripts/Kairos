@@ -147,6 +147,7 @@ class KairosRepositoryTest {
         assertEquals("Kairos", t.projectTag)
     }
 
+    /** export-import R5: exporting then importing gives back the same database. */
     @Test
     fun exportThenImportGivesBackTheSameDatabase() = runTest {
         val source = open()
@@ -274,6 +275,7 @@ class KairosRepositoryTest {
         assertNull(repo.snapshot.value.settings.recurrence)
     }
 
+    /** export-import R5: the memory of ignored notices survives an export, absent by default. */
     @Test
     fun theSkipNoticeSurvivesAnExportAndIsAbsentByDefault() {
         val now = Instant.parse("2026-10-28T07:00:00Z")
@@ -320,6 +322,7 @@ class KairosRepositoryTest {
         assertEquals(ImportException.Reason.CORRUPTED, assertFailsWith<ImportException> { ExportCodec.decode(bad) }.reason)
     }
 
+    /** export-import R4: a file that is not a Kairos export is refused. */
     @Test
     fun importRejectsWhatIsNotAKairosExport() {
         assertEquals(ImportException.Reason.NOT_AN_EXPORT, assertFailsWith<ImportException> { ExportCodec.decode("pas du json") }.reason)
@@ -329,6 +332,7 @@ class KairosRepositoryTest {
         assertEquals(ImportException.Reason.CORRUPTED, assertFailsWith<ImportException> { ExportCodec.decode(bad) }.reason)
     }
 
+    /** export-import R4: an export with an invalid value is refused; a byte order mark is accepted. */
     @Test
     fun importRefusesAnExportBreakingTheAppRulesAndAcceptsABom() {
         val task = """{"id":1,"title":"x","createdAt":"2026-09-28T07:00:00Z","updatedAt":"2026-09-28T07:00:00Z"}"""
@@ -350,6 +354,7 @@ class KairosRepositoryTest {
         assertEquals(listOf("x"), ExportCodec.decode("\uFEFF" + export(""""tasks":[$task]""")).tasks.map { it.title })
     }
 
+    /** export-import R4: team settings out of bounds are brought within them, not refused. */
     @Test
     fun outOfRangeTeamSettingsAreBoundedOnImport() {
         // QA du 2026-11-04 : un seuil d'équipe hors bornes faisait refuser tout le fichier ; il est ramené dans sa borne.
@@ -591,6 +596,7 @@ class KairosRepositoryTest {
         assertTrue(repo.snapshot.value.blockExceptions.isEmpty())
     }
 
+    /** export-import R5: slot exceptions round-trip through the export. */
     @Test
     fun deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem() = runTest {
         val repo = empty()
@@ -721,6 +727,7 @@ class KairosRepositoryTest {
         assertEquals(1, repo.snapshot.value.notes.size)
     }
 
+    /** export-import R7: a title is capped at entry, so the export imports again. */
     @Test
     fun aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports() = runTest {
         // QA du 2026-11-04 : un titre de 10 001 caractères était accepté à la saisie puis refusé à l'import de son export.

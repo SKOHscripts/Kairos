@@ -70,6 +70,12 @@ sealed interface LinkedFileState {
      */
     data class NeedsPermission(val name: String, val restore: Boolean) : LinkedFileState
 
+    /**
+     * Version web servie sans stockage privé (HTTP simple hors `localhost` : ni contexte sécurisé, ni OPFS) : rien ne sera gardé,
+     * rien n'est écrit (docs/spec/export-import.md R19).
+     */
+    data object InsecurePage : LinkedFileState
+
     /** L'enregistrement dans le navigateur a échoué (espace plein, stockage refusé). */
     data class SaveFailed(val detail: String) : LinkedFileState
 

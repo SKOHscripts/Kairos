@@ -55,6 +55,7 @@ import com.skohscripts.kairos.ui.generated.resources.web_linked
 import com.skohscripts.kairos.ui.generated.resources.web_not_linked
 import com.skohscripts.kairos.ui.generated.resources.web_reauthorize
 import com.skohscripts.kairos.ui.generated.resources.web_restore
+import com.skohscripts.kairos.ui.generated.resources.web_insecure_page
 import com.skohscripts.kairos.ui.generated.resources.web_save_failed
 import com.skohscripts.kairos.ui.generated.resources.web_unsupported
 import com.skohscripts.kairos.ui.icons.KairosIcons
@@ -107,6 +108,8 @@ fun StorageBanner(services: AppServices, showWhenLinked: Boolean) {
     }
     val unlinkAction = stringResource(Res.string.linked_unlink) to { scope.launch { storage.unlink() }; Unit }
     when (val s = state) {
+        // Dit une seule fois, au-dessus de chaque écran (InsecurePageBanner) : jamais en double dans la vue Jour ou la carte Données.
+        LinkedFileState.InsecurePage -> return
         LinkedFileState.Unsupported -> text = stringResource(Res.string.web_unsupported)
         LinkedFileState.NotLinked -> {
             // Bureau et Android : les données sont déjà dans un fichier ; on propose sans insister (carte Données seule).
@@ -210,6 +213,27 @@ fun StorageBanner(services: AppServices, showWhenLinked: Boolean) {
                 }
             },
         )
+    }
+}
+
+/**
+ * Page web sans stockage privé (docs/spec/export-import.md R19) : au-dessus du contenu de chaque destination, dès le démarrage,
+ * en conteneur d'erreur (un vrai échec : rien ne sera gardé), à la place de l'erreur brute du navigateur.
+ */
+@Composable
+fun InsecurePageBanner(services: AppServices, modifier: Modifier = Modifier) {
+    val storage = services.linkedStorage ?: return
+    val state by storage.state.collectAsState()
+    if (state != LinkedFileState.InsecurePage) return
+    Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, modifier = modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(KairosIcons.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(stringResource(Res.string.web_insecure_page), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
