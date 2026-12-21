@@ -1,0 +1,164 @@
+# Image de conteneur de la version web (docs/spec/container-image.md) : ghcr.io/skohscripts/kairos, amd64 et arm64.
+#
+# - Appelé par « Kairos release » (kmp-release.yml) sur un tag, après la release : l'image de cette version, faite du
+#   Kairos-web.zip de la release (jamais une seconde construction), essayée puis publiée. Étiquettes : X.Y.Z toujours,
+#   X.Y et latest pour une version finale seulement (R6).
+# - Sur main, quand packaging/docker change (nouvelle empreinte de la base proposée par Dependabot) : l'image de la
+#   dernière version finale est reconstruite et republiée avec les mêmes étiquettes, si elle a déjà été publiée (R8).
+# - Sur une pull request qui touche packaging/docker ou ce fichier : la version web construite depuis la branche,
+#   l'image construite et essayée, rien de publié.
+# - À la main : une version donnée (vide : la dernière finale), essayée puis publiée.
+name: Kairos image
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version publiée (X.Y.Z ou X.Y.0-beta.N), dont la release porte Kairos-web.zip"
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version à (re)publier, sans le v. Vide : la dernière version finale."
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["packaging/docker/**"]
+  pull_request:
+    paths: ["packaging/docker/**", ".github/workflows/kmp-image.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kairos-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    # La seule écriture : le paquet GHCR de ce dépôt (R6).
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/skohscripts/kairos
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Une pull request construit la version web : les modules partagés viennent du sous-module wip.
+          submodules: ${{ github.event_name == 'pull_request' }}
+
+      # Les champs passent par l'environnement, jamais interpolés dans le script (injection).
+      - name: Version et source
+        id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "version=pr-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"; echo "source=build" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          version="${WANTED#v}"
+          if [ -z "$version" ]; then
+            # La dernière release qui n'est pas une préversion.
+            version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name); version="${version#v}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
+            echo "::error::Version invalide : $version"; exit 1
+          fi
+          publish=true
+          if [ "$EVENT" = "push" ] && ! docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2>&1; then
+            # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0).
+            echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false
+          fi
+          tags="$IMAGE:$version"
+          if [[ "$version" != *-* ]]; then tags="$tags,$IMAGE:${version%.*},$IMAGE:latest"; fi
+          { echo "version=$version"; echo "source=release"; echo "publish=$publish"; echo "tags=$tags"; } >> "$GITHUB_OUTPUT"
+
+      # --- Contenu : Kairos-web.zip de la release, ou la version web construite depuis la branche ---
+      - name: Kairos-web.zip de la release
+        if: steps.v.outputs.source == 'release'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern Kairos-web.zip --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/Kairos-web.zip" -d packaging/docker/web
+      - uses: actions/setup-java@v5
+        if: steps.v.outputs.source == 'build'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.v.outputs.source == 'build'
+      - name: Version web de la branche
+        if: steps.v.outputs.source == 'build'
+        run: |
+          (cd kmp && ./gradlew --no-daemon :webApp:wasmJsBrowserDistribution)
+          cp -r kmp/webApp/build/dist/wasmJs/productionExecutable packaging/docker/web
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      # --- Essais (R2 à R4, R9) : amd64 dans Chromium, arm64 démarré par QEMU ---
+      - name: Construire (amd64, arm64)
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          for arch in amd64 arm64; do
+            docker buildx build --platform "linux/$arch" --build-arg "VERSION=$VERSION" --load -t "kairos:$arch" packaging/docker
+          done
+      - name: Démarrer les deux images
+        run: |
+          set -euo pipefail
+          docker run -d --name k-amd64 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -p 127.0.0.1:8080:8080 kairos:amd64
+          docker run -d --name k-arm64 --platform linux/arm64 --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges:true -p 127.0.0.1:8081:8080 kairos:arm64
+          for port in 8080 8081; do
+            for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$port/" > /dev/null && break; sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/" | grep -q 'kairos.js'
+            wasm=$(cd packaging/docker/web && ls | grep -E '^[0-9a-f]{20}\.wasm$' | head -1)
+            curl -fsSI "http://127.0.0.1:$port/$wasm" | grep -qi '^content-type: application/wasm'
+          done
+          [ "$(docker exec k-amd64 id -u)" = "101" ]
+          [ "$(docker exec k-arm64 id -u)" = "101" ]
+      - name: Essai dans Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node "$GITHUB_WORKSPACE/packaging/docker/check-image.cjs" http://localhost:8080/
+      - name: Journal des conteneurs
+        if: failure()
+        run: docker logs k-amd64; docker logs k-arm64
+
+      # --- Publication ---
+      - uses: docker/login-action@v3
+        if: steps.v.outputs.publish == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publier sur GHCR
+        if: steps.v.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          TAGS: ${{ steps.v.outputs.tags }}
+        run: |
+          set -euo pipefail
+          args=()
+          IFS=',' read -ra list <<< "$TAGS"
+          for t in "${list[@]}"; do args+=(-t "$t"); done
+          docker buildx build --platform linux/amd64,linux/arm64 --build-arg "VERSION=$VERSION" "${args[@]}" --push packaging/docker
+          {
+            echo "### Image publiée"
+            echo ""
+            for t in "${list[@]}"; do echo "- \`$t\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
