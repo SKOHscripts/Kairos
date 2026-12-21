@@ -21,7 +21,9 @@ fun main() {
         val resolver = LocalFontFamilyResolver.current
         var fontsReady by remember { mutableStateOf(false) }
         LaunchedEffect(resolver) {
-            WebFonts.load().forEach { runCatching { resolver.preload(it) } }
+            WebFonts.load().forEach { font ->
+                runCatching { resolver.preload(font) }.onFailure { println("Kairos: fallback font not loaded: $it") }
+            }
             fontsReady = true
             // Le message de chargement (et de navigateur trop ancien) vit dans
             // index.html ; il est retiré dès que l'interface prend la page.

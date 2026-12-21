@@ -56,8 +56,8 @@ fonts. The goal is a web version that makes no font request to another site, wit
 
 ### Errors and edge cases
 
-- **A fallback font cannot be read** (missing file, damaged copy): Kairos writes a line in the console and starts
-  without it; the characters it would have drawn are empty boxes.
+- **A fallback font cannot be read or loaded** (missing file, damaged copy): Kairos writes a line in the console and
+  starts without it; the characters it would have drawn are empty boxes.
 - **Compose retries a refused font**: it waits a little longer after each refusal (0 s, 5 s, 10 s…) and writes a line in
   the console. Nothing reaches the network, and the rest of the interface is not affected.
 - **The page is opened by another script with its own `fetch`**: not a case; the guard is installed by `kairos-web.js`,
@@ -68,7 +68,8 @@ fonts. The goal is a web version that makes no font request to another site, wit
 - **Privacy**: no request to another site at start, nor when the user types any character (R3).
 - **Size**: the fallback fonts stay under 128 KiB together (R2).
 - **Licence**: the OFL text ships with the fonts in the web bundle, and is kept in `kmp/licenses/` with Roboto's.
-- **Reproducibility**: `make_web_fonts.py` writes the same bytes from the same packages (no date in the font header).
+- **Reproducibility**: `make_web_fonts.py` writes the same bytes from the same packages: the font header keeps the
+  date of the source font (`recalcTimestamp=False`; without it fontTools writes the time of the run).
 
 ### Success criteria
 
@@ -77,6 +78,8 @@ fonts. The goal is a web version that makes no font request to another site, wit
 - R2: the bundled fonts stay under 128 KiB and their licence is served next to them
   (`test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`); manual: in
   Chromium, the Day view shows `→`, `▷`, `⚠` and `↪` typed in a task title.
+- R3: the page refuses the two font hosts in `fetch`, in a script loaded before the application
+  (`test_web_fonts.py::WebFontsTest::test_font_hosts_are_refused_before_the_application_starts`).
 - R3, R4: manual, with the web bundle served on `localhost` and opened in a headless Chromium: no request leaves
   `localhost` at start, nor after typing `🎉 中文 → ▷ ⚠ ↪` in a task title; the console shows the refused Noto Color
   Emoji and Noto Sans HK. Checked on 2026-12-21 with the 4.9.0 bundle.
@@ -113,6 +116,10 @@ None.
 - `python3 kmp/tools/make_web_fonts.py <folder of the Expo packages>`, after
   `npm install --prefix /tmp/noto @expo-google-fonts/noto-sans-math@0.4.2 @expo-google-fonts/noto-sans-symbols-2@0.4.1`
   and `pip install fonttools`.
+- The privacy page of the site (`site/en/privacy/index.html`, § Network connections, paragraph "Corrected in 4.9.0")
+  says that the web version downloaded fonts from Google up to 4.8.0, what this gave Google, and that since 4.9.0 an
+  emoji or a script that Roboto lacks is drawn as an empty box on the web. `NOTICE` and `licence.md` name the Noto
+  fonts; `docs/DESIGN_SYSTEM.md` § Typographie names the exception to "no second font".
 
 ### Traceability
 
@@ -120,7 +127,7 @@ None.
 |------|------|-------|
 | R1 | `kmp/tools/make_web_fonts.py` (`FONTS`); `kmp/webApp/src/wasmJsMain/resources/fonts/` | `kmp/tools/test_web_fonts.py::WebFontsTest::test_interface_characters_are_covered` |
 | R2 | `WebFonts.kt::WebFonts`; `Main.kt::main`; `kmp/licenses/Noto-OFL.txt` | `test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`; manual in Chromium |
-| R3, R4 | `kmp/webApp/src/wasmJsMain/resources/kairos-web.js` (`FONT_HOSTS`, `window.fetch`) | manual in Chromium |
+| R3, R4 | `kmp/webApp/src/wasmJsMain/resources/kairos-web.js` (`FONT_HOSTS`, `window.fetch`) | `test_web_fonts.py::WebFontsTest::test_font_hosts_are_refused_before_the_application_starts` (R3); manual in Chromium |
 
 ### Decisions and pitfalls
 
