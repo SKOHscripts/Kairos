@@ -1,6 +1,6 @@
 package com.skohscripts.kairos.core.settings
 
-import com.skohscripts.kairos.core.engine.PublicHolidays
+import com.skohscripts.wip.holidays.PublicHolidays
 import com.skohscripts.kairos.core.model.BestHoursSettings
 import com.skohscripts.kairos.core.model.DaySchedule
 import com.skohscripts.kairos.core.model.FIBONACCI_SCALE

@@ -1,6 +1,6 @@
 package com.skohscripts.kairos.core.model
 
-import com.skohscripts.kairos.core.engine.PublicHolidays
+import com.skohscripts.wip.holidays.PublicHolidays
 import com.skohscripts.kairos.core.settings.UiLanguage
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi

@@ -20,6 +20,7 @@ Builds:
     versionCode: 30000
     commit: f5784cb564d42825d3c71cee45e3ec026d453a08
     subdir: kmp/androidApp
+    submodules: true
     gradle:
       - yes
 

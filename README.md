@@ -113,6 +113,7 @@ Kairos 3 is written in **Kotlin Multiplatform** and **Compose Multiplatform**
 `kmp/gradle/libs.versions.toml`.
 
 ```bash
+git submodule update --init   # once: the shared modules of the [wip] suite are built from the wip/ submodule
 cd kmp
 ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest   # tests
 ./gradlew :desktopApp:run                                                 # desktop app
