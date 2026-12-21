@@ -640,8 +640,9 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   Apparence. Cadran est épuré et inspiré d’iOS : gris neutres, cartes blanches
   groupées, titres en gras, boutons qui pâlissent sous le doigt, segments et
   interrupteurs à la iOS. Il garde ta couleur (en accent), le thème sombre et la
-  taille du texte ; le rouge, le vert et le violet gardent leur sens. Material reste
-  le style par défaut.
+  taille du texte ; le rouge, le vert et le violet gardent leur sens. Une nouvelle
+  installation démarre en Cadran (depuis la 4.10) ; une installation existante garde
+  son style, et Material reste au choix.
 - Au lancement, une **page de démarrage** (Android, bureau, web) : l’aiguille
   du cadran solaire fait un tour et se pose sur le logo, puis l’application
   apparaît en fondu. Un toucher l’abrège.

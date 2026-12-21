@@ -147,7 +147,7 @@ internal object StoreTeam {
         val types = Settings.defaultTaskTypes(language).split(',')
         val repository = KairosRepository.open(
             KairosStore.open(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)),
-            examples = { KairosSnapshot(settings = Settings(taskTypes = types.joinToString(","))) },
+            examples = { KairosSnapshot(settings = Settings(taskTypes = types.joinToString(","), uiStyle = Settings.UI_STYLE_CADRAN)) },
             clock = clock,
             timeZone = zone,
         )

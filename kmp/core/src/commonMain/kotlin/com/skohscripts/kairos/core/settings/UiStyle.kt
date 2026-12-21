@@ -3,7 +3,8 @@ package com.skohscripts.kairos.core.settings
 import com.skohscripts.kairos.core.model.Settings
 
 /**
- * Style de l'interface (docs/spec/style-cadran.md), pur : Material 3 par défaut, ou « Cadran », inspiré d'iOS.
+ * Style de l'interface (docs/spec/style-cadran.md), pur : Material 3, ou « Cadran », inspiré d'iOS, celui d'une
+ * nouvelle installation.
  * Une valeur inconnue (import, fichier édité à la main) donne Material, jamais une erreur.
  */
 object UiStyle {

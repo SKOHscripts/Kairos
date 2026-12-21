@@ -4,8 +4,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.settings.SettingsForm
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -107,5 +113,47 @@ class CadranThemeTest {
             }
         }
         assertEquals(emptyList(), failures)
+    }
+
+    /**
+     * style-cadran R14: avec l'océan, chaque couleur de Cadran qui a un jeton du thème de la suite lui est égale, en clair
+     * et en sombre, et ses formes sont les rayons des jetons (lus dans le sous-module `wip`, à l'épingle).
+     */
+    @Test
+    fun theOceanSchemeIsTheSuiteTheme() {
+        val file = File("../../wip/theme/tokens.json")
+        assertTrue(file.isFile, "Sous-module wip vide : lancer « git submodule update --init ».")
+        val tokens = Json.parseToJsonElement(file.readText()).jsonObject
+        val colors = tokens.getValue("color").jsonObject
+        fun token(name: String, dark: Boolean): Color {
+            val hex = colors.getValue(name).jsonObject.getValue(if (dark) "dark" else "light").jsonPrimitive.content
+            return Color(0xFF000000 or hex.removePrefix("#").toLong(16))
+        }
+        val ocean = SettingsForm.parseColor(Settings.DEFAULT_THEME_COLOR)!!
+        for (dark in listOf(false, true)) {
+            val material = ThemeColors.schemeFor(Settings.DEFAULT_THEME_COLOR, null, dark)
+            val scheme = CadranTheme.scheme(material, ocean, dark)
+            val extra = CadranTheme.extraColors(material, ocean, dark)
+            val roles = mapOf(
+                "page" to scheme.background, "card" to scheme.surfaceContainerLow, "raised" to scheme.surfaceContainerHigh,
+                "fill" to scheme.surfaceContainerHighest, "text" to scheme.onSurface, "text-2" to scheme.onSurfaceVariant,
+                "outline" to scheme.outline, "separator" to scheme.outlineVariant, "inverse" to scheme.inverseSurface,
+                "on-inverse" to scheme.inverseOnSurface, "accent" to scheme.primary, "on-accent" to scheme.onPrimary,
+                "accent-inverse" to scheme.inversePrimary, "on-accent-inverse" to extra.onInversePrimary,
+                "select" to scheme.secondaryContainer, "on-select" to scheme.onSecondaryContainer,
+                "red" to scheme.error, "red-container" to scheme.errorContainer, "on-red-container" to scheme.onErrorContainer,
+                "green" to extra.ok, "green-container" to extra.okContainer, "on-green-container" to extra.onOkContainer,
+                "purple" to scheme.tertiary, "purple-container" to scheme.tertiaryContainer,
+                "on-purple-container" to scheme.onTertiaryContainer,
+            )
+            for ((name, color) in roles) assertEquals(token(name, dark), color, "$name ${if (dark) "sombre" else "clair"}")
+        }
+        val values = tokens.getValue("value").jsonObject
+        fun radius(name: String) = RoundedCornerShape(values.getValue(name).jsonPrimitive.content.removeSuffix("px").toInt().dp)
+        assertEquals(radius("radius-chip"), CadranTheme.shapes.small)
+        assertEquals(radius("radius-field"), CadranTheme.shapes.extraSmall)
+        assertEquals(radius("radius-card"), CadranTheme.shapes.medium)
+        assertEquals(radius("radius-large"), CadranTheme.shapes.large)
+        assertEquals(radius("radius-dialog"), CadranTheme.shapes.extraLarge)
     }
 }

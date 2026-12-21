@@ -17,7 +17,8 @@ rows, row actions, switch, cards), `kmp/ui/.../day/NowCard.kt` (`RunningCard`, t
 
 Status: specified on 2026-11-20 (owner's request), implemented in 4.3.0; the "Stop the timer" button pair (R13) and the
 judgement of the running card in dark implemented on 2026-12-18 for 4.8.0. Rewritten in the common format of the suite on
-2026-12-18. Ticket: #348 (R13); none for the style itself.
+2026-12-18. Default style of a new installation (R10) and check against the tokens of the suite (R14) implemented on
+2026-12-21 for 4.10.0. Ticket: #348 (R13), #316 (R10, R14); none for the style itself.
 
 ## 1. Business need
 
@@ -39,7 +40,7 @@ team space alike).
 ### Requirements
 
 - **R1.** When the user opens Settings → General → **Appearance**, Kairos shows first a two-segment row **"Style"**:
-  **"Material"** (the default) and **"Cadran"**, with the help line "Material: Android’s look. Cadran: a clean,
+  **"Material"** and **"Cadran"** (R10 says which one an installation starts in), with the help line "Material: Android’s look. Cadran: a clean,
   iOS-inspired look with neutral greys, grouped cards, and iOS-style buttons and switches. Applied on Save." (French:
   "Material : le style d’Android. Cadran : un style épuré inspiré d’iOS, gris neutres, cartes groupées, boutons et
   interrupteurs à la iOS. Appliqué à « Enregistrer ». »). Like every setting, the choice applies only on **"Save"**; the
@@ -73,10 +74,14 @@ team space alike).
 - **R8.** When the user synchronises, exports or imports, Kairos treats the style as **belonging to the device** (like the
   colour and the dark theme): it does not travel through synchronisation; it travels with export and import.
 - **R9.** Outside the application, Kairos changes nothing with the style: logo, install icons, startup page (shown before
-  the settings are read), Android widgets, images exported from Stats (light, in Material: an image is pasted into a
-  report) and store captures.
-- **R10.** When the user has never chosen a style, Kairos uses **Material**, which stays the default and does not change
-  **at all**: same values, same captures as before the Cadran style existed.
+  the settings are read), Android widgets and images exported from Stats (light, in Material: an image is pasted into a
+  report). The store captures and the image of the site's story page show Cadran, the style a new installation starts
+  in (changed on 2026-12-21, #316: they showed Material until 4.9).
+- **R10.** (changed on 2026-12-21, owner's decision of 2026-12-17, #316: Material was the default until 4.9) When Kairos
+  is installed anew, it starts in **Cadran**, the style of the [wip] suite; the demonstration starts in it too, and
+  "Restore the default values" proposes it. An installation that existed before 4.10.0, and a file it exported, keep
+  their style, Material unless the user chose Cadran: nothing changes without action. **Material** stays a choice and
+  does not change **at all**: same values, same captures as before the Cadran style existed.
 - **R11.** When the stored style is an unknown value (import, file edited by hand), Kairos uses Material, never an error.
 - **R12.** When Cadran is active, no screen overflows at 420 dp wide, in light or dark.
 - **R13.** When a timer runs, the **"Stop the timer"** button of the running card ("Right now" / « En ce moment », day view) has a
@@ -84,10 +89,15 @@ team space alike).
   "Mini window"), reaches at least 4.5:1 on the card, for each of the eight proposed colours, in light and dark, in Cadran
   and in Material. In Cadran the label takes the text colour of the accent of the other theme (near-black in light, white
   in dark); in Material it keeps its colour (R10).
+- **R14.** Cadran's values are the tokens of the suite theme at Kairos's `wip` pin (`wip/theme/tokens.json`): with the
+  ocean, the default colour, every colour of Cadran that has a token (greys, accent, selection, red, green, purple, their
+  containers and texts) equals it in light and in dark, and its shapes equal the radii. A difference, on either side,
+  fails the tests of Kairos.
 
 ### Business rules and data
 
-- Setting `uiStyle`: `"material"` (the default) or `"cadran"`; any other value reads as `"material"` (case and spaces
+- Setting `uiStyle`: `"material"` (the value of a base that has none) or `"cadran"` (the value a new installation is
+  created with, R10); any other value reads as `"material"` (case and spaces
   ignored). It belongs to the General category (Appearance card).
 - The **accent** is the chosen colour (`#RRGGBB`); with the system colours, the primary of the system scheme when the
   platform provides one; the ocean (`#2F6FED`) for an unreadable value or missing system colours.
@@ -162,20 +172,25 @@ team space alike).
 - R8: the style is a local setting (`core/.../settings/UiStyleTest.kt::theStyleBelongsToTheDevice`); the export carries
   `"uiStyle": "material"` (`data/.../TeamIsolationTest.kt::soloExportIsByteIdentical`, golden file
   `solo-export-v1.json`).
-- R9: store captures are rendered from a base left in Material (`--store-screenshots`), and exported Stats images use the
+- R9: store captures, desktop captures and the story image are rendered from bases set to Cadran (`--store-screenshots`,
+  `--desktop-screenshots`, `--story-screenshots`), and exported Stats images use the
   light Material scheme (`LocalLightColorScheme`); looked at on the captures, no automated test.
-- R10: Material is the default (`UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`) and keeps the
+- R10: a new installation and the demonstration start in Cadran, a base or an export without a style stays in Material
+  (`UiStyleTest.kt::aNewInstallationStartsInCadranAndABaseWithoutAStyleStaysInMaterial`), and restoring the defaults
+  proposes Cadran (`UiStyleTest.kt::restoringTheDefaultsProposesCadran`); Material keeps the
   charter values (`ui/.../theme/ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`,
   `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`) and its screens
   (`desktopApp/.../M5ScreensUiTest.kt`, captures of `--self-test`).
 - R11: an unknown value gives Material, never an error
-  (`UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`,
+  (`UiStyleTest.kt::anUnknownValueGivesMaterial`,
   `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle`).
 - R12: no overflow at 420 dp in Cadran, light or dark (captures `cadran-narrow`, `cadran-dark-narrow`).
 - R13: for each of the eight proposed colours, in light and dark, in Cadran and in Material: the "Stop the timer" label on
   `inversePrimary` and `inversePrimary` on `inverseSurface` reach 4.5:1
   (`CadranThemeTest.kt::theStopButtonReadsOnTheRunningCard`); looked at on the `cadran-chrono`, `cadran-dark`,
   `day-chrono` and `dark-chrono` captures.
+- R14: the Cadran scheme of the ocean, its extra colours and its shapes equal the tokens read from the submodule, in light
+  and in dark (`CadranThemeTest.kt::theOceanSchemeIsTheSuiteTheme`).
 
 ### Out of scope / deferred
 
@@ -190,6 +205,10 @@ team space alike).
 - **Remaining Material components** (menus, check boxes, radio buttons, tabs, icon buttons of the bars): kept as they are,
   with a neutral ripple (see Decisions).
 - Other styles or palettes: not requested.
+- The rest of #316, outside the application: the download site still wears the Material ocean charter, and the install
+  icons do not change (R9). Each is a visible change of its own, to frame with the owner.
+- Tokens without a Cadran value to compare: the veils of `CadranHighlight` and the pill of the chosen segment are drawn
+  from the content colour at run time, and the spacing, widths and type scale of the tokens are the sites' own.
 - A softer dark value of the running card: not taken (see Decisions, 2026-12-18).
 
 ## 2. Technical solution
@@ -344,11 +363,12 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
 | R6 | `KairosComponents.kt`, `CadranTheme.kt` (`CadranHighlight`, `cadranPressDim`), `settings/SettingsFormCards.kt` | `ComponentDensityTest.kt::material3ButtonsAreOnlyUsedInKairosComponents`, captures `cadran-settings-general*` |
 | R7 | `navigation/AppShell.kt` | captures `cadran`, `cadran-narrow` |
 | R8 | `SyncScope.kt` (`LOCAL_SETTINGS`), `SettingsCategory.kt` | `UiStyleTest.kt::theStyleBelongsToTheDevice`, `TeamIsolationTest.kt::soloExportIsByteIdentical` |
-| R9 | `KairosTheme.kt` (`LocalLightColorScheme`), `KairosApp.kt` | captures |
-| R10 | `KairosTheme.kt` (Material branch unchanged), `Settings.kt` (`uiStyle` default) | `UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`, `M5ScreensUiTest.kt` |
-| R11 | `UiStyle.kt`, `SettingsForm.kt`, `KairosStyle.kt::of` | `UiStyleTest.kt::materialIsTheDefaultAndAnUnknownValueGivesMaterial`, `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle` |
+| R9 | `KairosTheme.kt` (`LocalLightColorScheme`), `KairosApp.kt`, `desktopApp/.../StoreScreenshots.kt`, `desktopApp/.../StoreTeam.kt` | captures |
+| R10 | `KairosTheme.kt` (Material branch unchanged), `Settings.kt` (`uiStyle`, `defaults`), `SettingsForm.kt::restoreDefaults` | `UiStyleTest.kt::aNewInstallationStartsInCadranAndABaseWithoutAStyleStaysInMaterial`, `UiStyleTest.kt::restoringTheDefaultsProposesCadran`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`, `M5ScreensUiTest.kt` |
+| R11 | `UiStyle.kt`, `SettingsForm.kt`, `KairosStyle.kt::of` | `UiStyleTest.kt::anUnknownValueGivesMaterial`, `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle` |
 | R12 | all of the above | captures `cadran-narrow`, `cadran-dark-narrow` |
 | R13 | `day/NowCard.kt::RunningCard`, `CadranTheme.kt::extraColors`, `KairosTheme.kt` (`KairosExtraColors.onInversePrimary`) | `CadranThemeTest.kt::theStopButtonReadsOnTheRunningCard` |
+| R14 | `CadranTheme.kt::scheme`, `CadranTheme.kt::extraColors`, `CadranTheme.kt` (`shapes`), the `wip` submodule (`wip/theme/tokens.json`) | `CadranThemeTest.kt::theOceanSchemeIsTheSuiteTheme` |
 
 ### Decisions and pitfalls
 
@@ -412,6 +432,19 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
   card in dark (`#E2E2E9` with the ocean), and it does not glare more than that one. Kept. A softer value (`#E5E5EA`) was rejected: the card's
   accent actions (`inversePrimary`, tone 45) would fall from 4.8:1 to 4.3:1 on it, and it would also change the alert
   snackbar and the mini window, which share the inverse surface.
+- **Cadran for new installations only** (2026-12-21, #316). The owner's decision of 2026-12-17: the suite theme becomes
+  the default of Kairos and the choices in Settings stay. The default of the `uiStyle` field stays Material, so that a
+  base or an export written before 4.10.0 keeps the look its user knows; `Settings.defaults`, which builds the settings
+  of a new installation and of the demonstration, sets Cadran, as it sets the holiday country. Rejected: Cadran as the
+  field's default, which would switch at their update the installations that never saved the field; a one-time
+  migration of every Material installation, which would undo the choice of users who tried Cadran and came back.
+- **"Restore the default values" proposes Cadran** (2026-12-21, #316): the defaults are those of a new installation.
+  Nothing is written before "Save", and the row shows the style, so the user sees it.
+- **Checked against the tokens, not generated from them** (2026-12-21, #316). The tokens come from Cadran, and most of
+  its colours are computed at run time from the colour the user chose; only the thirteen greys and five radii are
+  constants. A test reads `wip/theme/tokens.json` in the submodule and compares the ocean, so a change of the tokens or
+  of Cadran fails Kairos's tests at the next pin move or change. Rejected: a generated Kotlin file of constants, with
+  its generator and its own check, which would hold the fixed third and still need this test for the rest.
 
 ### Open questions
 
