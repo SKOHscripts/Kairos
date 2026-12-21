@@ -285,7 +285,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 - Catégories `Calendar & Agenda`, `Task`, `Time Tracker` (liste officielle,
   `config/categories.yml` de fdroiddata), licence `AGPL-3.0-or-later` (`licence.md`), liens site, source,
   tickets, releases ; `AutoName: Kairos`.
-- Construction : `subdir: kmp/androidApp`, `gradle: [yes]` (variante release),
+- Construction : `subdir: kmp/androidApp`, `submodules: true` (depuis la 4.9.0 : `core` compile le module partagé des fériés
+  depuis le sous-module `wip`, `jours-feries.md` § Module partagé ; à reporter dans la recette de fdroiddata), `gradle: [yes]` (variante release),
   `commit` = **hash complet** du commit du tag `vX.Y.Z` (exigence des
   relecteurs de fdroiddata : jamais un tag ni une branche, qui peuvent bouger ;
   `f5784cb…` pour la 3.0.0). Rien à supprimer (`scandelete`) : le scanner de F-Droid
@@ -327,7 +328,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
      `fdroid build` sortant avec 0 même en échec, le script juge sur l'APK
      `unsigned/com.skohscripts.kairos_<versionCode>.apk`, copié dans `OUT`.
 - `fdroid-check.yml` : sur PR et push sur `main` touchant ce qui change l'APK ou la recette (`fdroid/**`, `kmp/**` hors
-  `kmp/tools/**`, sauf `kmp/tools/fdroid_check.sh`) : job `build` (`fdroid_check.sh` dans l'image, APK non signé en
+  `kmp/tools/**`, sauf `kmp/tools/fdroid_check.sh` ; l'épingle `wip` depuis la 4.9.0) : job `build` (`fdroid_check.sh` dans l'image, APK non signé en
   artefact gardé 1 jour, le temps du job `reproducible`). Une PR qui reçoit un nouveau commit annule le run précédent
   (`concurrency`, 2026-11-06). Les contrôles de textes (`validate_fastlane.py`, `validate_badges.py`, `validate_og.py`)
   sont dans le job `metadata` de `metadata.yml` (« Kairos checks », chaque PR et push sur `main`) : une modification de
@@ -626,7 +627,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   envoyé ; et la permission Android de l'enregistrement.
 - **Bijectivité avec le code** : la page est une affirmation sur le code. Microsoft 365 et Google (O3, O4) n'y figurent
   pas tant qu'ils ne sont pas livrés. Chacun l'ajoute
-  à son implémentation, avec la date « Last updated ».
+  à son implémentation, avec la date « Last updated ». Le paragraphe « Corrected in 4.9.0 » (polices de repli de la
+  version web, « Last updated » du 2026-12-21) est tracé dans `web-fonts.md` § Interfaces.
 
 ### Aperçu des liens (`site/og/`, `make_app_icons.py`, `validate_og.py`)
 

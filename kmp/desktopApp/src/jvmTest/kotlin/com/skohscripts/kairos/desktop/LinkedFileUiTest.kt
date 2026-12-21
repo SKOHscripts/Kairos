@@ -92,6 +92,7 @@ class LinkedFileUiTest {
     private fun ComposeUiTest.waitText(text: String, substring: Boolean = false) =
         waitUntil(conditionDescription = text, timeoutMillis = 10_000) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
 
+    /** export-import R13: the Data card offers the linked file, the Day view does not nag. */
     @Test
     fun theDataCardOffersALinkedFileWithoutNaggingInTheDayView() = runComposeUiTest {
         val io = FakeIo()
@@ -125,6 +126,7 @@ class LinkedFileUiTest {
         return ExportCodec.encode(other.snapshot.value, "3.10.0", now)
     }
 
+    /** export-import R17: a file written by another device is merged after asking. */
     @Test
     fun aFileWrittenByAnotherDeviceAsksBeforeMergingThenKeepsBothSides() = runComposeUiTest {
         val io = FakeIo()
@@ -146,6 +148,7 @@ class LinkedFileUiTest {
         assertEquals(3, ExportCodec.decodeSynced(io.files.getValue("/sync/kairos.json")).snapshot.tasks.size)
     }
 
+    /** export-import R13: opening a file on a device with data offers Merge or Replace. */
     @Test
     fun openingAFileOnADeviceWithDataOffersMergeOrReplace() = runComposeUiTest {
         val io = FakeIo()
@@ -162,6 +165,7 @@ class LinkedFileUiTest {
         waitUntil(timeoutMillis = 10_000) { services.repository.snapshot.value.tasks.map { it.title }.toSet() == setOf("Locale", "Venue d'ailleurs", "Elle aussi") }
     }
 
+    /** export-import R2, R18: replacing with an opened file makes a backup first. */
     @Test
     fun replacingWithAnOpenedFileBacksUpFirst() = runComposeUiTest {
         val io = FakeIo()

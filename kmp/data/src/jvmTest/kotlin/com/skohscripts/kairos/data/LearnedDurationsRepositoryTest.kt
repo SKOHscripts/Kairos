@@ -71,6 +71,7 @@ class LearnedDurationsRepositoryTest {
         file.delete()
     }
 
+    /** export-import R5: the series survives an export, absent when there is none. */
     @Test
     fun theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone() {
         val task = Task(1, "A", createdAt = now, updatedAt = now)

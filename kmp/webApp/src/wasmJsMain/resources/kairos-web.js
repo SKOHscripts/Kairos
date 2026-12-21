@@ -13,6 +13,25 @@
 (function () {
   "use strict";
 
+  // Aucune police chez Google (docs/spec/web-fonts.md R3) : Compose 1.12 télécharge des polices Noto pour les caractères
+  // qu'aucune police chargée n'a (un émoji, du chinois…), sans réglage pour l'en empêcher. Ses requêtes passent par
+  // `fetch` : on les refuse ici, avant qu'elles partent. Compose réessaie plus tard (pause croissante) et le caractère
+  // reste un carré vide, comme sur une police sans ce dessin. Les autres requêtes (liens de calendrier) passent.
+  const FONT_HOSTS = ["fonts.gstatic.com", "fonts.googleapis.com"];
+  const pageFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    let host = "";
+    try {
+      host = new URL(typeof input === "string" ? input : (input && input.url) || String(input), location.href).hostname;
+    } catch (e) {
+      host = "";
+    }
+    if (FONT_HOSTS.includes(host)) {
+      return Promise.reject(new TypeError("Kairos: no remote fonts (docs/spec/web-fonts.md)"));
+    }
+    return pageFetch(input, init);
+  };
+
   // Images du dernier collage (Ctrl/Cmd+V), lues par imagesTakePasted ; le texte, lui, se colle comme avant.
   const pasted = { at: 0, blobs: [] };
   document.addEventListener("paste", (event) => {
@@ -157,6 +176,10 @@
       for await (const key of dir.keys()) names.push(key);
       names.sort().reverse();
       for (const old of names.slice(keep)) await dir.removeEntry(old);
+    },
+    // Stockage privé disponible ? Faux sur une page en HTTP simple hors localhost (docs/spec/export-import.md R19).
+    secureStorage() {
+      return !!(window.isSecureContext && navigator.storage && typeof navigator.storage.getDirectory === "function");
     },
     async persist() {
       try {

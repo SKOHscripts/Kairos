@@ -33,7 +33,8 @@ reste libre et qu'on le cite : un dérivé doit rester libre, y compris proposé
 - **Avant le changement** : les versions publiées jusqu'au commit `d58b86ba` (2026-11-20, version `4.3.0` comprise) l'ont été
   sous licence MIT ; une copie obtenue alors reste utilisable sous MIT. Les contributeurs du code ont accepté de passer leurs
   contributions sous les conditions ci-dessus : plus aucune mention MIT n'est à garder.
-- **Tiers** : Roboto reste sous OFL (`kmp/licenses/Roboto-OFL.txt`), chaque dépendance sous sa propre licence.
+- **Tiers** : Roboto reste sous OFL (`kmp/licenses/Roboto-OFL.txt`), comme les deux extraits de Noto que sert la version web
+  (`kmp/licenses/Noto-OFL.txt`, `web-fonts.md`, depuis la 4.9.0) ; chaque dépendance sous sa propre licence.
 - Partout où Kairos dit sa licence (README, « À propos », fiches des magasins, page, recette F-Droid, paquet AUR, installeurs),
   il dit « AGPL v3 ou ultérieure ».
 

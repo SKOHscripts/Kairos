@@ -144,6 +144,7 @@
     <string name="web_reauthorize">Kairos n’a plus le droit d’écrire dans « %1$s ». Autorise l’accès pour continuer à l’y enregistrer.</string>
     <string name="web_authorize">Autoriser l’accès</string>
     <string name="web_save_failed">L’enregistrement dans le navigateur a échoué : %1$s. Exporte tes données.</string>
+    <string name="web_insecure_page">Cette page n’est pas servie en HTTPS : ton navigateur n’y garde rien, et ce que tu saisis est perdu quand tu la recharges ou la fermes. Ouvre Kairos en HTTPS, ou à l’adresse http://localhost sur l’ordinateur qui le sert.</string>
     <string name="linked_intro">Kairos peut tenir à jour une copie de tes données dans un fichier de ton choix, par exemple dans un dossier Syncthing ou Nextcloud. Chaque appareil qui l’ouvre la fusionne avec ses données.</string>
     <string name="linked_unlink">Délier</string>
     <string name="linked_overwrite">Écraser</string>
@@ -1801,6 +1802,8 @@
     <string name="card_chrono_bells_body">Active « Cloches avec les alertes » (Réglages → Chrono et statistiques) : une cloche légère quand vient la pause, deux quand un chrono est oublié. On les distingue sans regarder, même Kairos fermé sur Android.</string>
     <string name="card_web_version_title">Version web</string>
     <string name="card_web_version_body">Kairos tourne aussi dans le navigateur : tes données y sont enregistrées et, dans Edge ou Chrome, peuvent être liées à un fichier tenu à jour.</string>
+    <string name="card_self_hosted_title">Ton propre serveur (Docker)</string>
+    <string name="card_self_hosted_body">La version web existe aussi en image de conteneur : docker compose up -d la sert sur ta machine ou ton NAS, à la version que tu choisis. Tes tâches restent dans ton navigateur ; ouvre-la en HTTPS ou sur localhost. Marche à suivre : page Installer du site.</string>
     <string name="card_team_first_task_title">Première tâche d’équipe guidée</string>
     <string name="card_team_first_task_body">Depuis « Découvrir Kairos », Kairos te guide dans la fiche d’une tâche d’équipe champ par champ, puis montre où elle arrive. Rien n’est écrit si tu abandonnes.</string>
     <string name="card_team_load_title">Charge de l’équipe</string>

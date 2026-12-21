@@ -99,7 +99,9 @@ française, les cas d'or du calendrier de Kairos). Rien ne change pour l'utilisa
 - **Sous-module partout où Gradle tourne** : `submodules: true` dans les `checkout` de `kmp.yml`, `kmp-release.yml` (tests et
   construction), `store-screenshots.yml`, `fdroid-check.yml` (APK du runner) et `pages.yml`, et dans l'entrée de construction de la
   recette F-Droid (`fdroid/com.skohscripts.kairos.yml`) : F-Droid construit le commit épinglé, sous-module compris, et la
-  vérification F-Droid (`publication.md`) le prouve à chaque changement de `kmp/`.
+  vérification F-Droid (`publication.md`) le prouve à chaque changement de `kmp/`. `kmp.yml` et `fdroid-check.yml` se lancent aussi
+  quand seule l'épingle `wip` change : le build partagé entre dans l'APK et dans l'application. La recette de fdroiddata doit
+  recevoir la même ligne avant la 4.9.0 (`fdroid/README.md`, étape 4).
 
 ### Recalcul à chaque version (`.github/workflows/kmp-tag.yml`)
 
