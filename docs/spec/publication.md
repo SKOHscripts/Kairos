@@ -626,7 +626,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   envoyé ; et la permission Android de l'enregistrement.
 - **Bijectivité avec le code** : la page est une affirmation sur le code. Microsoft 365 et Google (O3, O4) n'y figurent
   pas tant qu'ils ne sont pas livrés. Chacun l'ajoute
-  à son implémentation, avec la date « Last updated ».
+  à son implémentation, avec la date « Last updated ». Le paragraphe « Corrected in 4.9.0 » (polices de repli de la
+  version web, « Last updated » du 2026-12-21) est tracé dans `web-fonts.md` § Interfaces.
 
 ### Aperçu des liens (`site/og/`, `make_app_icons.py`, `validate_og.py`)
 
