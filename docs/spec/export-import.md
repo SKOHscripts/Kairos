@@ -77,7 +77,7 @@ Web version:
   or Chrome.
 - **R19.** When the web version is served where the browser keeps nothing (plain HTTP on an address other than
   `localhost`: no secure context, no OPFS), Kairos shows from startup, above every screen, a banner that says that nothing
-  will be kept on this page and that it needs HTTPS or `localhost`; it tries no write, and never shows the browser's raw
+  will be kept on this page and that it needs HTTPS or `localhost`; it saves nothing, and never shows the browser's raw
   error.
 
 Linked file, desktop and Android:
@@ -213,7 +213,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - **Unreadable saved copy at the web start** (R8): an error screen; nothing is overwritten.
 - **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the file.
 - **Failed write** (R15): banner, the next write retries; never a crash.
-- **Page with no storage** (R19): nothing is saved, nothing is attempted; "Import" still asks, then fails on its backup
+- **Page with no storage** (R19): nothing is saved, and the data and "À revoir" are not even tried; the file of the ICS
+  links is still tried at each change and its failure ignored, as on any page; "Import" still asks, then fails on its backup
   (R2) and changes nothing; the Day view and the Data card show no other storage banner (the one of R19 is above them).
 
 ### Non-functional requirements
@@ -268,6 +269,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 
 #### Data card (`SettingsScreen.DataCard`)
 
+- Header: the text `data_body` reminds that the data stays on the device; on the desktop, the data folder is shown under
+  it (`data_location`, from `AppServices.dataLocation`, which only `DesktopServices` fills).
 - Export: `ExportCodec.encode(snapshot, version, now)` then `FileService.saveText(name)`; "Export saved." when written;
   a file error → "The file could not be read or written.". After a successful export, the date of the day goes to the
   guide's memory (`lastExport`, local to the device), **after** the file is written: the export holds no trace of it. The
