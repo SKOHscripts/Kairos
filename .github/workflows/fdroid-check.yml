@@ -82,6 +82,9 @@ jobs:
         working-directory: kmp
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

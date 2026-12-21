@@ -144,6 +144,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -176,6 +178,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.resolve.outputs.sha }}
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

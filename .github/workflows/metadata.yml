@@ -31,6 +31,9 @@ jobs:
       - run: python3 wip/tools/sync_claude.py --check --into .
       # Les versions de HERMES avec lesquelles Kairos marche (suite.json, décision 0005 de SKOHscripts/wip).
       - run: python3 wip/tools/versions.py suite --tool kairos
+      # Versions de Kotlin, du plugin Android, de kotlinx-datetime et de Gradle : celles du build Kotlin partagé de wip,
+      # que Gradle compile avec les plugins de Kairos (décision 0006 de SKOHscripts/wip, docs/spec/jours-feries.md).
+      - run: python3 wip/tools/versions.py shared-build --gradle kmp
       # Les specs ne citent que du code qui existe (docs/spec/carte-du-code.md, R5) ; les modules sans spec ne sont qu'un avis.
       - run: python3 wip/tools/make_code_map.py --check
       # Épingle en retard sur wip : un avis, jamais un échec (décision 0003 de SKOHscripts/wip).

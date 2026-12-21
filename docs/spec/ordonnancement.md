@@ -195,6 +195,9 @@ natures `BUSY`, `DEEPWORK`, `WORK`, `PINNED`, `CONFLICT`, `DEEPWORK_TASK`.
 
 ### Jours ouvrés et fériés (`Workdays`)
 
+Depuis la 4.9.0, `Workdays` délègue au module partagé de la suite (`jours-feries.md` § Module partagé) ; le comportement
+ci-dessous est le sien.
+
 Lundi = 0 ; ouvré = lundi à vendredi hors fériés. `addBusinessDays`,
 `previousBusinessDay`, `onOrBeforeBusinessDay`, `businessDaysBetween`
 (`]début, fin]`), `easterSunday` (Meeus/Butcher), `buildHolidays` (fériés

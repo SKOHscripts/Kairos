@@ -112,10 +112,12 @@ marqué « no spec » est une piste pour la bijectivité.
 
 ## Vérifier avant de pousser
 
-- `cd kmp && ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest`.
+- `cd kmp && ./gradlew :core:jvmTest :data:jvmTest :ui:jvmTest :desktopApp:jvmTest` (le build inclut les modules Kotlin partagés
+  de `wip/kotlin` : `git submodule update --init` d'abord, `docs/spec/jours-feries.md` § Module partagé).
 - `python3 -m unittest discover -s kmp/tools -p 'test_*.py'`, `python3 kmp/tools/validate_menu.py`,
   `python3 kmp/tools/make_site_pages.py --check`, `python3 wip/tools/sync_claude.py --check --into .` (copies de wip),
-  `python3 wip/tools/versions.py suite --tool kairos` (`suite.json`), `python3 wip/tools/make_code_map.py --check`
+  `python3 wip/tools/versions.py suite --tool kairos` (`suite.json`),
+  `python3 wip/tools/versions.py shared-build --gradle kmp` (mêmes versions que le build partagé), `python3 wip/tools/make_code_map.py --check`
   (les specs ne citent que du code qui existe) et `python3 wip/tools/make_site.py --check` (site des spécifications,
   dépendances : `pip install --require-hashes -r wip/tools/requirements-site.txt`).
 - Interface : `./gradlew :desktopApp:run --args=--self-test=/tmp/captures` (rendu hors écran, à regarder, clair et
