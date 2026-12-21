@@ -1,0 +1,32 @@
+# Kairos derrière un proxy HTTPS (docs/spec/container-image.md R7) : Caddy obtient et renouvelle seul le certificat.
+# Remplacez kairos.example.org par votre nom de domaine, qui doit pointer vers cette machine (ports 80 et 443 ouverts).
+#
+#   docker compose -f compose.https.yaml up -d        puis ouvrir https://kairos.example.org
+#
+# Vous avez déjà un proxy (Traefik, nginx, Caddy…) : gardez compose.yaml et faites-le pointer vers le port 8080.
+services:
+  kairos:
+    image: ghcr.io/skohscripts/kairos:latest
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from kairos.example.org --to kairos:8080
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    restart: unless-stopped
+    depends_on:
+      - kairos
+
+volumes:
+  caddy-data:

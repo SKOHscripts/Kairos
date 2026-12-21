@@ -118,7 +118,8 @@ None.
   and `pip install fonttools`.
 - The privacy page of the site (`site/en/privacy/index.html`, § Network connections, paragraph "Corrected in 4.9.0")
   says that the web version downloaded fonts from Google up to 4.8.0, what this gave Google, and that since 4.9.0 an
-  emoji or a script that Roboto lacks is drawn as an empty box on the web. `NOTICE` and `licence.md` name the Noto
+  emoji or a script that Roboto lacks is drawn as an empty box on the web; the "Web version" bullet of the features
+  page says the latter in French and English (`site/pages/*/features.md`). `NOTICE` and `licence.md` name the Noto
   fonts; `docs/DESIGN_SYSTEM.md` § Typographie names the exception to "no second font".
 
 ### Traceability

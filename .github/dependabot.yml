@@ -1,0 +1,12 @@
+# Mises à jour proposées par Dependabot. Seule l'image de base du conteneur de la version web
+# (docs/spec/container-image.md R8) : sa fusion republie l'image de la dernière version finale (kmp-image.yml).
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /packaging/docker
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build(docker)"
+    labels:
+      - distribution

@@ -1798,6 +1798,8 @@
     <string name="card_chrono_bells_body">Attiva «Campane con gli avvisi» (Impostazioni → Timer e statistiche): una campana leggera quando è ora di una pausa, due quando un timer è stato dimenticato. Le distingui senza guardare, anche con Kairos chiuso su Android.</string>
     <string name="card_web_version_title">Versione web</string>
     <string name="card_web_version_body">Kairos funziona anche nel browser: i tuoi dati vi sono salvati e, in Edge o Chrome, possono essere collegati a un file sempre aggiornato.</string>
+    <string name="card_self_hosted_title">Il tuo server (Docker)</string>
+    <string name="card_self_hosted_body">La versione web esiste anche come immagine container: docker compose up -d la serve sul tuo computer o NAS, nella versione che scegli. Le tue attività restano nel browser; aprila in HTTPS o su localhost. Istruzioni nella pagina Installa del sito.</string>
     <string name="card_team_first_task_title">Prima attività di team guidata</string>
     <string name="card_team_first_task_body">Da «Scopri Kairos», Kairos ti guida nella scheda di un’attività di team campo per campo, poi mostra dove è arrivata. Se rinunci, non viene scritto nulla.</string>
     <string name="card_team_load_title">Carico del team</string>

@@ -1,0 +1,22 @@
+# Kairos, version web, sur votre machine (docs/spec/container-image.md ; site : Installer → Docker).
+#
+#   docker compose up -d        puis ouvrir http://localhost:8080
+#
+# Vos tâches restent dans votre navigateur : le conteneur ne garde rien. Le navigateur ne les garde que sur une page
+# en HTTPS ou sur localhost : pour ouvrir Kairos depuis un autre appareil, passez par un proxy HTTPS
+# (compose.https.yaml).
+services:
+  kairos:
+    # Une version précise (4.9.0), la dernière d'une mineure (4.9) ou la dernière finale (latest).
+    image: ghcr.io/skohscripts/kairos:latest
+    ports:
+      # Sur cette machine seulement : ailleurs qu'en localhost, une page en HTTP simple ne garde rien.
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

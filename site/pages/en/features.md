@@ -450,7 +450,15 @@ order (critical path). Cycles are refused.
   something. "Merge a Kairos file…" merges any export by hand, on every
   platform. The team space is never synced. Update every device to 4.0 first.
 - **Web version**: data saved in the browser and, in Edge or Chrome, **linked
-  to a file** kept up to date on every change.
+  to a file** kept up to date on every change. It loads nothing from another
+  site: since 4.9.0, an emoji or a text in a script that its font lacks
+  (Chinese, Arabic…) is drawn there as an empty box; Android and the desktop
+  draw them.
+- **Your own server (Docker)**: the web version as a container image for amd64
+  and arm64, `ghcr.io/skohscripts/kairos`, with a ready-to-copy Compose file:
+  `docker compose up -d` serves Kairos on your machine or NAS, at the version
+  you choose. Your tasks stay in your browser; open it over HTTPS or on
+  `localhost`. See [Install](install.md#your-own-server-docker).
 - **Languages**: the interface speaks **English, French, Spanish, German, Russian
   and Italian**. Kairos follows the system language when it is one of these
   (English otherwise), or the one you pick in Settings → General → Language.
@@ -682,3 +690,4 @@ version that brought it and the platforms it exists on.
 | Settings | Your data and your manager | 3.0.0 | All |
 | Settings | A copy of your data in a synced folder | 3.10.0 | All |
 | Settings | Web version | 3.0.0 | Web |
+| Settings | Your own server (Docker) | 4.9.0 | Web |
