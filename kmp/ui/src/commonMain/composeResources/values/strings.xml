@@ -1799,6 +1799,8 @@
     <string name="card_chrono_bells_body">Turn on “Bells with alerts” (Settings → Timer and statistics): one light bell when it is time for a break, two when a timer has been forgotten. You can tell them apart without looking, even with Kairos closed on Android.</string>
     <string name="card_web_version_title">Web version</string>
     <string name="card_web_version_body">Kairos also runs in the browser: your data is saved in it and, in Edge or Chrome, can be linked to a file kept up to date.</string>
+    <string name="card_self_hosted_title">Your own server (Docker)</string>
+    <string name="card_self_hosted_body">The web version also comes as a container image: docker compose up -d serves it on your own machine or NAS, at the version you choose. Your tasks stay in your browser; open it over HTTPS or on localhost. Steps on the Install page of the site.</string>
     <string name="card_team_first_task_title">Guided first team task</string>
     <string name="card_team_first_task_body">From “Discover Kairos”, Kairos walks you through the team task sheet field by field, then shows where the task landed. Nothing is written if you give up.</string>
     <string name="card_team_load_title">Team load</string>

@@ -490,6 +490,11 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   jamais synchronisé. Mets d’abord tous tes appareils à jour en 4.0.
 - **Version web** : données enregistrées dans le navigateur, et, dans Edge ou
   Chrome, **liées à un fichier** tenu à jour à chaque modification.
+- **Ton propre serveur (Docker)** : la version web en image de conteneur pour
+  amd64 et arm64, `ghcr.io/skohscripts/kairos`, avec un fichier Compose prêt à
+  copier : `docker compose up -d` sert Kairos sur ta machine ou ton NAS, à la
+  version que tu choisis. Tes tâches restent dans ton navigateur ; ouvre-la en
+  HTTPS ou sur `localhost`. Voir [Installer](install.md#ton-propre-serveur-docker).
 - **Langues** : l’interface parle **anglais, français, espagnol, allemand, russe
   et italien**. Kairos suit la langue du système quand elle en fait partie
   (l’anglais sinon), ou celle que tu choisis dans Réglages → Général → Langue.
@@ -738,3 +743,4 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Réglages | Tes données et ton manager | 3.0.0 | Toutes |
 | Réglages | Une copie de tes données dans un dossier synchronisé | 3.10.0 | Toutes |
 | Réglages | Version web | 3.0.0 | Web |
+| Réglages | Ton propre serveur (Docker) | 4.9.0 | Web |

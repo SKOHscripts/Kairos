@@ -1798,6 +1798,8 @@
     <string name="card_chrono_bells_body">Schalte „Glocken bei Hinweisen“ ein (Einstellungen → Timer und Statistiken): eine leichte Glocke, wenn Zeit für eine Pause ist, zwei, wenn ein Timer vergessen wurde. Du unterscheidest sie ohne hinzusehen, unter Android auch bei geschlossenem Kairos.</string>
     <string name="card_web_version_title">Webversion</string>
     <string name="card_web_version_body">Kairos läuft auch im Browser: deine Daten werden dort gespeichert und können in Edge oder Chrome mit einer aktuell gehaltenen Datei verknüpft werden.</string>
+    <string name="card_self_hosted_title">Dein eigener Server (Docker)</string>
+    <string name="card_self_hosted_body">Die Webversion gibt es auch als Container-Image: docker compose up -d stellt sie auf deinem Rechner oder NAS bereit, in der Version deiner Wahl. Deine Aufgaben bleiben in deinem Browser; öffne sie über HTTPS oder auf localhost. Anleitung auf der Seite Installieren der Website.</string>
     <string name="card_team_first_task_title">Geführte erste Teamaufgabe</string>
     <string name="card_team_first_task_body">Über „Kairos entdecken“ führt dich Kairos Feld für Feld durch das Blatt einer Teamaufgabe und zeigt dann, wo sie gelandet ist. Brichst du ab, wird nichts geschrieben.</string>
     <string name="card_team_load_title">Teamauslastung</string>

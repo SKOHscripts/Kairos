@@ -14,6 +14,7 @@ in the [GitHub releases](https://github.com/SKOHscripts/Kairos/releases).
 | Arch Linux (x86-64) | [AUR `kairos-bin`](https://aur.archlinux.org/packages/kairos-bin): `yay -S kairos-bin` | Updated by your package manager (`yay -Syu`), like the rest of the system. |
 | macOS | `Kairos-macos-arm64.dmg` (Apple Silicon), `Kairos-macos-x64.dmg` (Intel) | |
 | Browser | [Kairos online](https://skohscripts.github.io/Kairos/app/) | Recent Edge or Chrome; nothing to install. |
+| Your own server (amd64, arm64) | Container image `ghcr.io/skohscripts/kairos` | The web version, served by your machine: see [below](#your-own-server-docker). |
 
 **First install.**
 
@@ -34,3 +35,46 @@ checks every 6 hours for a new version and announces it in a banner
 ("Download" opens its page); setting in Settings → General → Updates. Installed from the AUR,
 Kairos leaves this to your package manager and never checks itself. The web version is
 always the latest.
+
+## Your own server (Docker)
+
+Since 4.9.0, the web version also comes as a container image, for amd64 and
+arm64 (a Raspberry Pi, a NAS): `ghcr.io/skohscripts/kairos`. It only serves
+the application. **Your tasks stay in your browser**, as on the online
+version: the container stores nothing, and two devices still share their tasks
+through a [linked file](features.md).
+
+Copy [`compose.yaml`](../../../packaging/docker/compose.yaml),
+then start it:
+
+```sh
+docker compose up -d
+```
+
+and open <http://localhost:8080>. Or, without Compose:
+`docker run -d -p 127.0.0.1:8080:8080 ghcr.io/skohscripts/kairos:latest`.
+
+**HTTPS from your other devices.** The browser keeps your tasks only on a page
+served over **HTTPS** or on `localhost`. Opened as `http://<address of the
+NAS>:8080`, Kairos works but keeps nothing, and says so. To open it from
+another device, put it behind an HTTPS reverse proxy: your own (Traefik,
+nginx, Caddy…), pointed at port 8080, or the example
+[`compose.https.yaml`](../../../packaging/docker/compose.https.yaml),
+where Caddy gets the certificate for your domain by itself.
+
+**Choosing the version.** The image tags are `4.9.0` (one version), `4.9` (the
+latest fix of a minor version) and `latest` (the latest final version); a beta
+has only its own tag. To update: `docker compose pull && docker compose up -d`.
+A new version shows at the next opening of the page, without clearing the
+browser cache.
+
+**Where the data lives, and bringing it over.** The tasks are in the browser,
+tied to the address of the page: `http://localhost:8080`,
+`https://kairos.example.org` and the online version are three separate places.
+To move your tasks from one address to another: Settings → Data → Export on the
+old one, then Import on the new one (or link the same file on both, in Edge or
+Chrome).
+
+The image runs as a non-root user, on port 8080, and works with a read-only
+file system. It loads nothing from other sites.
+

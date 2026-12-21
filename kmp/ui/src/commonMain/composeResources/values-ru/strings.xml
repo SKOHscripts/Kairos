@@ -1798,6 +1798,8 @@
     <string name="card_chrono_bells_body">Включи «Колокольчики с оповещениями» (Настройки → Таймер и статистика): один лёгкий колокольчик, когда пора сделать перерыв, два, когда таймер забыт. Их различаешь, не глядя, даже если Kairos на Android закрыт.</string>
     <string name="card_web_version_title">Веб-версия</string>
     <string name="card_web_version_body">Kairos работает и в браузере: данные хранятся в нём, а в Edge или Chrome их можно связать с файлом, который всегда актуален.</string>
+    <string name="card_self_hosted_title">Свой сервер (Docker)</string>
+    <string name="card_self_hosted_body">Веб-версия есть и в виде образа контейнера: docker compose up -d запускает её на твоём компьютере или NAS в выбранной версии. Задачи остаются в твоём браузере; открывай её по HTTPS или на localhost. Инструкция — на странице «Установка» сайта.</string>
     <string name="card_team_first_task_title">Первая командная задача с подсказками</string>
     <string name="card_team_first_task_body">Из «Знакомства с Kairos» приложение проведёт тебя по карточке командной задачи поле за полем и покажет, куда она попала. Если бросишь, ничего не сохранится.</string>
     <string name="card_team_load_title">Загрузка команды</string>
