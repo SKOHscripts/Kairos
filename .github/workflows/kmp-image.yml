@@ -45,10 +45,12 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/skohscripts/kairos
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
         with:
+          # Le jeton, qui peut écrire le paquet, ne reste ni dans le dépôt cloné ni dans l'environnement du job : seules
+          # les étapes qui appellent `gh` et la connexion à GHCR le reçoivent (Gradle, npm et Chromium tournent sans lui).
+          persist-credentials: false
           # Une pull request construit la version web : les modules partagés viennent du sous-module wip.
           submodules: ${{ github.event_name == 'pull_request' }}
 
@@ -56,6 +58,7 @@ jobs:
       - name: Version et source
         id: v
         env:
+          GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           WANTED: ${{ inputs.version }}
         run: |
@@ -72,19 +75,24 @@ jobs:
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
             echo "::error::Version invalide : $version"; exit 1
           fi
-          publish=true
-          if [ "$EVENT" = "push" ] && ! docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2>&1; then
-            # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0).
-            echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false
+          publish=true; source=release
+          # Appelé par la release d'un tag poussé à la main, l'événement est aussi `push` : la version reçue ($WANTED) distingue
+          # cette release, qui publie toujours, du push sur main (base nouvelle), qui ne fait que republier.
+          if [ "$EVENT" = "push" ] && [ -z "$WANTED" ] && ! docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2>&1; then
+            # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0) : rien à
+            # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
+            echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
           fi
+          # shortcut: republier à la main une version plus ancienne ramène X.Y et latest sur elle ; à corriger avant de s'en servir (#371).
           tags="$IMAGE:$version"
           if [[ "$version" != *-* ]]; then tags="$tags,$IMAGE:${version%.*},$IMAGE:latest"; fi
-          { echo "version=$version"; echo "source=release"; echo "publish=$publish"; echo "tags=$tags"; } >> "$GITHUB_OUTPUT"
+          { echo "version=$version"; echo "source=$source"; echo "publish=$publish"; echo "tags=$tags"; } >> "$GITHUB_OUTPUT"
 
       # --- Contenu : Kairos-web.zip de la release, ou la version web construite depuis la branche ---
       - name: Kairos-web.zip de la release
         if: steps.v.outputs.source == 'release'
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern Kairos-web.zip --dir "$RUNNER_TEMP"
@@ -103,10 +111,13 @@ jobs:
           cp -r kmp/webApp/build/dist/wasmJs/productionExecutable packaging/docker/web
 
       - uses: docker/setup-qemu-action@v3
+        if: steps.v.outputs.source != 'none'
       - uses: docker/setup-buildx-action@v3
+        if: steps.v.outputs.source != 'none'
 
       # --- Essais (R2 à R4, R9) : amd64 dans Chromium, arm64 démarré par QEMU ---
       - name: Construire (amd64, arm64)
+        if: steps.v.outputs.source != 'none'
         env:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
@@ -114,6 +125,7 @@ jobs:
             docker buildx build --platform "linux/$arch" --build-arg "VERSION=$VERSION" --load -t "kairos:$arch" packaging/docker
           done
       - name: Démarrer les deux images
+        if: steps.v.outputs.source != 'none'
         run: |
           set -euo pipefail
           docker run -d --name k-amd64 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
@@ -124,11 +136,18 @@ jobs:
             for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$port/" > /dev/null && break; sleep 1; done
             curl -fsS "http://127.0.0.1:$port/" | grep -q 'kairos.js'
             wasm=$(cd packaging/docker/web && ls | grep -E '^[0-9a-f]{20}\.wasm$' | head -1)
-            curl -fsSI "http://127.0.0.1:$port/$wasm" | grep -qi '^content-type: application/wasm'
+            # En-têtes lus en entier avant d'y chercher : `grep -q` fermerait le tube sous curl. Type du module, puis le
+            # cache (R5) : nom fixe revalidé, module à empreinte gardé pour toujours.
+            headers=$(curl -fsSI "http://127.0.0.1:$port/$wasm")
+            grep -qi '^content-type: application/wasm' <<< "$headers"
+            grep -qi '^cache-control: .*immutable' <<< "$headers"
+            headers=$(curl -fsSI "http://127.0.0.1:$port/")
+            grep -qi '^cache-control: no-cache' <<< "$headers"
           done
           [ "$(docker exec k-amd64 id -u)" = "101" ]
           [ "$(docker exec k-arm64 id -u)" = "101" ]
       - name: Essai dans Chromium
+        if: steps.v.outputs.source != 'none'
         run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y > /dev/null

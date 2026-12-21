@@ -50,8 +50,9 @@ application must say so (#360, done in `export-import.md`).
 - **R5.** When a new version of the image replaces the old one, the browser shows the new version at the next opening of
   the page, without clearing its cache.
 - **R6.** When a version is published, the image carries the tag `X.Y.Z`; a final version also carries `X.Y` and
-  `latest`; a beta carries only its own tag. Only the release workflow, after the release, publishes, with the right to
-  write packages on that job only.
+  `latest`; a beta carries only its own tag. The image is published by the release workflow, after the release (also when
+  the tag was pushed by hand), by the republication of R8 and by a manual run of the image workflow, with the right to
+  write packages on that job only; the token reaches only the steps that read the release and log in to the registry.
 - **R7.** When a self-hoster copies `compose.yaml`, it binds the port to `127.0.0.1` (a secure context, so data is
   kept), and `compose.https.yaml` shows the same service behind an HTTPS reverse proxy that gets its certificate by
   itself.
@@ -92,7 +93,7 @@ application must say so (#360, done in `export-import.md`).
   error (`export-import.md`, #360). The Compose file avoids the case by binding to `127.0.0.1`.
 - **Release without `Kairos-web.zip`** (an old tag): `kmp-image.yml` fails at the download; nothing is published.
 - **Base image changed before the first image exists** (merge of this work before `v4.9.0`): the push to `main` finds no
-  image of the latest final version and publishes nothing (R8).
+  image of the latest final version, builds nothing and publishes nothing (R8).
 - **Publication fails** after a release: the release stays; the image is published again by starting "Kairos image" by
   hand with the version.
 - **arm64 under QEMU is slow**: the start check waits up to 60 s for an answer.
@@ -113,8 +114,8 @@ application must say so (#360, done in `export-import.md`).
 - R2, R3, R4: `packaging/docker/check-image.cjs` (the application loads, `kairos.json` is written in OPFS and a witness
   file survives a reload, no request outside the container's origin), run by `kmp-image.yml` on amd64; checked on
   2026-12-21 against the image built from this branch.
-- R5: the start checks of `kmp-image.yml` (`Content-Type` of the Wasm module) and the headers checked by hand with
-  `curl -I` on 2026-12-21 (`no-cache` on `index.html`, `immutable` on the hashed Wasm module).
+- R5: the start checks of `kmp-image.yml` (`Content-Type` and `immutable` on the hashed Wasm module, `no-cache` on the
+  page), on both platforms.
 - R7: manual: `compose.yaml` started on 2026-12-21 (read-only, no capability); `compose.https.yaml` is an example, read
   in review.
 - R8: manual: the `push` path of `kmp-image.yml`, at the first Dependabot update after `v4.9.0`.
@@ -150,7 +151,9 @@ application must say so (#360, done in `export-import.md`).
   (`caddy reverse-proxy --from kairos.example.org --to kairos:8080`, ports 80 and 443, volume for its certificates).
 - **Workflow** (`.github/workflows/kmp-image.yml`), one job `image`:
   1. *Version and source*: on a pull request, `pr-<sha>`, built from the branch, not published; otherwise the given
-     version or the latest final release, published unless a `push` finds no image of that version yet; the tags of R6.
+     version or the latest final release, published unless a push to `main` (no version given: the release of a tag
+     pushed by hand also arrives as a `push`, with its version) finds no image of that version yet, in which case
+     nothing is built or tried either; the tags of R6.
   2. *Content*: `gh release download v<version> --pattern Kairos-web.zip`, or `:webApp:wasmJsBrowserDistribution` on a
      pull request; unzipped into `packaging/docker/web`.
   3. *Checks*: `docker buildx build --load` per platform; both containers started with the options of R9; HTTP checks
@@ -188,7 +191,7 @@ None: the container stores nothing.
 | R2 | `packaging/docker/Dockerfile`; `packaging/docker/nginx.conf`; `packaging/docker/compose.yaml` | `packaging/docker/check-image.cjs`; start checks of `kmp-image.yml` |
 | R3 | `packaging/docker/compose.yaml` (`127.0.0.1`) | `packaging/docker/check-image.cjs` |
 | R4 | `web-fonts.md` (no remote font); `packaging/docker/nginx.conf` (only the bundle) | `packaging/docker/check-image.cjs` |
-| R5 | `packaging/docker/nginx.conf` (`Cache-Control`) | start checks of `kmp-image.yml`; manual `curl -I` |
+| R5 | `packaging/docker/nginx.conf` (`Cache-Control`) | start checks of `kmp-image.yml` (`Cache-Control` of the page and of the Wasm module) |
 | R6 | `.github/workflows/kmp-image.yml` (tags, `packages: write`) | manual at `v4.9.0` |
 | R7 | `packaging/docker/compose.yaml`; `packaging/docker/compose.https.yaml` | manual |
 | R8 | `.github/dependabot.yml`; `.github/workflows/kmp-image.yml` (`push`) | manual |
