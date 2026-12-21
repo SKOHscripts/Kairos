@@ -5,7 +5,7 @@
 #
 # Base : nginx sans root (utilisateur 101, port 8080), branche stable, épinglée par empreinte ; Dependabot propose la
 # nouvelle empreinte, et sa fusion republie l'image de la dernière version finale (container-image.md R8).
-FROM nginxinc/nginx-unprivileged:1.30-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6
+FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7
 
 ARG VERSION=dev
 
