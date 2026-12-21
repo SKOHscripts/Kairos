@@ -158,6 +158,10 @@
       names.sort().reverse();
       for (const old of names.slice(keep)) await dir.removeEntry(old);
     },
+    // Stockage privé disponible ? Faux sur une page en HTTP simple hors localhost (docs/spec/export-import.md R19).
+    secureStorage() {
+      return !!(window.isSecureContext && navigator.storage && typeof navigator.storage.getDirectory === "function");
+    },
     async persist() {
       try {
         return navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false;

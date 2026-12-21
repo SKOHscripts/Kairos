@@ -142,6 +142,7 @@
     <string name="web_reauthorize">Kairos ya no tiene permiso para escribir en «%1$s». Permite el acceso para seguir guardando allí.</string>
     <string name="web_authorize">Permitir el acceso</string>
     <string name="web_save_failed">Falló el guardado en el navegador: %1$s. Exporta tus datos.</string>
+    <string name="web_insecure_page">Esta página no se sirve por HTTPS: tu navegador no guarda nada aquí, y lo que escribas se pierde al recargarla o cerrarla. Abre Kairos por HTTPS, o en http://localhost en el ordenador que lo sirve.</string>
     <string name="linked_intro">Kairos puede mantener al día una copia de tus datos en un archivo de tu elección, por ejemplo en una carpeta de Syncthing o Nextcloud. Cada dispositivo que lo abre lo fusiona con sus datos.</string>
     <string name="linked_unlink">Desvincular</string>
     <string name="linked_overwrite">Sobrescribir</string>

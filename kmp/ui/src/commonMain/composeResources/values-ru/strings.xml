@@ -142,6 +142,7 @@
     <string name="web_reauthorize">Kairos больше не может записывать в «%1$s». Разреши доступ, чтобы продолжить сохранение туда.</string>
     <string name="web_authorize">Разрешить доступ</string>
     <string name="web_save_failed">Не удалось сохранить в браузере: %1$s. Экспортируй свои данные.</string>
+    <string name="web_insecure_page">Эта страница открыта не по HTTPS: браузер здесь ничего не сохраняет, и всё введённое пропадёт при перезагрузке или закрытии. Открой Kairos по HTTPS или по адресу http://localhost на компьютере, который его раздаёт.</string>
     <string name="linked_intro">Kairos может поддерживать актуальную копию твоих данных в выбранном тобой файле, например в папке Syncthing или Nextcloud. Каждое устройство, которое его открывает, объединяет его со своими данными.</string>
     <string name="linked_unlink">Отвязать</string>
     <string name="linked_overwrite">Перезаписать</string>

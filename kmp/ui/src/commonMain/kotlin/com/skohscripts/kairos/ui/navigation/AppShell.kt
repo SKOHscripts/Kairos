@@ -76,6 +76,7 @@ import com.skohscripts.kairos.ui.app.LocalUndoMessages
 import com.skohscripts.kairos.ui.app.WelcomeDialog
 import com.skohscripts.kairos.ui.app.ShortcutBanner
 import com.skohscripts.kairos.ui.app.UpdateBanner
+import com.skohscripts.kairos.ui.app.InsecurePageBanner
 import com.skohscripts.kairos.ui.app.UpdateWatcher
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -440,6 +441,8 @@ fun AppShell(
     val content: @Composable (Modifier) -> Unit = { modifier ->
         Column(modifier.fillMaxSize()) {
             if (demo != null) DemoBanner(onExitDemo)
+            // Version web servie sans stockage (docs/spec/export-import.md R19) : avant tout le reste, rien ne sera gardé.
+            InsecurePageBanner(services)
             CompositionLocalProvider(LocalMessages provides showMessage) {
                 UpdateBanner(services)
                 // Une ligne après chaque fusion qui a changé quelque chose ici (docs/spec/synchronisation.md § Au quotidien).

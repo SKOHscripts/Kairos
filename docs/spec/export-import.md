@@ -250,9 +250,10 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - R17: `LinkedFileUiTest::aFileWrittenByAnotherDeviceAsksBeforeMergingThenKeepsBothSides`,
   `LinkedFileSyncTest::anUnreadableFileIsRetriedThenReportedAndNeverWritten`,
   `LinkedFileSyncTest::aFileFromANewerVersionStopsAtOnce`.
-- R19: `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`; manual in Chromium on the built bundle: opened at
-  the machine's address over plain HTTP, the banner shows and no "TypeError" text; opened on `localhost`, no banner, and a
-  task survives a reload (checked on 2026-12-21).
+- R19: `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewShowsTheBannerOnceAndNoRawError`; manual in Chromium on the built bundle: opened at
+  the machine's address over plain HTTP, the banner shows on Home and on the Day view, light and dark, at 360 dp, without
+  the browser's error nor the linked-file banner, and a reload starts again from the welcome (nothing kept); opened on
+  `localhost`, no banner, and a reload keeps the data (no welcome again) (checked on 2026-12-21).
 
 ### Out of scope / deferred
 
@@ -380,7 +381,7 @@ None: the export format is described in § Business rules and data; the link is 
 | R15 | `LinkedFileSync.kt`; `WebServices.kt` (`SaveFailed`); `StorageBanner.kt` | `LinkedFileSyncTest::aFailedWriteIsReportedThenRetried` |
 | R16 | `SavedLink`; `DesktopLinkedFile.kt`; `AndroidLinkedFile.kt`; `kairos-web.js` (IndexedDB) | `LinkedFileSyncTest::flushWritesAtOnceAndTheLinkIsFoundAgainAtStartup`, `DesktopLinkedFileTest::theLinkIsKeptNextToTheDatabaseAndForgotten` |
 | R17 | `LinkedFileSync.kt`; `WebServices.kt` (`pass`) | `LinkedFileUiTest::aFileWrittenByAnotherDeviceAsksBeforeMergingThenKeepsBothSides`, `LinkedFileSyncTest::anUnreadableFileIsRetriedThenReportedAndNeverWritten`, `LinkedFileSyncTest::aFileFromANewerVersionStopsAtOnce` |
-| R19 | `kairos-web.js` (`secureStorage`); `WebInterop.kt`; `WebServices.kt` (`start`); `LinkedStorage.kt` (`InsecurePage`); `StorageBanner.kt::InsecurePageBanner`; `AppShell.kt`; `TipWatcher.kt` | `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`; manual in Chromium |
+| R19 | `kairos-web.js` (`secureStorage`); `WebInterop.kt`; `WebServices.kt` (`start`); `LinkedStorage.kt` (`InsecurePage`); `StorageBanner.kt::InsecurePageBanner`; `AppShell.kt`; `TipWatcher.kt` | `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewShowsTheBannerOnceAndNoRawError`; manual in Chromium |
 
 ### Decisions and pitfalls
 
