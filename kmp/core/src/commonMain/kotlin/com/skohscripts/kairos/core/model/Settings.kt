@@ -56,7 +56,10 @@ data class Settings(
     val themeColor: String = DEFAULT_THEME_COLOR,
     /** Thème : [THEME_MODE_SYSTEM] (suit le système), [THEME_MODE_LIGHT] ou [THEME_MODE_DARK] (docs/spec/apparence.md, issue #72). */
     val themeMode: String = THEME_MODE_SYSTEM,
-    /** Style de l'interface : [UI_STYLE_MATERIAL] ou [UI_STYLE_CADRAN], inspiré d'iOS (docs/spec/style-cadran.md). Propre à l'appareil. */
+    /**
+     * Style de l'interface : [UI_STYLE_MATERIAL] ou [UI_STYLE_CADRAN], inspiré d'iOS (docs/spec/style-cadran.md). Propre à
+     * l'appareil. Material quand le champ manque (bases d'avant) ; une nouvelle installation démarre en Cadran ([defaults]).
+     */
     val uiStyle: String = UI_STYLE_MATERIAL,
     /** Zoom du texte en pour cent, un palier de `TextZoom.STEPS` (docs/spec/apparence.md § Taille du texte, issue #229). Propre à l'appareil. */
     val textZoom: Int = DEFAULT_TEXT_ZOOM,
@@ -238,7 +241,9 @@ data class Settings(
          * tests) : la France, comme avant.
          */
         fun defaults(language: String, region: String? = null): Settings {
-            val base = Settings(taskTypes = defaultTaskTypes(language))
+            // Cadran, le style de la suite [wip], pour une nouvelle installation ; le défaut du champ reste Material, pour
+            // qu'une base ou un export d'avant la 4.10.0 garde son style (docs/spec/style-cadran.md R10).
+            val base = Settings(taskTypes = defaultTaskTypes(language), uiStyle = UI_STYLE_CADRAN)
             if (region == null) return base
             val country = PublicHolidays.defaultFor(region)
             return base.copy(holidayCountry = country, holidaysFr = country == "FR")

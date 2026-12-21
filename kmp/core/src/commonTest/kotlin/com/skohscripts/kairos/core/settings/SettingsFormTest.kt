@@ -29,8 +29,10 @@ class SettingsFormTest {
         val edited = SettingsForm.values(base) + mapOf("workdayStartHour" to "6", "priorityValueBase" to "2,5", "taskTypes" to "Dev", "team.name" to "Les Zèbres", "team.wipLimit" to "7")
         val restored = SettingsForm.restoreDefaults(edited)
         assertEquals("6", edited["workdayStartHour"])
-        // Les champs hors équipe reviennent aux valeurs par défaut ; ceux de l'équipe ne bougent pas.
-        assertEquals(SettingsForm.values(base).filterKeys { !it.startsWith("team.") }, restored.filterKeys { !it.startsWith("team.") })
+        // Les champs hors équipe reviennent aux valeurs par défaut (le style : Cadran, celui d'une nouvelle installation,
+        // docs/spec/style-cadran.md R10) ; ceux de l'équipe ne bougent pas.
+        val defaults = SettingsForm.values(base) + ("uiStyle" to Settings.UI_STYLE_CADRAN)
+        assertEquals(defaults.filterKeys { !it.startsWith("team.") }, restored.filterKeys { !it.startsWith("team.") })
         assertEquals("Les Zèbres", restored["team.name"])
         assertEquals("7", restored["team.wipLimit"])
         // Validé, le formulaire restauré donne les réglages par défaut (équipe saisie comprise), et rien n'est écrit ici.

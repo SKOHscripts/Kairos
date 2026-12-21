@@ -9,10 +9,24 @@ import kotlin.test.assertTrue
 
 /** Style de l'interface : Material ou Cadran (docs/spec/style-cadran.md). */
 class UiStyleTest {
-    /** style-cadran R10, R11: Material par défaut ; une valeur inconnue donne Material. */
+    /** style-cadran R10: une nouvelle installation et la démonstration démarrent en Cadran ; une base ou un export sans style reste en Material. */
     @Test
-    fun materialIsTheDefaultAndAnUnknownValueGivesMaterial() {
+    fun aNewInstallationStartsInCadranAndABaseWithoutAStyleStaysInMaterial() {
+        assertEquals(Settings.UI_STYLE_CADRAN, Settings.defaults("fr", "FR").uiStyle)
+        assertEquals(Settings.UI_STYLE_CADRAN, Settings.defaults("en").uiStyle)
         assertEquals(Settings.UI_STYLE_MATERIAL, Settings().uiStyle)
+    }
+
+    /** style-cadran R10: « Restaurer les valeurs par défaut » propose Cadran, le style d'une nouvelle installation. */
+    @Test
+    fun restoringTheDefaultsProposesCadran() {
+        val restored = SettingsForm.restoreDefaults(SettingsForm.values(Settings()))
+        assertEquals(Settings.UI_STYLE_CADRAN, restored["uiStyle"])
+    }
+
+    /** style-cadran R11: une valeur inconnue donne Material. */
+    @Test
+    fun anUnknownValueGivesMaterial() {
         assertEquals(Settings.UI_STYLE_MATERIAL, UiStyle.normalize("ios"))
         assertEquals(Settings.UI_STYLE_MATERIAL, UiStyle.normalize(""))
         assertEquals(Settings.UI_STYLE_CADRAN, UiStyle.normalize(" Cadran "))

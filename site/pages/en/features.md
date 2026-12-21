@@ -578,7 +578,8 @@ order (critical path). Cycles are refused.
   Appearance. Cadran is clean and inspired by iOS: neutral greys, white grouped
   cards, bold titles, buttons that fade under your finger, iOS-style segments and
   switches. It keeps your color (as the accent), the dark theme and the text size;
-  red, green and purple keep their meaning. Material stays the default.
+  red, green and purple keep their meaning. A new installation starts in Cadran
+  (from 4.10); an existing one keeps its style, and Material stays a choice.
 - At launch, a **startup page** (Android, desktop, web): the sundial hand makes
   one turn and settles on the logo, then the app fades in. A tap skips it.
 

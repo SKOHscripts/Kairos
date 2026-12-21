@@ -14,7 +14,7 @@ touché ; rien n’est enregistré avant « Enregistrer »).
 | Catégorie | Section | Réglages | Défaut |
 |---|---|---|---|
 | Général | Langue | Langue de l’interface (Système, Français, English, Español, Deutsch, Русский, Italiano) | Système |
-| | Apparence | Style (Material ou Cadran) | Material |
+| | Apparence | Style (Material ou Cadran) | Cadran (une installation d’avant la 4.10 garde son style) |
 | | Apparence | Couleur du thème (proposée, libre, ou du système sur Android 12+) | océan `#2F6FED` |
 | | Apparence | Thème sombre (interrupteur à deux états) | suit le système |
 | | Apparence | Taille du texte (100, 115, 130 ou 150 %) | 100 % |

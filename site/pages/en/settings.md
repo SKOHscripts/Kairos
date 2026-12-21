@@ -13,7 +13,7 @@ you press "Save").
 | Category | Section | Settings | Default |
 |---|---|---|---|
 | General | Language | Interface language (System, Français, English, Español, Deutsch, Русский, Italiano) | System |
-| | Appearance | Style (Material or Cadran) | Material |
+| | Appearance | Style (Material or Cadran) | Cadran (an installation made before 4.10 keeps its style) |
 | | Appearance | Theme color (suggested, free, or system on Android 12+) | ocean `#2F6FED` |
 | | Appearance | Dark theme (two-state switch) | follows the system |
 | | Appearance | Text size (100, 115, 130 or 150 %) | 100 % |

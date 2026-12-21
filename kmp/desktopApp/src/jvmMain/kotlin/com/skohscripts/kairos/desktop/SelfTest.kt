@@ -134,8 +134,13 @@ object SelfTest {
         dataDir.mkdirs()
         File(dataDir, "self-test.tmp").apply { writeText("ok") }.delete()
         val output = args.firstOrNull { it.startsWith("--self-test=") }?.substringAfter('=')?.let(::File)
+        // Une base neuve démarre en Cadran (docs/spec/style-cadran.md R10) : ces captures montrent Material, inchangé ;
+        // celles de Cadran reposent le style (plus bas).
+        suspend fun openMaterial(): AppServices = DesktopServices.open(dataDir, inMemory = true).also { s ->
+            s.repository.updateSettings(s.repository.snapshot.value.settings.copy(uiStyle = Settings.UI_STYLE_MATERIAL))
+        }
         // Base en mémoire avec les exemples : le rendu montre une vraie journée.
-        val services = runBlocking { DesktopServices.open(dataDir, inMemory = true) }
+        val services = runBlocking { openMaterial() }
         // L'application s'ouvre sur l'Accueil ; les captures de la vue Jour la demandent explicitement.
         val app: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.DAY) { services } }
         val launch: @Composable () -> Unit = { KairosApp(Platform.DESKTOP) { services } }
@@ -151,7 +156,7 @@ object SelfTest {
         val about: @Composable () -> Unit = { KairosTheme { Surface { AboutScreen() } } }
         // Seconde base avec un chrono en marche sur la première tâche qualifiée, et sa note « Pour reprendre ».
         val timed = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let {
                     s.repository.startTimer(it.id)
                     s.repository.setResumeNote(it.id, "Check figure 3, then the conclusion")
@@ -173,7 +178,7 @@ object SelfTest {
         }
         // Images des notes (docs/spec/notes-images.md) : une note à texte et deux images, une note faite d'une image seule.
         val imaged = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 fun sample(color: java.awt.Color, w: Int, h: Int) = checkNotNull(DesktopImages.encode(
                     java.io.ByteArrayOutputStream().also { out ->
                         val img = java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB)
@@ -189,7 +194,7 @@ object SelfTest {
         // Notes vocales (docs/spec/notes-vocales.md) : une note à texte et deux notes vocales, une note faite d'une note vocale
         // seule ; flux Opus réels (sinusoïdes), lecteur simulé : l'auto-test ne dépend pas du micro de la machine.
         val voiced = runBlocking {
-            val base = DesktopServices.open(dataDir, inMemory = true)
+            val base = openMaterial()
             fun take(seconds: Int) = checkNotNull(com.skohscripts.kairos.audio.OpusCodec.encode(
                 ShortArray(seconds * 48_000) { i -> (4_000 * kotlin.math.sin(2 * kotlin.math.PI * 220 * i / 48_000)).toInt().toShort() },
             ))
@@ -200,8 +205,8 @@ object SelfTest {
         // Synchronisation (docs/spec/synchronisation.md § Interface) : deux bases d'exemple rapprochées, puis la même tâche
         // repriorisée des deux côtés avant de se revoir : un conflit « À revoir » et une dernière fusion dans la carte Données.
         val synced = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
-                val other = DesktopServices.open(dataDir, inMemory = true).repository
+            openMaterial().also { s ->
+                val other = openMaterial().repository
                 fun ExportFrom(r: com.skohscripts.kairos.data.KairosRepository) =
                     com.skohscripts.kairos.data.ExportCodec.decodeSynced(com.skohscripts.kairos.data.ExportCodec.encode(r.snapshot.value, KairosBuild.VERSION_NAME, kotlin.time.Clock.System.now(), r.sync.value))
                 s.repository.enableSync("Windows · 3f9c")
@@ -219,7 +224,7 @@ object SelfTest {
         }
         // Quatrième base : plages multiples et contextes (docs/spec/planning-personnalise.md § Lot B2), toute la semaine en plages de matin et d'après-midi.
         val planned = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 val base = s.repository.snapshot.value.settings
                 val days = (0..4).associateWith { com.skohscripts.kairos.core.model.DaySchedule(windows = listOf(com.skohscripts.kairos.core.model.WorkWindow(9, 12, "Travail"), com.skohscripts.kairos.core.model.WorkWindow(14, 18, "Travail"))) } +
                     (5 to com.skohscripts.kairos.core.model.DaySchedule(windows = listOf(com.skohscripts.kairos.core.model.WorkWindow(10, 12), com.skohscripts.kairos.core.model.WorkWindow(18, 20, "Maison"))))
@@ -261,12 +266,12 @@ object SelfTest {
         }
         val skippedSample = SkippedSeries("rule:FREQ=MONTHLY;BYMONTHDAY=14|Note de frais", "Note de frais", 1, listOf(LocalDate(2026, 7, 14), LocalDate(2026, 8, 14)))
         val calendar = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s -> s.repository.importCalendar(calendarPlan.name ?: "Travail", false, calendarPlan, calendarToday) }
+            openMaterial().also { s -> s.repository.importCalendar(calendarPlan.name ?: "Travail", false, calendarPlan, calendarToday) }
         }
         val plannedDay: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.DAY) { planned } }
         // Cinquième base : des sessions chronométrées à des heures variées sur trois types, pour la carte « Quand tu travailles chaque type ».
         val hoursServices = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 val snap = s.repository.snapshot.value
                 val types = snap.tasks.filter { it.taskType.isNotBlank() }.groupBy { it.taskType }.entries.take(3).map { it.value.first() }
                 val base = kotlin.time.Clock.System.now()
@@ -298,7 +303,7 @@ object SelfTest {
         // Fiche d'édition (docs/spec/fiche-tache.md) : quarante tâches ouvertes générées, et une tâche qui en attend deux,
         // a une sous-tâche et une date programmée : les deux sections s'ouvrent d'office, « Bloquée par » montre ses puces.
         val sheetServices = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 val r = s.repository
                 val day = Clock.System.todayIn(TimeZone.currentSystemDefault())
                 val others = (1..40).map { n -> r.createTask("Dossier $n : relire et valider la note de synthèse")!!.also { r.setPriority(it, 2); r.setPoints(it, 3); r.setTaskType(it, "Documentation") } }
@@ -317,7 +322,7 @@ object SelfTest {
         val hoursStats: @Composable () -> Unit = { KairosApp(Platform.DESKTOP, Destination.STATS) { hoursServices } }
         // Troisième base : gestion d'équipe activée, ouverte dans l'espace Équipe (docs/spec/equipe.md).
         val team = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 val settings = s.repository.snapshot.value.settings
                 s.repository.updateSettings(
                     settings.copy(team = TeamSettings(enabled = true, name = "Équipe Plateforme", managerName = "Claire", lastSpace = TeamSettings.SPACE_TEAM)),
@@ -327,7 +332,7 @@ object SelfTest {
         // Quatrième base : l'écran Équipe (jalon E2) avec trois membres, dont « moi », un absent bientôt et un archivé.
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val members = runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 val repository = s.repository
                 val current = repository.snapshot.value.settings
                 repository.updateSettings(
@@ -445,9 +450,9 @@ object SelfTest {
         fun cadran(base: AppServices): AppServices = base.also { s ->
             runBlocking { s.repository.updateSettings(s.repository.snapshot.value.settings.copy(uiStyle = Settings.UI_STYLE_CADRAN)) }
         }
-        val cadranServices = cadran(runBlocking { DesktopServices.open(dataDir, inMemory = true) })
+        val cadranServices = cadran(runBlocking { openMaterial() })
         val cadranTimed = cadran(runBlocking {
-            DesktopServices.open(dataDir, inMemory = true).also { s ->
+            openMaterial().also { s ->
                 s.repository.snapshot.value.tasks.firstOrNull { !it.needsProcessing(s.repository.snapshot.value.settings.typeRequired) }?.let { s.repository.startTimer(it.id) }
             }
         })

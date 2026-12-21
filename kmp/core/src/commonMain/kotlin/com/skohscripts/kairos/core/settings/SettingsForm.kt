@@ -488,11 +488,14 @@ object SettingsForm {
     /**
      * « Restaurer les valeurs par défaut » : le texte de chaque champ pour [Settings] par défaut, **sauf** les champs
      * `team.*` de [values], jamais touchés (l'espace Équipe a ses propres données ; docs/spec/planning-personnalise.md,
-     * lot A), et le pays des fériés, un fait sur l'utilisateur plutôt qu'une préférence (docs/spec/jours-feries.md). Ne valide
+     * lot A), et le pays des fériés, un fait sur l'utilisateur plutôt qu'une préférence (docs/spec/jours-feries.md). Le style
+     * proposé est Cadran, celui d'une nouvelle installation (docs/spec/style-cadran.md R10). Ne valide
      * ni n'écrit rien : l'utilisateur doit encore « Enregistrer ».
      */
     fun restoreDefaults(values: Map<String, String>): Map<String, String> =
-        values(Settings()).mapValues { (key, default) -> if (key.startsWith("team.") || key == "holidayCountry") values[key] ?: default else default }
+        values(Settings(uiStyle = Settings.UI_STYLE_CADRAN)).mapValues { (key, default) ->
+            if (key.startsWith("team.") || key == "holidayCountry") values[key] ?: default else default
+        }
 
     /**
      * Valide [values] (clé → texte ; une clé absente garde la valeur de

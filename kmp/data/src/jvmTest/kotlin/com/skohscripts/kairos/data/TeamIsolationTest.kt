@@ -32,7 +32,11 @@ class TeamIsolationTest {
         override fun now() = now
     }
     private val day = LocalDate(2026, 9, 28)
-    private val examples = { ExampleData.snapshot(day, now, "fr") }
+    // Le fichier d'or est un export figé d'avant la 4.10.0 : son style est Material, alors qu'une nouvelle installation
+    // démarre en Cadran (docs/spec/style-cadran.md R10).
+    private val examples = {
+        ExampleData.snapshot(day, now, "fr").let { it.copy(settings = it.settings.copy(uiStyle = Settings.UI_STYLE_MATERIAL)) }
+    }
 
     private fun driver(file: File? = null) =
         JdbcSqliteDriver(if (file == null) JdbcSqliteDriver.IN_MEMORY else "jdbc:sqlite:${file.path}")
