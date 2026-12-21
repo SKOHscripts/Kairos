@@ -31,6 +31,7 @@ import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.app.NotifyState
 import com.skohscripts.kairos.ui.chrono.PomodoroSourcesDialog
 import com.skohscripts.kairos.ui.month.HolidayShowcase
+import com.skohscripts.kairos.ui.theme.KairosStyle
 import com.skohscripts.kairos.ui.theme.KairosTheme
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.RecapMode
@@ -70,6 +71,9 @@ import kotlin.time.Instant
  */
 object StoreScreenshots {
     private const val WIDTH = 1080
+
+    /** L'océan, couleur par défaut : l'accent de Cadran pour la capture rendue hors de l'application (la 12). */
+    private const val OCEAN = 0x2F6FED
     private const val HEIGHT = 2400
     private val today = LocalDate(2026, 10, 6) // un mardi
     private val now: Instant = LocalDateTime(today, LocalTime(10, 12)).toInstant(TimeZone.UTC)
@@ -118,7 +122,7 @@ object StoreScreenshots {
             write(render { KairosApp(Platform.ANDROID, Destination.DAY, systemDark = true) { darkServices } })
             // Capture 12 : les fériés de trois pays, chacun dans sa langue, titre dans celle de la fiche (issue #264). Densité
             // 2,0 (540 × 1200 dp) : trois grilles de mois tiennent dans la hauteur, l'image garde 1080 × 2400 px.
-            write(render(density = 2.0f) { KairosTheme { HolidayShowcase(HOLIDAY_MONTH, HOLIDAY_COUNTRIES) } })
+            write(render(density = 2.0f) { KairosTheme(style = KairosStyle.CADRAN, accent = OCEAN) { HolidayShowcase(HOLIDAY_MONTH, HOLIDAY_COUNTRIES) } })
             // Captures 13 et 14 (4.7.0) : le Bilan sur les 30 derniers jours, puis les sources scientifiques des pauses.
             write(periodShot(locale.language))
             write(sourcesShot(locale.language))
@@ -678,7 +682,8 @@ object StoreScreenshots {
             workSessions = sessions,
             notes = notes,
             // Bilan « Période » de la capture 13 : les 30 derniers jours (docs/spec/bilan.md § Mode « Période »).
-            settings = Settings(taskTypes = w.types, recapPeriod = RecapPeriod.MONTH.encode()),
+            // Cadran, le style d'une nouvelle installation : les fiches montrent ce qu'on obtient en installant (style-cadran.md R9).
+            settings = Settings(taskTypes = w.types, recapPeriod = RecapPeriod.MONTH.encode(), uiStyle = Settings.UI_STYLE_CADRAN),
         )
     }
 }
