@@ -37,7 +37,7 @@ toujours pas). Sur
 le bureau, Kairos vérifie toutes les 6 heures s’il existe une nouvelle version
 et l’annonce dans un bandeau (« Télécharger » ouvre sa page) ; réglage dans
 Réglages → Général → Mises à jour. Installé depuis l’AUR, Kairos laisse ce soin à ton
-gestionnaire de paquets et ne vérifie jamais lui-même. La version web est toujours la dernière.
+gestionnaire de paquets et ne vérifie jamais lui-même. La version web en ligne est toujours la dernière ; sur ton propre serveur, c’est celle de l’image que tu lances.
 
 ## Ton propre serveur (Docker)
 

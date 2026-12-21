@@ -489,7 +489,10 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   quel export à la main, sur toutes les plateformes. L’espace Équipe n’est
   jamais synchronisé. Mets d’abord tous tes appareils à jour en 4.0.
 - **Version web** : données enregistrées dans le navigateur, et, dans Edge ou
-  Chrome, **liées à un fichier** tenu à jour à chaque modification.
+  Chrome, **liées à un fichier** tenu à jour à chaque modification. Elle ne
+  charge rien depuis un autre site : depuis la 4.9.0, un émoji ou un texte dans
+  une écriture que sa police n’a pas (chinois, arabe…) y est dessiné comme un
+  carré vide ; Android et le bureau les dessinent.
 - **Ton propre serveur (Docker)** : la version web en image de conteneur pour
   amd64 et arm64, `ghcr.io/skohscripts/kairos`, avec un fichier Compose prêt à
   copier : `docker compose up -d` sert Kairos sur ta machine ou ton NAS, à la

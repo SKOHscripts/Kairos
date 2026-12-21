@@ -33,8 +33,8 @@ by hand, Settings → General → Updates shows your version and "See the latest
 version" opens the download page (Kairos still never connects). On the desktop, Kairos
 checks every 6 hours for a new version and announces it in a banner
 ("Download" opens its page); setting in Settings → General → Updates. Installed from the AUR,
-Kairos leaves this to your package manager and never checks itself. The web version is
-always the latest.
+Kairos leaves this to your package manager and never checks itself. The online web version is
+always the latest; on your own server, it is the version of the image you run.
 
 ## Your own server (Docker)
 
