@@ -34,7 +34,8 @@ def main(source: pathlib.Path) -> None:
 
     taken: set[int] = set()
     for name, (path, blocks) in FONTS.items():
-        font = TTFont(source / path)
+        # recalcTimestamp=False : sans lui, fontTools récrit `head.modified` à l'heure de la génération.
+        font = TTFont(source / path, recalcTimestamp=False)
         cmap = font.getBestCmap()
         wanted = sorted(cp for lo, hi in blocks for cp in range(lo, hi + 1) if cp in cmap and cp not in taken)
         taken.update(wanted)

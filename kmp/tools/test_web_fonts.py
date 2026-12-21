@@ -65,6 +65,17 @@ class WebFontsTest(unittest.TestCase):
                     missing.setdefault(f"U+{ord(ch):04X} {ch}", name)
         self.assertEqual({}, missing)
 
+    def test_font_hosts_are_refused_before_the_application_starts(self):
+        """web-fonts R3: the page refuses Google's font hosts in `fetch`, in a script loaded before the application."""
+        resources = KMP / "webApp/src/wasmJsMain/resources"
+        guard = (resources / "kairos-web.js").read_text("utf-8")
+        hosts = re.search(r"const FONT_HOSTS = \[(.*?)\];", guard).group(1)
+        # Les deux hôtes d'où Compose 1.12 tire ses polices de repli : à revoir à chaque montée de Compose.
+        self.assertEqual({"fonts.gstatic.com", "fonts.googleapis.com"}, set(re.findall(r'"([^"]+)"', hosts)))
+        self.assertIn("if (FONT_HOSTS.includes(host))", guard)
+        page = (resources / "index.html").read_text("utf-8")
+        self.assertLess(page.index('src="kairos-web.js"'), page.index('src="kairos.js"'))
+
     def test_fallback_fonts_are_small(self):
         """web-fonts R2: the bundled fallback fonts stay under 128 KiB together."""
         self.assertLess(sum(p.stat().st_size for p in WEB_FONTS.glob("*.ttf")), 128 * 1024)
