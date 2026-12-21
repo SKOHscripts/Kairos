@@ -74,8 +74,9 @@ team space alike).
 - **R8.** When the user synchronises, exports or imports, Kairos treats the style as **belonging to the device** (like the
   colour and the dark theme): it does not travel through synchronisation; it travels with export and import.
 - **R9.** Outside the application, Kairos changes nothing with the style: logo, install icons, startup page (shown before
-  the settings are read), Android widgets, images exported from Stats (light, in Material: an image is pasted into a
-  report) and store captures.
+  the settings are read), Android widgets and images exported from Stats (light, in Material: an image is pasted into a
+  report). The store captures and the image of the site's story page show Cadran, the style a new installation starts
+  in (changed on 2026-12-21, #316: they showed Material until 4.9).
 - **R10.** (changed on 2026-12-21, owner's decision of 2026-12-17, #316: Material was the default until 4.9) When Kairos
   is installed anew, it starts in **Cadran**, the style of the [wip] suite; the demonstration starts in it too, and
   "Restore the default values" proposes it. An installation that existed before 4.10.0, and a file it exported, keep
@@ -171,7 +172,8 @@ team space alike).
 - R8: the style is a local setting (`core/.../settings/UiStyleTest.kt::theStyleBelongsToTheDevice`); the export carries
   `"uiStyle": "material"` (`data/.../TeamIsolationTest.kt::soloExportIsByteIdentical`, golden file
   `solo-export-v1.json`).
-- R9: store captures are rendered from a base left in Material (`--store-screenshots`), and exported Stats images use the
+- R9: store captures, desktop captures and the story image are rendered from bases set to Cadran (`--store-screenshots`,
+  `--desktop-screenshots`, `--story-screenshots`), and exported Stats images use the
   light Material scheme (`LocalLightColorScheme`); looked at on the captures, no automated test.
 - R10: a new installation and the demonstration start in Cadran, a base or an export without a style stays in Material
   (`UiStyleTest.kt::aNewInstallationStartsInCadranAndABaseWithoutAStyleStaysInMaterial`), and restoring the defaults
@@ -203,8 +205,8 @@ team space alike).
 - **Remaining Material components** (menus, check boxes, radio buttons, tabs, icon buttons of the bars): kept as they are,
   with a neutral ripple (see Decisions).
 - Other styles or palettes: not requested.
-- The rest of #316, outside the application: the download site still wears the Material ocean charter, and the store
-  captures and the install icons do not change here (R9). Each is a visible change of its own, looked at on captures.
+- The rest of #316, outside the application: the download site still wears the Material ocean charter, and the install
+  icons do not change (R9). Each is a visible change of its own, to frame with the owner.
 - Tokens without a Cadran value to compare: the veils of `CadranHighlight` and the pill of the chosen segment are drawn
   from the content colour at run time, and the spacing, widths and type scale of the tokens are the sites' own.
 - A softer dark value of the running card: not taken (see Decisions, 2026-12-18).
@@ -361,7 +363,7 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
 | R6 | `KairosComponents.kt`, `CadranTheme.kt` (`CadranHighlight`, `cadranPressDim`), `settings/SettingsFormCards.kt` | `ComponentDensityTest.kt::material3ButtonsAreOnlyUsedInKairosComponents`, captures `cadran-settings-general*` |
 | R7 | `navigation/AppShell.kt` | captures `cadran`, `cadran-narrow` |
 | R8 | `SyncScope.kt` (`LOCAL_SETTINGS`), `SettingsCategory.kt` | `UiStyleTest.kt::theStyleBelongsToTheDevice`, `TeamIsolationTest.kt::soloExportIsByteIdentical` |
-| R9 | `KairosTheme.kt` (`LocalLightColorScheme`), `KairosApp.kt` | captures |
+| R9 | `KairosTheme.kt` (`LocalLightColorScheme`), `KairosApp.kt`, `desktopApp/.../StoreScreenshots.kt`, `desktopApp/.../StoreTeam.kt` | captures |
 | R10 | `KairosTheme.kt` (Material branch unchanged), `Settings.kt` (`uiStyle`, `defaults`), `SettingsForm.kt::restoreDefaults` | `UiStyleTest.kt::aNewInstallationStartsInCadranAndABaseWithoutAStyleStaysInMaterial`, `UiStyleTest.kt::restoringTheDefaultsProposesCadran`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_charter_colors_for_the_default_seed`, `ThemeColorsTest.kt::the_embedded_algorithm_gives_the_generated_dark_colors_for_the_default_seed`, `M5ScreensUiTest.kt` |
 | R11 | `UiStyle.kt`, `SettingsForm.kt`, `KairosStyle.kt::of` | `UiStyleTest.kt::anUnknownValueGivesMaterial`, `UiStyleTest.kt::theFormNormalisesAndNeverRefusesTheStyle` |
 | R12 | all of the above | captures `cadran-narrow`, `cadran-dark-narrow` |
