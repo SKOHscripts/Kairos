@@ -1,204 +1,101 @@
-/* Page de téléchargement de Kairos (docs/spec/publication.md § Page).
-   Charte « océan » (docs/DESIGN_SYSTEM.md) : rôles MD3, Roboto servie ici,
-   cartes sans ombre, un seul bloc teinté (l'appel principal). */
-@font-face { font-family: Roboto; font-weight: 400; src: url("fonts/roboto_regular.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: Roboto; font-weight: 500; src: url("fonts/roboto_medium.ttf") format("truetype"); font-display: swap; }
-@font-face { font-family: Roboto; font-weight: 700; src: url("fonts/roboto_bold.ttf") format("truetype"); font-display: swap; }
+/* Site de Kairos (docs/spec/site-theme.md) : la mise en page propre au site, sur le thème de la suite [wip].
+   `suite/tokens.css` donne chaque couleur, police, taille, rayon et espace, `suite/theme.css` la base de la page et les
+   composants communs (en-tête, pied, carte, boutons, tableau) : les deux sont ajoutés à chaque page à l'assemblage,
+   avant cette feuille (kmp/tools/make_suite_bar.py). Ici : aucune couleur, aucune police, seulement des jetons. */
 
-:root {
-  --md-primary: #485D92;
-  --md-on-primary: #FFFFFF;
-  --md-primary-container: #DAE2FF;
-  --md-on-primary-container: #304578;
-  --md-secondary-container: #DCE2F9;
-  --md-surface: #FAF8FF;
-  --md-surface-container-low: #F4F3FA;
-  --md-surface-container-high: #E8E7EF;
-  --md-on-surface: #1A1B21;
-  --md-on-surface-variant: #44464F;
-  --md-outline: #757780;
-  --md-outline-variant: #C5C6D0;
-  --md-hover: rgba(72, 93, 146, 0.08);
-  --md-primary-hover: #3E5283;
-  color-scheme: light dark;
-}
-/* Thème sombre (publication.md § Barre de la suite et recherche) : rôles de KairosDarkColors (make_theme.py), sous le
-   choix « sombre » de la barre de la suite, et sous le réglage sombre du système sauf choix « clair ». Les deux blocs
-   doivent rester identiques. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --md-primary: #B1C5FF; --md-on-primary: #172E60; --md-primary-container: #304578;
-    --md-on-primary-container: #DAE2FF; --md-secondary-container: #404659; --md-surface: #121318;
-    --md-surface-container-low: #1A1B21; --md-surface-container-high: #282A2F; --md-on-surface: #E2E2E9;
-    --md-on-surface-variant: #C5C6D0; --md-outline: #8F9099; --md-outline-variant: #44464F;
-    --md-hover: rgba(177, 197, 255, 0.08); --md-primary-hover: #A5B9F2;
-  }
-}
-:root[data-theme="dark"] {
-  --md-primary: #B1C5FF; --md-on-primary: #172E60; --md-primary-container: #304578;
-  --md-on-primary-container: #DAE2FF; --md-secondary-container: #404659; --md-surface: #121318;
-  --md-surface-container-low: #1A1B21; --md-surface-container-high: #282A2F; --md-on-surface: #E2E2E9;
-  --md-on-surface-variant: #C5C6D0; --md-outline: #8F9099; --md-outline-variant: #44464F;
-  --md-hover: rgba(177, 197, 255, 0.08); --md-primary-hover: #A5B9F2;
-}
-
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
-  margin: 0;
-  background: var(--md-surface);
-  color: var(--md-on-surface);
-  font: 16px/24px Roboto, system-ui, sans-serif;
-}
-a { color: var(--md-primary); }
-main, header, footer { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
-
-header { display: flex; align-items: center; gap: 12px; padding-top: 24px; flex-wrap: wrap; }
-header img { width: 48px; height: 48px; }
-header .name { font-size: 28px; font-weight: 500; }
-header nav.langs { margin-left: auto; font-size: 14px; }
-
-/* Menu du site (docs/spec/publication.md § Menu du site) : une rangée de liens à 720 px et plus, un bouton « Menu »
-   (details/summary, sans JavaScript) en dessous. L'entrée de la page affichée porte aria-current. */
-.menu { display: flex; flex-wrap: wrap; column-gap: 20px; margin-left: 16px; font-size: 14px; font-weight: 500; }
-.menu a, .menu-narrow nav a {
-  display: inline-flex; align-items: center; min-height: 48px;
-  color: var(--md-on-surface-variant); text-decoration: none;
-}
-.menu a:hover, .menu-narrow nav a:hover { color: var(--md-primary); }
-.menu a[aria-current="page"] { color: var(--md-on-surface); box-shadow: inset 0 -2px 0 var(--md-primary); }
-.menu a:focus-visible, .menu-narrow a:focus-visible, .menu-narrow summary:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 2px; }
-.menu-narrow { display: none; position: relative; }
-.menu-narrow summary {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 12px;
-  border: 1px solid var(--md-outline-variant); border-radius: 24px; cursor: pointer;
-  font-size: 14px; font-weight: 500; list-style: none;
-}
+/* ---- En-tête : logo, nom, menu, langues (composant `.site-header` de la suite) ---- */
+.site-header > img { width: var(--logo); height: var(--logo); border-radius: var(--radius-chip); }
+/* Le nom suit le logo de près ; le menu a sa rangée, sous le nom et les langues, sur toutes les pages. */
+.site-header .name { margin-left: calc(var(--space-3) - var(--space-6)); font-size: var(--type-title-l); line-height: var(--line-title-l); font-weight: var(--weight-bold); }
+.site-header .menu { order: 1; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.site-header .langs { font-size: var(--type-body-m); line-height: var(--line-body-m); }
+/* Sous 720 px, les douze entrées du menu se replient derrière un bouton (details/summary, sans JavaScript). */
+.menu-narrow { display: none; position: relative; margin-left: auto; }
+.menu-narrow summary { min-height: var(--icon-button); list-style: none; }
 .menu-narrow summary::-webkit-details-marker { display: none; }
-.menu-narrow summary svg { fill: currentColor; }
-/* La liste dépliée flotte sous le bouton : seul élément flottant de l'en-tête, il porte une ombre (charte). */
+.menu-narrow summary svg { fill: currentColor; width: var(--icon); height: var(--icon); }
+/* La liste dépliée flotte sous le bouton : seul élément flottant de l'en-tête, il porte une ombre. */
 .menu-narrow nav {
-  position: absolute; right: 0; top: 56px; z-index: 10; min-width: 240px; padding: 8px 0;
-  display: flex; flex-direction: column;
-  background: var(--md-surface-container-low); border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  position: absolute; right: 0; top: calc(var(--icon-button) + var(--space-2)); z-index: 10; min-width: 15rem;
+  display: flex; flex-direction: column; padding: var(--space-2) 0;
+  background: var(--raised); border-radius: var(--radius-card); box-shadow: var(--shadow);
 }
-.menu-narrow nav a { padding: 0 16px; font-size: 14px; }
-.menu-narrow nav a[aria-current="page"] { color: var(--md-on-surface); background: var(--md-secondary-container); }
+.menu-narrow nav a { display: flex; align-items: center; min-height: var(--target); padding: 0 var(--space-4); text-decoration: none; }
+.menu-narrow nav a:hover { background: var(--veil-hover); }
+.menu-narrow nav a[aria-current="page"] { background: var(--select); color: var(--on-select); }
 @media (max-width: 719px) {
-  .menu { display: none; }
-  .menu-narrow { display: block; margin-left: auto; }
-  header nav.langs { flex-basis: 100%; margin-left: 0; }
+  .site-header .menu { display: none; }
+  .menu-narrow { display: block; }
+  .site-header .langs { flex-basis: 100%; margin-left: 0; }
 }
 
-.notice {
-  margin: 16px 0 0;
-  padding: 12px 16px;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
-  background: var(--md-surface-container-low);
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.hero { padding: 32px 0 8px; }
-.hero h1 { font-size: 36px; line-height: 44px; font-weight: 500; margin: 0 0 12px; }
-.hero .badges { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-.hero .badges + p { margin-top: 16px; }
-.badges a { display: inline-block; border-radius: 28px; line-height: 0; }
+/* ---- Page de téléchargement ---- */
+main > h2 { margin-top: var(--space-8); margin-bottom: var(--space-4); }
+.notice { margin-bottom: var(--space-5); padding: var(--space-3) var(--space-4); background: var(--card); border-radius: var(--radius-card);
+  font-size: var(--type-body-m); line-height: var(--line-body-m); }
+.hero h1 { font-size: var(--type-display-s); line-height: var(--line-display-s); }
+.hero p { margin-top: var(--space-3); max-width: var(--measure); color: var(--text-2); }
+.hero .badges { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); max-width: none; }
+.badges a { display: inline-block; padding: 0; border-radius: var(--radius-pill); line-height: 0; }
 .badges img { display: block; height: 56px; width: auto; }
-.badges a:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 3px; }
-.hero p { font-size: 18px; line-height: 28px; color: var(--md-on-surface-variant); margin: 0; max-width: 720px; }
 
-h2 { font-size: 22px; line-height: 28px; font-weight: 500; margin: 40px 0 16px; }
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-4); }
+.card h3 + p, .card p + p { margin-top: var(--space-2); }
+.card p { font-size: var(--type-body-m); line-height: var(--line-body-m); color: var(--text-2); }
+.formula { font-family: var(--font-mono); font-size: var(--type-mono-ratio); font-weight: var(--weight-bold); color: var(--text); }
 
-.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.card {
-  background: var(--md-surface);
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
-  padding: 16px;
-}
-.card h3 { font-size: 16px; font-weight: 500; margin: 0 0 8px; }
-.card p { margin: 0; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
-.formula { font-weight: 700; color: var(--md-primary); }
-
-.downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
-.os h3 { display: flex; align-items: center; gap: 8px; }
-.os ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-/* Système du visiteur (os.js) : le seul bloc teinté de la page. */
-.os.current { background: var(--md-primary-container); border-color: var(--md-primary-container); }
-.os.current h3::after { content: attr(data-yours); font-size: 12px; font-weight: 500; color: var(--md-on-primary-container); }
-
-.button {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 40px; padding: 8px 20px;
-  border-radius: 999px;
-  border: 1px solid var(--md-outline);
-  color: var(--md-primary);
-  font-weight: 500; font-size: 14px; text-decoration: none; text-align: center;
-}
-.button.filled { background: var(--md-primary); border-color: var(--md-primary); color: var(--md-on-primary); }
-.button:hover { background: var(--md-hover); }
-.button.filled:hover { background: var(--md-primary-hover); }
-.small { font-size: 12px; line-height: 16px; color: var(--md-on-surface-variant); }
+.downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: var(--space-4); }
+.os h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.os ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.os .button { min-height: var(--icon-button); padding-top: var(--space-2); padding-bottom: var(--space-2); text-align: center; }
+/* Système du visiteur (os.js) : le seul bloc teinté de la page, en couleur de sélection. */
+.os.current { background: var(--select); }
+.os.current, .os.current p { color: var(--on-select); }
+.os.current h3::after { content: attr(data-yours); font-size: var(--type-label-m); line-height: var(--line-label-m); font-weight: var(--weight-medium); }
+.os.current .button-secondary { background: var(--card); }
+.downloads + .small { margin-top: var(--space-4); }
+.small { font-size: var(--type-body-s); line-height: var(--line-body-s); color: var(--text-2); }
 .nowrap { white-space: nowrap; }
 
-.shots { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
-.shots img {
-  width: 220px; height: auto; flex: none;
-  border: 1px solid var(--md-outline-variant); border-radius: 16px;
-  scroll-snap-align: start;
-}
-
-.notes { font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
-.notes li { margin-bottom: 8px; }
-
-footer { padding-top: 32px; padding-bottom: 32px; font-size: 14px; color: var(--md-on-surface-variant); }
-
+.shots { display: flex; gap: var(--space-4); overflow-x: auto; padding-bottom: var(--space-2); scroll-snap-type: x mandatory; }
+.shots img { width: 220px; height: auto; flex: none; border-radius: var(--radius-large); scroll-snap-align: start; }
+.notes { padding-left: var(--space-6); max-width: var(--measure); font-size: var(--type-body-m); line-height: var(--line-body-m); color: var(--text-2); }
+.notes li + li { margin-top: var(--space-2); }
 @media (max-width: 480px) {
-  .hero h1 { font-size: 28px; line-height: 36px; }
-  .hero p { font-size: 16px; line-height: 24px; }
+  .hero h1 { font-size: var(--type-headline-m); line-height: var(--line-headline-m); }
   .shots img { width: 180px; }
 }
 
-/* Page « histoire » (docs/spec/publication.md) : lecture confortable, un seul bloc teinté (la citation). */
-.story { max-width: 720px; }
-.story p { font-size: 18px; line-height: 30px; margin: 0 0 16px; }
-.story .slogan { font-size: 22px; line-height: 30px; font-weight: 700; color: var(--md-primary); margin-top: 8px; }
-.story .quote {
-  background: var(--md-primary-container); color: var(--md-on-primary-container);
-  border-radius: 16px; padding: 24px; margin: 32px 0;
-  font-size: 24px; line-height: 32px; font-weight: 500;
-}
-.story figure { margin: 32px 0; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
-.story figure img { width: 260px; max-width: 100%; height: auto; border: 1px solid var(--md-outline-variant); border-radius: 16px; }
-.story figcaption { flex: 1 1 240px; font-size: 14px; line-height: 20px; color: var(--md-on-surface-variant); }
-.timeline { list-style: none; margin: 0 0 16px; padding: 0 0 0 20px; border-left: 2px solid var(--md-outline-variant); }
-.timeline li { position: relative; padding-bottom: 20px; font-size: 18px; line-height: 28px; }
-.timeline li::before {
-  content: ""; position: absolute; left: -27px; top: 9px; width: 12px; height: 12px;
-  border-radius: 50%; background: var(--md-primary);
-}
-.timeline strong { display: block; font-weight: 500; }
-.story ul.plain { font-size: 18px; line-height: 28px; padding-left: 20px; }
-.story ul.plain li { margin-bottom: 8px; }
-.story .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
-@media (max-width: 480px) {
-  .story p, .timeline li, .story ul.plain { font-size: 16px; line-height: 26px; }
-  .story .quote { font-size: 20px; line-height: 28px; padding: 20px; }
-}
+/* ---- Pages de lecture : histoire, confidentialité, sources scientifiques ; pages générées depuis site/pages/ (`.doc`)
+   et feuille de route. Le texte tient dans la mesure de la suite ; cartes, figures et tableaux prennent la largeur. ---- */
+.story > * + * { margin-top: var(--space-4); }
+.story > h2 { margin-top: var(--space-8); }
+.story > h3 { margin-top: var(--space-6); }
+.story > :is(h1, h2, h3, p, ul, ol, blockquote, pre) { max-width: var(--measure); }
+.story > h1 + p { color: var(--text-2); }
+.story ul, .story ol { padding-left: var(--space-6); }
+.story li + li { margin-top: var(--space-1); }
+.story .slogan { font-size: var(--type-title-l); line-height: var(--line-title-l); font-weight: var(--weight-bold); color: var(--text); }
+/* La citation : le seul bloc teinté de la page. */
+/* La mesure se compte en caractères : ramenée à la taille du texte courant, la citation s'aligne sur les paragraphes. */
+.story .quote { max-width: calc(var(--measure) * 2 / 3); margin: var(--space-7) 0; padding: var(--space-6);
+  background: var(--select); color: var(--on-select); border-radius: var(--radius-large);
+  font-size: var(--type-headline-s); line-height: var(--line-headline-s); font-weight: var(--weight-medium); }
+.story figure { margin: var(--space-7) 0; display: flex; gap: var(--space-6); align-items: center; flex-wrap: wrap; }
+.story figure img { width: 260px; max-width: 100%; height: auto; border-radius: var(--radius-large); }
+.story figcaption { flex: 1 1 15rem; font-size: var(--type-body-m); line-height: var(--line-body-m); color: var(--text-2); }
 .story figure.wide { flex-direction: column; align-items: flex-start; }
-.story figure.wide img { width: 100%; max-width: 560px; border: 0; border-radius: 12px; }
-/* Pages utilisateur générées depuis site/pages/ (docs/spec/site-utilisateur.md) : le style de l'histoire, plus les
-   listes, tableaux et blocs de code du Markdown. Provisoire : la refonte viendra avec le thème de la suite. */
-.doc { max-width: 880px; }
-.doc ul, .doc ol { font-size: 16px; line-height: 26px; padding-left: 24px; }
-.doc li { margin-bottom: 6px; }
-.doc p { font-size: 16px; line-height: 26px; }
-.doc h2 { margin-top: 40px; }
-.doc blockquote { margin: 16px 0; padding: 4px 20px; border-left: 4px solid var(--md-outline-variant); }
-.doc .table-wrap { overflow-x: auto; margin: 16px 0; }
-.doc table { border-collapse: collapse; font-size: 14px; line-height: 20px; }
-.doc th, .doc td { border: 1px solid var(--md-outline-variant); padding: 6px 10px; text-align: left; vertical-align: top; }
-.doc pre { overflow-x: auto; padding: 12px 16px; border: 1px solid var(--md-outline-variant); border-radius: 12px; }
-.doc code { font-size: 0.9em; }
+.story figure.wide img { width: 100%; max-width: 35rem; border-radius: var(--radius-card); }
+.timeline { list-style: none; padding: 0 0 0 var(--space-5); border-left: var(--focus-width) solid var(--separator); }
+.story .timeline { padding-left: var(--space-5); }
+.timeline li { position: relative; padding-bottom: var(--space-4); }
+.timeline li::before { content: ""; position: absolute; left: calc(-1 * var(--space-5) - 7px); top: 6px; width: var(--space-3); height: var(--space-3);
+  border-radius: 50%; background: var(--accent); }
+.timeline strong { display: block; }
+.story .cta { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.story blockquote { margin-left: 0; margin-right: 0; padding-left: var(--space-4); color: var(--text-2);
+  border-left: var(--critical-bar) solid var(--separator); }
+.story pre { overflow-x: auto; padding: var(--space-3) var(--space-4); background: var(--card); border-radius: var(--radius-card); }
+.story pre code { font-size: var(--type-body-m); line-height: var(--line-body-m); }
+/* Un tableau défile dans sa carte, sans hauteur limite : la page défile, pas le tableau. */
+.story .table-card { max-height: none; }

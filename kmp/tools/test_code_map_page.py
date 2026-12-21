@@ -15,10 +15,10 @@ class CodeMapPageTest(unittest.TestCase):
             self.assertEqual(1, self.page.count(marker), marker)
 
     def test_is_self_contained(self):
-        # Aucune ressource tierce : seuls des liens (a href) vers GitHub, et les polices du site lui-même.
-        for marker in ("<script src", "<link rel=\"stylesheet\"", "@import", "url(\"http", "url(http"):
+        # Aucune ressource tierce : seuls des liens (a href) vers GitHub, et la feuille de style du site lui-même.
+        for marker in ("<script src", "@import", "url(\"http", "url(http", "@font-face"):
             self.assertNotIn(marker, self.page)
-        self.assertIn("../fonts/roboto_regular.ttf", self.page)
+        self.assertEqual(['<link rel="stylesheet" href="../style.css">'], [l for l in self.page.splitlines() if "stylesheet" in l])
 
     def test_carries_the_site_menu(self):
         # Les douze entrées du menu du site (publication.md § Menu du site), deux fois (rangée et bouton), « Code map »
@@ -31,10 +31,10 @@ class CodeMapPageTest(unittest.TestCase):
         self.assertEqual(2, self.page.count('href="./" aria-current="page">Code map<'))
 
     def test_honours_the_theme_choice(self):
-        """carte-du-code R3 : sombre sous le choix « dark » de la barre de la suite, et sous le système sombre sauf
-        choix « light »."""
-        self.assertRegex(self.page, r'@media \(prefers-color-scheme: dark\) \{ :root:not\(\[data-theme="light"\]\) \{')
-        self.assertIn(':root[data-theme="dark"] {', self.page)
+        """carte-du-code R3 : clair et sombre viennent des jetons de la suite (choix de la barre, sinon le système) ; le
+        gabarit ne définit aucune couleur (test_site_theme.py pour le détail)."""
+        self.assertNotIn("prefers-color-scheme", self.page)
+        self.assertIn("var(--card)", self.page)
 
 
 if __name__ == "__main__":

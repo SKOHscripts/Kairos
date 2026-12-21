@@ -185,7 +185,7 @@ class Renderer:
                 while j < len(lines) and lines[j].startswith("|"):
                     rows.append(cells(lines[j]))
                     j += 1
-                table = ['<div class="table-wrap"><table>',
+                table = ['<div class="table-card"><table class="data">',
                          "<thead><tr>" + "".join(f"<th>{inline(c, self.href)}</th>" for c in head) + "</tr></thead>",
                          "<tbody>"]
                 table += ["<tr>" + "".join(f"<td>{inline(c, self.href)}</td>" for c in row) + "</tr>" for row in rows]
@@ -281,16 +281,16 @@ def page(out, key, lang, title, body):
 <link rel="stylesheet" href="{up}style.css">
 </head>
 <body>
-<header>
+<header class="site-header frame">
   <img src="{up}icon.png" alt="">
   <span class="name">Kairos</span>
   {site_menu(out, lang, page_dir)}
-  <nav class="langs"><a href="{other_href}" hreflang="{other}" lang="{other}">{other_name}</a></nav>
+  <nav class="langs lang"><a href="{other_href}" hreflang="{other}" lang="{other}">{other_name}</a></nav>
 </header>
-<main class="story doc">
+<main class="frame story doc">
 {body}
 </main>
-<footer>
+<footer class="site-footer frame">
   {FOOTER[lang]} · <a href="{REPO}">{SOURCE_LABEL[lang]}</a>
 </footer>
 </body>

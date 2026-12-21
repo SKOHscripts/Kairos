@@ -127,13 +127,13 @@ def page(spec, lang, refs, claims, t, menu=""):
 <link rel="stylesheet" href="{up}style.css">
 </head>
 <body>
-<header>
+<header class="site-header frame">
   <img src="{up}icon.png" alt="">
   <span class="name">Kairos</span>
   {menu}
-  <nav class="langs">{langs}</nav>
+  <nav class="langs lang">{langs}</nav>
 </header>
-<main class="story">
+<main class="frame story">
   <section class="hero">
     <h1>{html.escape(title)}</h1>
   </section>
@@ -142,7 +142,7 @@ def page(spec, lang, refs, claims, t, menu=""):
   <p>{html.escape(t[spec["intro"]])}</p>
 {chr(10).join(items)}
 {notes}
-  <p class="cta"><a class="button filled" href="{up if lang == "fr" else up + lang + "/"}">Kairos</a></p>
+  <p class="cta"><a class="button button-primary" href="{up if lang == "fr" else up + lang + "/"}">Kairos</a></p>
 </main>
 </body>
 </html>

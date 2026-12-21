@@ -223,20 +223,6 @@ class SuiteBarTest(unittest.TestCase):
         urls = json.loads(subprocess.run([NODE, "-e", program], capture_output=True, text=True, check=True).stdout)
         self.assertTrue(urls and urls[0].startswith("spec/ordonnancement/"), urls[:5])
 
-    def test_stylesheet_honours_the_theme_choice(self):
-        """style.css : rôles sombres sous le choix « dark », et sous le système sombre sauf choix « light » ; aucune
-        couleur de survol en dur."""
-        css = (sb.ROOT / "site" / "style.css").read_text(encoding="utf-8")
-        self.assertRegex(css, r":root \{[^}]*color-scheme: light dark;")
-        system = re.search(r'@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{([^}]*)\}',
-                           css)
-        chosen = re.search(r':root\[data-theme="dark"\] \{([^}]*)\}', css)
-        self.assertTrue(system and chosen)
-        self.assertEqual(system.group(1).split(), chosen.group(1).split())  # les deux blocs sombres identiques
-        self.assertIn("--md-surface: #121318;", chosen.group(1))
-        self.assertIn(".button:hover { background: var(--md-hover); }", css)
-        self.assertIn(".button.filled:hover { background: var(--md-primary-hover); }", css)
-
 
 if __name__ == "__main__":
     unittest.main()

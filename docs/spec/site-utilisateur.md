@@ -20,7 +20,7 @@ de téléchargement (six langues), l'histoire (FR, EN), les habitudes et la conf
 le site, pas par GitHub : ce qui les aide doit y être, et le README n'en garde que les titres avec un lien.
 
 Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise en page actuelle du site, sans refonte
-(une passe complète de l'interface viendra avec le thème de la suite).
+(la passe complète de l'interface est venue avec le thème de la suite, le 2026-12-22 : `site-theme.md`).
 
 ### Comportement attendu (utilisateur)
 
@@ -66,7 +66,8 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 
 ### Hors périmètre
 
-- **Refonte visuelle** : pages dans le style actuel (`style.css`), sans nouveau composant (décision wip 0002, point 4).
+- **Refonte visuelle** : pages dans le style du site (`style.css`), sans nouveau composant (décision wip 0002, point 4) ;
+  l'apparence est celle de `site-theme.md` depuis le 2026-12-22.
 - **Traduction ES, DE, RU, IT** des nouvelles pages : issue à part.
 - **Documentation développeur** (`docs/spec/`, carte du code) : inchangée, déjà publiée.
 
@@ -103,8 +104,8 @@ Ce changement porte sur le **contenu** : les nouvelles pages reprennent la mise 
 - **Vérification** (`build`, lève `Errors` avec toutes les erreurs) : source absente dans une langue, lien cassé,
   ancre inconnue, HTML brut ou bloc Mermaid (`outside_subset` : le site n'a pas de script). `--check` vérifie sans
   écrire ; `<dossier>` écrit les huit pages.
-- **Styles** : `site/style.css` gagne la classe `.doc` (tableaux défilant horizontalement sous 360 dp, blocs de code,
-  listes, titres de chapitre) ; rien d'autre ne change (hors périmètre : refonte).
+- **Styles** : les pages portent `main class="frame story doc"` ; leur apparence (texte, listes, blocs de code, tableaux
+  dans la carte de tableau de la suite, qui défile horizontalement sous 360 dp) est celle de `site-theme.md`.
 
 ### Feuille de route (`kmp/tools/make_roadmap_page.py`)
 

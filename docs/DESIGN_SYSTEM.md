@@ -33,7 +33,8 @@ domaine.
   au choix (Réglages → Général → Apparence) et la couleur du logo, qui garde
   ses tons et contraste désormais avec l'interface (§ Logo). Les icônes
   d'installation posent le logo sur un fond uni océan profond ; les boutons de
-  téléchargement et la page `site/` passent en palette océan. Les données
+  téléchargement et la page `site/` passent en palette océan (la page jusqu'au
+  2026-12-22 : `docs/spec/site-theme.md`). Les données
   existantes restées sur l'ancienne valeur par défaut passent à l'océan
   (`docs/spec/apparence.md` § Couleur par défaut).
 - **Schéma « Tonal spot »** (défaut d'Android) préféré à « Fidelity » : moins
@@ -174,7 +175,7 @@ contour et icône, bandeau de dégradation neutre.
 - **Roboto** 400/500/700, la police de MD3, **embarquée** en TTF dans
   `composeResources/font/` (licence OFL, `kmp/licenses/Roboto-OFL.txt`) :
   **aucune police distante**, l'application est entièrement hors ligne. La
-  page de téléchargement (`site/`) sert les mêmes fichiers.
+  site ne les sert plus depuis le 2026-12-22 (police système du thème de la suite, `docs/spec/site-theme.md`).
 - Échelle typographique MD3 par défaut (`Typography` de Material 3) en
   Roboto ; `titleLarge` 22/28 (titre de page, « À faire maintenant »),
   `titleMedium` pour les titres de carte et de section, `bodyMedium` 14 sp
@@ -288,7 +289,7 @@ plan, `kairos_bg` (fond des fenêtres de démarrage) = `#FAF8FF` en clair,
 
 ### Page de téléchargement et boutons
 
-`site/style.css` reprend les rôles du schéma clair généré (variables `--md-*`).
+Le site suit le thème de la suite [wip] depuis le 2026-12-22, et non plus cette charte (`docs/spec/site-theme.md`).
 Les boutons de téléchargement (`site/badges/`, `kmp/tools/make_badges.py`) sont
 en **tonal clair** : fond `#DAE2FF` (conteneur primaire), texte et icône
 `#1C2F59`, en pilule ; ils se lisent sur fond clair comme sur le fond sombre de
