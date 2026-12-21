@@ -55,7 +55,10 @@ def with_bar(text, name):
     if reason:
         raise ValueError(f"{name} : {reason}")
     root = root_of(name)
-    return (text[:style.start()] + suite_bar.head(root) + "\n" + text[style.start():body.end()] + "\n"
+    # Après les jetons et la barre, les composants communs de la suite (en-tête, carte, boutons, tableau), puis la
+    # feuille du site, qui ne fait que la mise en page (docs/spec/site-theme.md R3).
+    theme = f'<link rel="stylesheet" href="{root}suite/theme.css">\n'
+    return (text[:style.start()] + suite_bar.head(root) + "\n" + theme + text[style.start():body.end()] + "\n"
             + suite_bar.bar(SITE, lang.group(1), root) + text[body.end():])
 
 

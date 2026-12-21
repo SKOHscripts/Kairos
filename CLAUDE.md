@@ -233,8 +233,8 @@ Compose correspondant avant d'en inventer un. Détail complet :
 
 ## Typographie & icônes
 - **Roboto** 400/500/700, embarquée dans `composeResources/font/` : jamais de
-  police distante (application hors ligne ; la page `site/` sert aussi ses
-  polices). Échelle typographique MD3 ; aucun italique décoratif, aucune
+  police distante (application hors ligne ; le site, lui, suit le thème de la
+  suite, `docs/spec/site-theme.md`). Échelle typographique MD3 ; aucun italique décoratif, aucune
   seconde police.
 - **Material Symbols** (Outlined 400) via `KairosIcons`, **généré** par
   `kmp/tools/make_icons.py` : ajouter l'icône dans le script, jamais à la

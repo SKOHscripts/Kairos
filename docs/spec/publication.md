@@ -460,11 +460,10 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 - `site/index.html` (français), `site/en/`, `site/es/`, `site/de/`, `site/ru/` et `site/it/` (`index.html` chacun, 3.11.0),
   versionnés ; chaque page relie les cinq autres (`<nav>`, `hreflang`) et affiche les captures de `screens/en/`,
   en HTML et CSS seuls (`style.css`) ; `os.js` (facultatif) ajoute `current`
-  à la carte du système du visiteur, seul bloc teinté (`primary-container`).
-  Charte « océan » (changé le 2026-10-27, « miel » avant) : rôles MD3 en variables (`--md-*` = rôles du schéma clair généré,
-  `KairosLightColors`), Roboto servie par la page
-  (`fonts/`), cartes sans ombre, boutons en pilule, cibles de 40 px ; icône et favicon de la page : le logo sur le fond
-  océan profond à coins arrondis (`make_app_icons.py`). « F-Droid » dans la petite ligne de la carte Android est dans
+  à la carte du système du visiteur, seul bloc teinté.
+  Apparence : le thème de la suite [wip] depuis le 2026-12-22 (`site-theme.md` : couleurs, police, en-tête, boutons,
+  cartes et tableaux ; charte « océan » avant, « miel » avant le 2026-10-27) ; icône et favicon de la page : le logo sur
+  le fond océan profond à coins arrondis (`make_app_icons.py`). « F-Droid » dans la petite ligne de la carte Android est dans
   un `<span class="nowrap">` : sans cela, la carte étroite le coupait au trait d'union (« F- / Droid »).
 - Contenu : accroche (le héros et la description de la page disent le machine learning embarqué), quatre points (en tête,
   **« Nouveau en 4.0 : du machine learning sur l'appareil »**, suivi d'un paragraphe « Une IA ? Non, du machine learning », l'estimateur par
@@ -494,8 +493,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `@@WEB@@` (`app/` ou `preview/`), `@@NOTICE_FR@@`, `@@NOTICE_EN@@`, `@@NOTICE_ES@@`, `@@NOTICE_DE@@`, `@@NOTICE_RU@@` et
   `@@NOTICE_IT@@` (bandeau de préversion, texte par langue dans le script Python de `pages.yml`). Un marqueur restant fait échouer la construction.
 - `pages.yml` assemble le site dans `$RUNNER_TEMP/site` : `site/`, la
-  préversion web sous `preview/`, les polices de
-  `kmp/ui/src/commonMain/composeResources/font/` sous `fonts/`, les captures
+  préversion web sous `preview/` (plus aucune police depuis le 2026-12-22, `site-theme.md` R5), les captures
   des fiches Fastlane sous `screens/fr/` et `screens/en/` (une seule source),
   la version web stable sous `app/`, et la carte du code sous `code/` (générée par le générateur de wip,
   le script make_code_map.py du sous-module `wip`, depuis le gabarit `kmp/tools/code-map.html`, `carte-du-code.md`).
@@ -535,10 +533,9 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
 - **Textes** : ceux du wip épinglé, dans la langue de la page quand wip les a, en anglais sinon (R5 de
   `suite-bar.md`) : avec wip 1.2.0, français et anglais ; les pages en espagnol, allemand, russe et italien ont la
   barre en anglais jusqu'à la version de wip qui apporte leurs textes (SKOHscripts/wip#45), sans rien changer ici.
-- **Thème** : `style.css` et le gabarit de la carte du code (`carte-du-code.md`) donnent les rôles clairs par défaut, et
-  les rôles sombres (`KairosDarkColors` de `make_theme.py`) sous `:root[data-theme="dark"]` et, dans
-  `@media (prefers-color-scheme: dark)`, sous `:root:not([data-theme="light"])` ; `color-scheme: light dark` sur
-  `:root`. Le survol des boutons passe par des variables (`--md-hover`, `--md-primary-hover`). Le seul contrôle du
+- **Thème** : clair et sombre viennent des jetons de la suite (`suite/tokens.css`), que `style.css` et le gabarit de la
+  carte du code (`carte-du-code.md`) utilisent sans définir aucune couleur ; l'étape relie aussi `suite/theme.css`, les
+  composants communs, à chaque page, entre l'en-tête de la barre et la feuille du site (`site-theme.md`). Le seul contrôle du
   thème est celui de la barre : le site n'en avait pas. Le choix est gardé dans le stockage local du navigateur (clé
   `wip-theme`, commune aux trois sites) ; la politique de confidentialité le dit, ainsi que la lecture des index des
   deux autres sites de la suite, à la même adresse, quand on cherche.
@@ -572,7 +569,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   `preview/` reste intact ; aucune page ne charge de script, de feuille de style ou d'image d'un autre site ; une page sans `<body>` fait échouer l'étape sans rien écrire ; l'index suit le
   format, chaque `u` mène à une page et une ancre qui existent, il pèse moins de 1,5 Mo, et le moteur de la barre
   (`prepare` et `search` de `suite.js`, sous Node) y trouve des pages ; l'index de `docs/` est celui du générateur,
-  octet pour octet, et le moteur y trouve une spec depuis une page anglaise ; `style.css` honore le choix.
+  octet pour octet, et le moteur y trouve une spec depuis une page anglaise ; le thème est vérifié par
+  `test_site_theme.py` (`site-theme.md`).
 
 ### Site des spécifications (`docs-site.json`, `pages.yml`, 2026-12-18, #314)
 

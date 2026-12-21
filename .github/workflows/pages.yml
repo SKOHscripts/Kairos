@@ -71,10 +71,8 @@ jobs:
         run: |
           out="$RUNNER_TEMP/site"
           cp -r site "$out"
-          mkdir -p "$out/preview" "$out/fonts" "$out/screens/fr" "$out/screens/en"
+          mkdir -p "$out/preview" "$out/screens/fr" "$out/screens/en"
           cp -r kmp/webApp/build/dist/wasmJs/productionExecutable/. "$out/preview/"
-          # Roboto servie par la page elle-même (jamais de police distante).
-          cp kmp/ui/src/commonMain/composeResources/font/*.ttf "$out/fonts/"
           # Captures : celles des magasins (fastlane), une seule source.
           cp fastlane/metadata/android/fr-FR/images/phoneScreenshots/*.png "$out/screens/fr/"
           cp fastlane/metadata/android/en-US/images/phoneScreenshots/*.png "$out/screens/en/"

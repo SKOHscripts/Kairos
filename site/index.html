@@ -25,14 +25,14 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
+<header class="site-header frame">
   <img src="icon.png" alt="">
   <span class="name">Kairos</span>
   <nav class="menu" aria-label="Menu"><a href="./" aria-current="page">Télécharger</a><a href="fonctionnalites/">Fonctionnalités</a><a href="installer/">Installer</a><a href="feuille-de-route/">Feuille de route</a><a href="apprentissage/">Apprentissage</a><a href="reglages/">Réglages</a><a href="histoire/">Histoire</a><a href="@@WEB@@">Version web</a><a href="code/">Carte du code</a><a href="docs/">Spécifications</a><a href="https://github.com/SKOHscripts/Kairos">Code source</a><a href="https://skohscripts.github.io/donate.github.io/">Soutenir</a></nav>
-  <details class="menu-narrow"><summary><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960"><path d="M120-240v-60h720v60H120Zm0-210v-60h720v60H120Zm0-210v-60h720v60H120Z"/></svg>Menu</summary><nav aria-label="Menu"><a href="./" aria-current="page">Télécharger</a><a href="fonctionnalites/">Fonctionnalités</a><a href="installer/">Installer</a><a href="feuille-de-route/">Feuille de route</a><a href="apprentissage/">Apprentissage</a><a href="reglages/">Réglages</a><a href="histoire/">Histoire</a><a href="@@WEB@@">Version web</a><a href="code/">Carte du code</a><a href="docs/">Spécifications</a><a href="https://github.com/SKOHscripts/Kairos">Code source</a><a href="https://skohscripts.github.io/donate.github.io/">Soutenir</a></nav></details>
-  <nav class="langs"><a href="en/" hreflang="en" lang="en">English</a> · <a href="es/" hreflang="es" lang="es">Español</a> · <a href="de/" hreflang="de" lang="de">Deutsch</a> · <a href="ru/" hreflang="ru" lang="ru">Русский</a> · <a href="it/" hreflang="it" lang="it">Italiano</a></nav>
+  <details class="menu-narrow"><summary class="button button-secondary"><svg aria-hidden="true" width="24" height="24" viewBox="0 -960 960 960"><path d="M120-240v-60h720v60H120Zm0-210v-60h720v60H120Zm0-210v-60h720v60H120Z"/></svg>Menu</summary><nav aria-label="Menu"><a href="./" aria-current="page">Télécharger</a><a href="fonctionnalites/">Fonctionnalités</a><a href="installer/">Installer</a><a href="feuille-de-route/">Feuille de route</a><a href="apprentissage/">Apprentissage</a><a href="reglages/">Réglages</a><a href="histoire/">Histoire</a><a href="@@WEB@@">Version web</a><a href="code/">Carte du code</a><a href="docs/">Spécifications</a><a href="https://github.com/SKOHscripts/Kairos">Code source</a><a href="https://skohscripts.github.io/donate.github.io/">Soutenir</a></nav></details>
+  <nav class="langs lang"><a href="en/" hreflang="en" lang="en">English</a> · <a href="es/" hreflang="es" lang="es">Español</a> · <a href="de/" hreflang="de" lang="de">Deutsch</a> · <a href="ru/" hreflang="ru" lang="ru">Русский</a> · <a href="it/" hreflang="it" lang="it">Italiano</a></nav>
 </header>
-<main>
+<main class="frame">
   @@NOTICE_FR@@
   <section class="hero">
     <h1>Le bon moment pour chaque tâche</h1>
@@ -47,7 +47,7 @@
       <a href="@@DL@@/Kairos-macos-arm64.dmg"><img src="badges/fr/macos.svg" alt="Télécharger pour macOS" height="56"></a>
       <a href="@@WEB@@"><img src="badges/fr/web.svg" alt="Utiliser dans le Navigateur" height="56"></a>
     </p>
-    <p><a class="button" href="histoire/">L’histoire de Kairos</a></p>
+    <p><a class="button button-secondary" href="histoire/">L’histoire de Kairos</a></p>
   </section>
 
   <h2>Ce que fait Kairos</h2>
@@ -82,40 +82,40 @@
       <h3>Android</h3>
       <p class="small">Android 8 ou plus récent. Aussi sur <span class="nowrap">F-Droid</span>.</p>
       <ul>
-        <li><a class="button filled" href="@@DL@@/Kairos-android.apk">APK (GitHub)</a></li>
+        <li><a class="button button-primary" href="@@DL@@/Kairos-android.apk">APK (GitHub)</a></li>
       </ul>
     </div>
     <div class="card os" data-os="windows" data-yours="  · votre système">
       <h3>Windows</h3>
       <p class="small">Windows 10 ou 11, 64 bits.</p>
       <ul>
-        <li><a class="button filled" href="https://apps.microsoft.com/detail/9MX45HFZ42TF">Microsoft Store (conseillé)</a></li>
-        <li><a class="button" href="@@DL@@/Kairos-windows-x64.msi">Installeur (.msi)</a></li>
-        <li><a class="button" href="@@DL@@/Kairos-windows-x64-portable.zip">Portable, sans installation (.zip)</a></li>
+        <li><a class="button button-primary" href="https://apps.microsoft.com/detail/9MX45HFZ42TF">Microsoft Store (conseillé)</a></li>
+        <li><a class="button button-secondary" href="@@DL@@/Kairos-windows-x64.msi">Installeur (.msi)</a></li>
+        <li><a class="button button-secondary" href="@@DL@@/Kairos-windows-x64-portable.zip">Portable, sans installation (.zip)</a></li>
       </ul>
     </div>
     <div class="card os" data-os="linux" data-yours="  · votre système">
       <h3>Linux</h3>
       <p class="small">64 bits (x86-64).</p>
       <ul>
-        <li><a class="button filled" href="@@DL@@/Kairos-linux-x64.deb">Paquet Debian, Ubuntu (.deb)</a></li>
-        <li><a class="button" href="@@DL@@/Kairos-linux-x64-portable.tar.gz">Portable (.tar.gz)</a></li>
-        <li><a class="button" href="https://aur.archlinux.org/packages/kairos-bin">Arch Linux (AUR)</a></li>
+        <li><a class="button button-primary" href="@@DL@@/Kairos-linux-x64.deb">Paquet Debian, Ubuntu (.deb)</a></li>
+        <li><a class="button button-secondary" href="@@DL@@/Kairos-linux-x64-portable.tar.gz">Portable (.tar.gz)</a></li>
+        <li><a class="button button-secondary" href="https://aur.archlinux.org/packages/kairos-bin">Arch Linux (AUR)</a></li>
       </ul>
     </div>
     <div class="card os" data-os="macos" data-yours="  · votre système">
       <h3>macOS</h3>
       <p class="small">Puces Apple (M1 et suivantes) ou Intel.</p>
       <ul>
-        <li><a class="button filled" href="@@DL@@/Kairos-macos-arm64.dmg">Puce Apple (.dmg)</a></li>
-        <li><a class="button" href="@@DL@@/Kairos-macos-x64.dmg">Intel (.dmg)</a></li>
+        <li><a class="button button-primary" href="@@DL@@/Kairos-macos-arm64.dmg">Puce Apple (.dmg)</a></li>
+        <li><a class="button button-secondary" href="@@DL@@/Kairos-macos-x64.dmg">Intel (.dmg)</a></li>
       </ul>
     </div>
     <div class="card os" data-os="web">
       <h3>Dans le navigateur</h3>
       <p class="small">Sans installation, pour un poste verrouillé. Edge ou Chrome récents ; les données restent dans le navigateur, reliables à un fichier.</p>
       <ul>
-        <li><a class="button" href="@@WEB@@">Utiliser Kairos en ligne</a></li>
+        <li><a class="button button-secondary" href="@@WEB@@">Utiliser Kairos en ligne</a></li>
       </ul>
     </div>
   </div>
@@ -152,7 +152,7 @@
     <li><a href="https://github.com/Anil-matcha/awesome-open-source-saas-alternatives">awesome-open-source-saas-alternatives</a> : alternatives libres aux services en ligne payants, comme alternative à Todoist (en anglais).</li>
   </ul>
 </main>
-<footer>
+<footer class="site-footer frame">
   Logiciel libre sous licence GNU AGPL v3 ou ultérieure · <a href="https://github.com/SKOHscripts/Kairos">code source</a> · <a href="https://github.com/SKOHscripts/Kairos/issues">signaler un problème</a>
 </footer>
 <script src="os.js"></script>
