@@ -60,7 +60,7 @@ class TeamIsolationTest {
 
     // --- Export ---------------------------------------------------------------
 
-    /** style-cadran R8: l'export porte le style (`"uiStyle": "material"` du fichier d'or). */
+    /** export-import R6: a database without team data exports as 3.0.0 did, byte for byte. style-cadran R8: l'export porte le style (`"uiStyle": "material"` du fichier d'or). */
     @Test
     fun soloExportIsByteIdentical() {
         val golden = javaClass.getResource("/golden/solo-export-v1.json")!!.readText()

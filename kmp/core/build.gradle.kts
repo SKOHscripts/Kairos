@@ -49,6 +49,8 @@ kotlin {
             kotlin.srcDir(generateKairosBuild)
             dependencies {
                 api(libs.kotlinx.datetime)
+                // Jours fériés et jours ouvrés : module partagé de la suite, build inclus (settings.gradle.kts).
+                implementation("com.skohscripts.wip:holidays")
                 api(libs.kotlinx.serialization.json)
             }
         }

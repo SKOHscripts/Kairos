@@ -1,5 +1,52 @@
 # Changelog
 
+## [4.9.0](https://github.com/SKOHscripts/Kairos/compare/v4.8.0...v4.9.0) (2026-12-21)
+
+
+### Features
+
+* **web:** container image of the web version for amd64 and arm64, with Compose files [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([5de849e](https://github.com/SKOHscripts/Kairos/commit/5de849ee6bb0311d392453ba9e34fb2dddc294c3))
+
+
+### Bug fixes
+
+* **release:** publish the container image when the tag was pushed by hand, and keep the write token out of the build and test steps [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([3f1caa1](https://github.com/SKOHscripts/Kairos/commit/3f1caa184188781767fdd6ea55de4f152b577538))
+* **web:** say that a page served over plain HTTP keeps nothing, instead of the browser's raw storage error [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([acc8e16](https://github.com/SKOHscripts/Kairos/commit/acc8e16376ccae9e713f25b9c386c3cbcbe56e5d))
+* **web:** stop downloading fallback fonts from Google, and draw the interface symbols with bundled fonts [[#359](https://github.com/SKOHscripts/Kairos/issues/359)] ([b91b307](https://github.com/SKOHscripts/Kairos/commit/b91b3074f0fd5621f020f03d083b2e7ebeb05e83))
+
+
+### Refactoring
+
+* **holidays:** take public holidays and working days from the shared module of the suite [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([ab64594](https://github.com/SKOHscripts/Kairos/commit/ab6459415c408f4b789b5e774658fc2ebad13161))
+
+
+### Specs and documentation
+
+* **fdroid:** say where the submodules line goes in the F-Droid recipe, before or after the tag [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([6fa0646](https://github.com/SKOHscripts/Kairos/commit/6fa0646f9acfbfa3ce5c89dd7ffaf82cdcd62abb))
+* **roadmap:** describe the content of 4.9.0 [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([272155e](https://github.com/SKOHscripts/Kairos/commit/272155e67c04537611316f29f4b7267ada6fdca4))
+* **site:** say on the privacy page that the web version fetched fonts from Google up to 4.8.0 [[#359](https://github.com/SKOHscripts/Kairos/issues/359)] ([586adec](https://github.com/SKOHscripts/Kairos/commit/586adec1522e6dd640c9670a63aaa7b24fc9afbc))
+* **site:** say what the web version draws without a font from another site, and which version a self-hosted image serves [[#359](https://github.com/SKOHscripts/Kairos/issues/359)] ([5dfb33a](https://github.com/SKOHscripts/Kairos/commit/5dfb33a4c540afc33bec9f7f92be068bbdd28225))
+* **spec:** describe public holidays taken from the shared module of the suite [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([e839ec9](https://github.com/SKOHscripts/Kairos/commit/e839ec9d1cc2740313b0fbb09956206fb02c8ed2))
+* **spec:** describe the header of the Data card and what a page with no storage still tries [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([bf4aac2](https://github.com/SKOHscripts/Kairos/commit/bf4aac2f18e3587dd9e749b68bb63bde7037c3d0))
+* **spec:** describe the holiday gate and the F-Droid submodule of 4.9.0 [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([8515649](https://github.com/SKOHscripts/Kairos/commit/8515649511ef6ad18a907aed116a8a1583df3cb5))
+* **spec:** rewrite the export and import spec in the common format, and say what a page with no browser storage shows [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([68a479b](https://github.com/SKOHscripts/Kairos/commit/68a479bea5d5ad8889e0233139fdb2113f82747c))
+* **spec:** specify the container image of the web version [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([c7e6ec0](https://github.com/SKOHscripts/Kairos/commit/c7e6ec0cce2aa60d2d10ca53f31dd9d5e2fca57f))
+* **spec:** specify the fonts of the web version, with no font from another site [[#359](https://github.com/SKOHscripts/Kairos/issues/359)] ([2a0e3d5](https://github.com/SKOHscripts/Kairos/commit/2a0e3d517a4e5db549a399f03983ea22cce8dac7))
+* **store:** write the 4.9.0 release notes [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([40cd8db](https://github.com/SKOHscripts/Kairos/commit/40cd8dbfb353533570080f23b7cd95a7a6c1e198))
+
+
+### Build
+
+* **wip:** move the wip pin to 1.6.0, the release that carries the shared build check [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([5f2e57c](https://github.com/SKOHscripts/Kairos/commit/5f2e57c5bdca779a2b0af96c9f604640a2d7b100))
+* **wip:** move the wip pin to the holiday table of python-holidays 0.111 and the shared build check [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([a45729d](https://github.com/SKOHscripts/Kairos/commit/a45729d78d3bd86d32a0979dc0849b2b726b9541))
+
+
+### CI
+
+* **build:** checks on wip pin bumps, and F-Droid submodule steps [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([221dbd9](https://github.com/SKOHscripts/Kairos/commit/221dbd9ce313748f1bd9be46aa30a8d0f76fea5a))
+* **build:** run the app and F-Droid checks when only the wip pin moves [[#317](https://github.com/SKOHscripts/Kairos/issues/317)] ([c6e3bb5](https://github.com/SKOHscripts/Kairos/commit/c6e3bb5d13b4aff0f0e34a3b02f6bb1d4cd112a1))
+* **release:** build, test in Chromium and publish the container image on GHCR [[#360](https://github.com/SKOHscripts/Kairos/issues/360)] ([4c8fcb8](https://github.com/SKOHscripts/Kairos/commit/4c8fcb82b1643c91168ba38d1d90f2ed80827052))
+
 ## [4.8.0](https://github.com/SKOHscripts/Kairos/compare/v4.8.0-beta.1...v4.8.0) (2026-12-18)
 
 

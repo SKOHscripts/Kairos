@@ -10,6 +10,7 @@ import kotlin.test.assertTrue
 
 /** Fichier lié du bureau (docs/spec/export-import.md § Fichier lié) : écriture atomique, lien gardé dans le dossier des données. */
 class DesktopLinkedFileTest {
+    /** export-import R14: a write replaces the file in one move, never half-written. */
     @Test
     fun writesReplaceTheFileInOneMoveAndLeaveNoTemporaryFile() = runBlocking {
         val data = Files.createTempDirectory("kairos-data").toFile()
@@ -24,6 +25,7 @@ class DesktopLinkedFileTest {
         assertEquals("kairos.json", io.displayName(target.absolutePath))
     }
 
+    /** export-import R16: the link is kept next to the database, and forgotten on unlink. */
     @Test
     fun theLinkIsKeptNextToTheDatabaseAndForgotten() = runBlocking {
         val data = Files.createTempDirectory("kairos-data").toFile()

@@ -142,6 +142,7 @@
     <string name="web_reauthorize">Kairos non ha più il permesso di scrivere in «%1$s». Consenti l’accesso per continuare a salvare lì.</string>
     <string name="web_authorize">Consenti l’accesso</string>
     <string name="web_save_failed">Il salvataggio nel browser non è riuscito: %1$s. Esporta i tuoi dati.</string>
+    <string name="web_insecure_page">Questa pagina non è servita in HTTPS: il browser qui non conserva nulla, e ciò che inserisci si perde quando la ricarichi o la chiudi. Apri Kairos in HTTPS, oppure all’indirizzo http://localhost sul computer che lo serve.</string>
     <string name="linked_intro">Kairos può tenere aggiornata una copia dei tuoi dati in un file a tua scelta, per esempio in una cartella Syncthing o Nextcloud. Ogni dispositivo che lo apre lo unisce ai propri dati.</string>
     <string name="linked_unlink">Scollega</string>
     <string name="linked_overwrite">Sovrascrivi</string>
@@ -1798,6 +1799,8 @@
     <string name="card_chrono_bells_body">Attiva «Campane con gli avvisi» (Impostazioni → Timer e statistiche): una campana leggera quando è ora di una pausa, due quando un timer è stato dimenticato. Le distingui senza guardare, anche con Kairos chiuso su Android.</string>
     <string name="card_web_version_title">Versione web</string>
     <string name="card_web_version_body">Kairos funziona anche nel browser: i tuoi dati vi sono salvati e, in Edge o Chrome, possono essere collegati a un file sempre aggiornato.</string>
+    <string name="card_self_hosted_title">Il tuo server (Docker)</string>
+    <string name="card_self_hosted_body">La versione web esiste anche come immagine container: docker compose up -d la serve sul tuo computer o NAS, nella versione che scegli. Le tue attività restano nel browser; aprila in HTTPS o su localhost. Istruzioni nella pagina Installa del sito.</string>
     <string name="card_team_first_task_title">Prima attività di team guidata</string>
     <string name="card_team_first_task_body">Da «Scopri Kairos», Kairos ti guida nella scheda di un’attività di team campo per campo, poi mostra dove è arrivata. Se rinunci, non viene scritto nulla.</string>
     <string name="card_team_load_title">Carico del team</string>

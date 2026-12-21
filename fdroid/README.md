@@ -58,6 +58,21 @@ La fiche d’identité et la recette changent avec les connexions en ligne en 4.
    version. La copie de la recette dans ce dépôt garde l'entrée de la 3.0.0 :
    `fdroid_check.sh` réécrit de toute façon la dernière entrée à la version et
    au commit testés.
+4. **À partir de la 4.9.0**, Kairos compile le module partagé des fériés depuis le
+   sous-module `wip` (`docs/spec/jours-feries.md` § Module partagé) : l'entrée de
+   construction de la 4.9.0 dans fdroiddata doit porter `submodules: true` (après
+   `subdir`, comme dans la copie de ce dépôt). Sans elle, `wip/` est vide sur le
+   serveur de F-Droid et Gradle s'arrête au chargement. L'option se pose entrée par
+   entrée, donc version par version, et le robot recopie celles de la dernière
+   entrée : une seule merge request suffit, ensuite il la reporte tout seul.
+   - **Après le tag** (le cas simple) : écrire l'entrée de la 4.9.0 avec la ligne,
+     le `versionCode` et le hash complet du commit du tag, et mettre à jour
+     `CurrentVersion` et `CurrentVersionCode`. Si le robot est passé avant, il a
+     copié l'entrée de la 4.8.0 sans la ligne et la construction a échoué : la
+     merge request ajoute alors seulement la ligne à son entrée.
+   - **Avant le tag** : ajouter la ligne à l'entrée de la 4.8.0, que le robot
+     copiera. Elle y est sans effet : le commit de la 4.8.0 a déjà le sous-module,
+     et F-Droid ne reconstruit pas une version publiée.
 
 Grâce à `Binaries` et `AllowedAPKSigningKeys`, F-Droid distribue **notre** APK
 signé : les utilisateurs peuvent passer de GitHub à F-Droid (et inversement) sans

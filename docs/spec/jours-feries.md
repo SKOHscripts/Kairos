@@ -1,19 +1,22 @@
 # Jours fériés : pays intégrés et calendrier importé
 
 _Rôle : dire à Kairos quels jours sont fériés pour l'utilisateur, au-delà de la France, sans les saisir chaque année.
-Fichiers couverts (voie A) : `core/engine/PublicHolidays.kt`, `core/engine/HolidayTable.kt` (généré), `core/engine/Workdays.kt`,
+Fichiers couverts (voie A) : `core/engine/Workdays.kt` (relais vers le module partagé `holidays` de la suite, sous-module `wip`),
+`kmp/settings.gradle.kts` (build inclus), `kmp/core/build.gradle.kts`,
 `core/model/Settings.kt` (`holidayCountry`, `holidayCountryCode`, `defaults`), `core/settings/SettingsForm.kt` (`holidayCountry`,
 `FieldKind.CHOICE`, `restoreDefaults`), `ui/settings/SettingsFormCards.kt` (sélecteur de pays), `ui/settings/HolidayCountries.kt`,
-les plateformes (région du système), `kmp/tools/make_holidays.py`, `.github/workflows/kmp-tag.yml`, `NOTICE`.
+les plateformes (région du système), `.github/workflows/kmp-tag.yml`, `.github/workflows/metadata.yml` (versions du build partagé),
+`fdroid/com.skohscripts.kairos.yml` (`submodules`), `NOTICE`.
 Fichiers couverts (voie B) : `14.sqm`, `Kairos.sq` (`counts_as_holidays`, `updateCalendarHolidays`), `KairosStore` (marqueur 15),
 `core/model/TimeBlock.kt` (`CalendarSource.countsAsHolidays`), `Mappers.kt`, `ExportCodec.kt`, `core/sync/SyncRecords.kt`,
 `KairosRepository` (`importCalendar`, `connectCalendar`, `setCalendarHolidays`), `Workdays.holidaysFor(jour, instantané)`, tous ses
 appelants, `ui/settings/CalendarImport.kt`, `ui/settings/OnlineConnectionsCard.kt`, `OnlineConnections.addIcs`.
-Tests : `PublicHolidaysTest`, `HolidayCountrySettingsTest`, `kmp/tools/test_make_holidays.py`, `ImportedHolidaysTest`,
-`CalendarHolidaysTest`._
+Tests : `HolidayCountrySettingsTest`, `ImportedHolidaysTest`, `CalendarHolidaysTest`, `DifferentialTest` (calendrier d'or) ; les
+tests de la table et du calcul sont dans le module partagé (`wip/kotlin/holidays/src/commonTest/`)._
 
 État : issue [#264](https://github.com/SKOHscripts/Kairos/issues/264). **Voie A (pays intégrés) et voie B (calendrier importé compté
-comme fériés) implémentées pour la 4.4.0**, en deux PR (décision du propriétaire du 2026-11-21).
+comme fériés) implémentées pour la 4.4.0**, en deux PR (décision du propriétaire du 2026-11-21). Table et calcul déplacés dans le
+module partagé de la suite pour la 4.9.0 ([#317](https://github.com/SKOHscripts/Kairos/issues/317)), sans changement pour l'utilisateur.
 
 ## 1. Besoin métier (cahier des charges)
 
@@ -53,14 +56,15 @@ la capacité de mon équipe les sautent, sans les taper chaque année. »
 
 ### Critères de succès
 
-- Chaque pays de la liste donne, pour 2026, les dates de python-holidays (`PublicHolidaysTest.everyCountryMatchesTheSource2026`).
+- Chaque pays de la liste donne, pour 2026, les dates de python-holidays (`PublicHolidaysTest.everyCountryMatchesTheSource2026`, dans
+  le module partagé).
 - La France donne les fériés de l'ancienne règle (fixes, lundi de Pâques, Ascension, lundi de Pentecôte) de 2000 à 2050, sauf le lundi
   de Pentecôte de 2005 à 2007 (« journée de solidarité » travaillée, que la source ne compte pas, à raison) : les fichiers d'or et les
-  scénarios existants ne bougent pas (`franceMatchesTheFormerRule`, `DifferentialTest`).
+  scénarios existants ne bougent pas (`franceMatchesTheFormerRule` dans le module partagé, `DifferentialTest` ici).
 - Une base ou un export d'avant (`holidaysFr` seul) garde son comportement ; un export d'après reste lisible par une version d'avant
   (`HolidayCountrySettingsTest`).
 - Une nouvelle installation en Allemagne a les fériés allemands sans rien régler (`defaultsFollowTheRegion`).
-- La table est régénérée à chaque version : le tag d'une version refuse une table périmée et propose sa mise à jour (CI).
+- La table est régénérée à chaque version : le tag d'une version refuse une table périmée et dit comment la rafraîchir dans wip (CI).
 
 ### Hors périmètre / différé
 
@@ -72,32 +76,49 @@ la capacité de mon équipe les sautent, sans les taper chaque année. »
 
 ## 2. Solution technique
 
-### Table générée (`kmp/tools/make_holidays.py`, `core/engine/HolidayTable.kt`)
+### Module partagé (`wip/kotlin/holidays`, sous-module `wip`)
 
-- Source : **python-holidays** (licence MIT), lue au développement et dans la CI, **jamais à l'exécution** (aucun accès réseau, aucune
-  dépendance ajoutée à l'application). `holidays.country_holidays(code, years=…)` sans subdivision, `observed` par défaut : les fériés
-  nationaux et leurs jours de remplacement. Un férié de dimanche (Pâques, Pentecôte) reste dans la table, sans effet.
-- `python3 kmp/tools/make_holidays.py` écrit `HolidayTable.kt` : une constante par pays, une ligne par année, `AAAA MMJJ MMJJ …`, de
-  `FIRST_YEAR` = 2000 à `LAST_YEAR` = 2050, et la version de python-holidays en tête (`SOURCE`). Fichier versionné, lisible en diff.
-- `--check` régénère en mémoire et compare **les dates seulement** (pas la ligne de version) : code 0 si la table est à jour, 1 sinon.
-- `kmp/tools/test_make_holidays.py` (lancé par `metadata.yml`, sans python-holidays installé) : format des lignes, comparaison sans la
-  version, refus d'un pays inconnu.
+Depuis la 4.9.0 (#317), la table des fériés, son générateur et le calcul des jours ouvrés ne sont plus dans Kairos : ils sont dans le
+module Kotlin `holidays` de la suite [wip], que HERMES utilise aussi. Sa spec, `docs/spec/holidays.md` de SKOHscripts/wip, décrit la
+table (python-holidays, licence MIT, lue au développement et jamais à l'exécution ; une ligne par pays et par année, de 2000 à 2050), le
+générateur (« tools/make_holidays.py » de wip), `PublicHolidays` et `Workdays`, avec leurs tests (les dates 2026 de chaque pays, l'ancienne règle
+française, les cas d'or du calendrier de Kairos). Rien ne change pour l'utilisateur. Ce que Kairos garde :
+
+- **Build inclus** (décision 0006 de SKOHscripts/wip) : `kmp/settings.gradle.kts` inclut `../wip/kotlin` (`includeBuild`), et
+  s'arrête avec « lancer git submodule update --init » quand le sous-module est vide. `kmp/core/build.gradle.kts` dépend de
+  `com.skohscripts.wip:holidays`, sans version (`implementation` : aucun autre module de Kairos ne lit les types partagés) : Gradle
+  compile le module depuis les sources à l'épingle, rien n'est publié ni téléchargé.
+- **Relais** (`core/engine/Workdays.kt`) : l'objet `Workdays` de Kairos garde ses fonctions, et chacune délègue à celle du module
+  partagé ; aucun appelant ne change. Seules `holidaysFor(jour, instantané)` et `buildHolidays(années, instantané)` (voie B), qui
+  lisent un instantané de Kairos, sont écrites ici. `core/model/Settings.kt` et `core/settings/SettingsForm.kt` importent
+  `com.skohscripts.wip.holidays.PublicHolidays` (`COUNTRIES`, `isSupported`, `defaultFor`).
+- **Mêmes versions** : Gradle compile le module partagé avec les plugins de Kairos. `metadata.yml` lance
+  `python3 wip/tools/versions.py shared-build --gradle kmp`, qui échoue quand Kotlin, le plugin Android, kotlinx-datetime ou Gradle
+  diffèrent de ceux du build partagé. Une montée de version passe d'abord par wip, puis par la PR de Kairos qui avance son catalogue
+  et son épingle ensemble.
+- **Sous-module partout où Gradle tourne** : `submodules: true` dans les `checkout` de `kmp.yml`, `kmp-release.yml` (tests et
+  construction), `store-screenshots.yml`, `fdroid-check.yml` (APK du runner) et `pages.yml`, et dans l'entrée de construction de la
+  recette F-Droid (`fdroid/com.skohscripts.kairos.yml`) : F-Droid construit le commit épinglé, sous-module compris, et la
+  vérification F-Droid (`publication.md`) le prouve à chaque changement de `kmp/`. `kmp.yml` et `fdroid-check.yml` se lancent aussi
+  quand seule l'épingle `wip` change : le build partagé entre dans l'APK et dans l'application. La recette de fdroiddata doit
+  recevoir la même ligne avant la 4.9.0 (`fdroid/README.md`, étape 4).
 
 ### Recalcul à chaque version (`.github/workflows/kmp-tag.yml`)
 
 Décision du propriétaire du 2026-11-21 : la table est recalculée à chaque version, dans la CI. L'étape « Fériés à jour » du workflow « Kairos
-tag » installe la dernière python-holidays et lance `make_holidays.py --check`. Table périmée : le workflow régénère le fichier, ouvre la
-PR `holidays/<version>` (« chore(holidays): refresh public holidays »), lance ses contrôles, et **refuse le tag** ; une fois la PR fusionnée,
-on relance « Kairos tag ». La table reste versionnée dans le dépôt : un build depuis le tag (F-Droid, reproductible) donne le même fichier.
+tag » installe la dernière python-holidays et lance `wip/tools/make_holidays.py --check` sur la table du sous-module. Table périmée : le
+workflow **refuse le tag** et dit quoi faire : rafraîchir la table dans wip, publier une version de wip, avancer l'épingle de Kairos par
+une PR, puis relancer « Kairos tag » (il n'ouvre plus de PR : la table n'est plus dans ce dépôt). La table reste versionnée, dans wip :
+un build depuis le tag (F-Droid, reproductible) retrouve le même fichier par l'épingle du sous-module.
 
-### Calcul (`core/engine/PublicHolidays.kt`, pur)
+### Calcul (module partagé, pur)
 
 - `PublicHolidays.COUNTRIES` : les 13 codes ISO 3166-1 alpha-2 ; `isSupported(code)`.
 - `dates(country, year)` : les dates de la table (analysées une fois par pays, à la demande) ; vide hors table ou pour un code inconnu.
 - `defaultFor(region)` : le code en majuscules s'il est pris en charge (`UK` lu comme `GB`), `""` sinon.
 - `Workdays.buildHolidays(years, country, extra)` et `Workdays.holidaysFor(today, country, extra)` prennent le **code du pays** (nul = aucun)
-  au lieu du booléen français ; tous les appelants passent `settings.holidayCountryCode`. L'ancienne règle française (`frenchPublicHolidays`)
-  est retirée : elle sert d'oracle à `PublicHolidaysTest`. `easterSunday` reste (tests, oracle).
+  au lieu du booléen français ; tous les appelants passent `settings.holidayCountryCode`. L'ancienne règle française sert d'oracle au
+  test du module partagé. `easterSunday` reste (tests, oracle).
 
 ### Réglage (`core/model/Settings.kt`, `core/settings/SettingsForm.kt`)
 
@@ -158,5 +179,12 @@ on relance « Kairos tag ». La table reste versionnée dans le dépôt : un bui
 - **Le calendrier porte le choix** (2026-11-21, propriétaire) : il suit un renommage et disparaît avec le calendrier ; écartée une
   liste de noms dans les réglages (sans migration, mais perdue au renommage).
 - **Calendriers du téléphone exclus** (2026-11-21, propriétaire) : lus seulement par l'écran, ils n'entrent dans aucun calcul.
+- **Module partagé, relais gardé** (2026-12-21, #317) : la table et le calcul vivent dans wip, pour que HERMES et Kairos comptent
+  les mêmes jours. `Workdays` reste un objet de Kairos qui délègue : écarté le changement des imports de ses quelque quarante
+  appelants, sans gain. `PublicHolidaysTest`, le générateur de la table et son test sont supprimés ici : ils vivent dans wip. Spec mise à
+  jour sur place, sans réécriture au format de la suite : références et outillage, rien pour l'utilisateur (décision 0004 de
+  SKOHscripts/wip, point 6).
+- **Rafraîchir la table passe par wip** (2026-12-21, #317) : le tag n'ouvre plus de PR, il nomme les étapes. Une table périmée
+  coûte donc une version de wip et une PR d'épingle avant le tag ; c'est le prix d'une seule table pour la suite.
 - **2000–2050** : de quoi couvrir l'historique des statistiques et les prévisions ; `holidaysFor` ne lit que de l'année d'avant à deux ans
   après.

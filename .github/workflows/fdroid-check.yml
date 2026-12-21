@@ -12,12 +12,12 @@
 name: F-Droid
 
 on:
-  # Seulement ce qui change l'APK ou la recette : fiches, page et README ont leurs contrôles dans metadata.yml.
+  # Seulement ce qui change l'APK ou la recette (l'épingle wip comprise, dont le build partagé entre dans l'APK) : fiches, page et README ont leurs contrôles dans metadata.yml.
   pull_request:
-    paths: ["fdroid/**", "kmp/**", "!kmp/tools/**", "kmp/tools/fdroid_check.sh", ".github/workflows/fdroid-check.yml"]
+    paths: ["fdroid/**", "kmp/**", "!kmp/tools/**", "kmp/tools/fdroid_check.sh", "wip", ".github/workflows/fdroid-check.yml"]
   push:
     branches: [main]
-    paths: ["fdroid/**", "kmp/**", "!kmp/tools/**", "kmp/tools/fdroid_check.sh", ".github/workflows/fdroid-check.yml"]
+    paths: ["fdroid/**", "kmp/**", "!kmp/tools/**", "kmp/tools/fdroid_check.sh", "wip", ".github/workflows/fdroid-check.yml"]
   # Une release créée par un workflow (jeton GITHUB_TOKEN) ne déclenche pas
   # l'événement `release` : on suit donc la fin du workflow de release.
   workflow_run:
@@ -82,6 +82,9 @@ jobs:
         working-directory: kmp
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

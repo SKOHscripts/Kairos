@@ -181,7 +181,9 @@ contour et icône, bandeau de dégradation neutre.
   pour le corps, `bodySmall` pour les aides, `labelLarge` pour les boutons,
   `headlineSmall` pour les chiffres clés, `displaySmall` pour le minuteur
   « En ce moment ».
-- Aucun italique décoratif, aucune seconde police.
+- Aucun italique décoratif, aucune seconde police. Seule exception, sans effet sur le dessin du texte : sur le web, deux
+  extraits de Noto servis avec l'application dessinent les symboles que Roboto n'a pas (`→`, `▷`, `⚠`, `↪`), que le
+  système fournit sur Android et le bureau (`docs/spec/web-fonts.md`, 4.9.0).
 - Densité d'information : corps 14 sp par défaut ; ne pas l'augmenter ni la réduire lors
   de futurs ajouts. Seul l'utilisateur la change, par le zoom du texte (Réglages →
   Apparence, `docs/spec/apparence.md` § Taille du texte, issue #229).

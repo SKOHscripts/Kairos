@@ -6,10 +6,11 @@ name: Kairos CI
 on:
   push:
     branches: [main]
+    # wip : l'épingle du sous-module, dont le build partagé (fériés) est compilé avec Kairos (jours-feries.md).
     # kmp/tools/ : scripts de génération et de contrôle, sans effet sur l'application (le code qu'ils génèrent est versionné).
-    paths: ["kmp/**", "!kmp/tools/**", ".github/workflows/kmp.yml"]
+    paths: ["kmp/**", "!kmp/tools/**", "wip", ".github/workflows/kmp.yml"]
   pull_request:
-    paths: ["kmp/**", "!kmp/tools/**", ".github/workflows/kmp.yml"]
+    paths: ["kmp/**", "!kmp/tools/**", "wip", ".github/workflows/kmp.yml"]
   workflow_dispatch:
 
 # Une PR qui reçoit un nouveau commit annule le run précédent (docs/spec/distribution.md § CI) ; push sur main et
@@ -65,6 +66,9 @@ jobs:
         working-directory: kmp
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
 
       - uses: actions/setup-java@v5
         with:

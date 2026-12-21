@@ -90,6 +90,7 @@ class LinkedFileSyncTest {
         repository.createNote(body)
     }
 
+    /** export-import R14: a burst of changes gives one write, 2 s after the last. */
     @Test
     fun aBurstOfChangesGivesOneWriteAfterTheDelay() = runTest {
         val disk = Disk()
@@ -112,6 +113,7 @@ class LinkedFileSyncTest {
         assertEquals(a.repository.sync.value!!.device, synced.data.device)
     }
 
+    /** export-import R16: flush writes at once, and the link is found again at startup. */
     @Test
     fun flushWritesAtOnceAndTheLinkIsFoundAgainAtStartup() = runTest {
         val disk = Disk()
@@ -217,6 +219,7 @@ class LinkedFileSyncTest {
         assertEquals(listOf("de A", "de B"), b.notes())
     }
 
+    /** export-import R17: an unreadable file is retried, reported and never written. */
     @Test
     fun anUnreadableFileIsRetriedThenReportedAndNeverWritten() = runTest {
         val disk = Disk()
@@ -240,6 +243,7 @@ class LinkedFileSyncTest {
         assertEquals(listOf("pendant"), ExportCodec.decode(disk.files.getValue(path)).notes.map(Note::body))
     }
 
+    /** export-import R17: a file from a newer version stops the writes at once. */
     @Test
     fun aFileFromANewerVersionStopsAtOnce() = runTest {
         val disk = Disk()
@@ -250,6 +254,7 @@ class LinkedFileSyncTest {
         assertEquals(LinkedFileState.Unreadable("kairos.json", UnreadableReason.TOO_NEW), a.sync.state.value)
     }
 
+    /** export-import R15: a failed write is reported, then retried. */
     @Test
     fun aFailedWriteIsReportedThenRetried() = runTest {
         val disk = Disk()

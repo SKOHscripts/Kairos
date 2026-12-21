@@ -65,6 +65,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_theme_color_title
 import com.skohscripts.kairos.ui.generated.resources.card_theme_color_body
 import com.skohscripts.kairos.ui.generated.resources.card_web_version_title
 import com.skohscripts.kairos.ui.generated.resources.card_web_version_body
+import com.skohscripts.kairos.ui.generated.resources.card_self_hosted_title
+import com.skohscripts.kairos.ui.generated.resources.card_self_hosted_body
 import com.skohscripts.kairos.ui.generated.resources.card_guide_memory_title
 import com.skohscripts.kairos.ui.generated.resources.card_guide_memory_body
 import com.skohscripts.kairos.ui.generated.resources.card_week_move_title
@@ -355,6 +357,8 @@ object FeatureCatalog {
         FeatureCard("data", GuideChapter.SETTINGS, { KairosIcons.Description }, Res.string.guide_you_data_title, Res.string.guide_you_data_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), tour = true),
         FeatureCard("linked_file", GuideChapter.SETTINGS, { KairosIcons.Description }, Res.string.card_linked_file_title, Res.string.card_linked_file_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "3.10.0"),
         FeatureCard("web_version", GuideChapter.SETTINGS, { KairosIcons.Web }, Res.string.card_web_version_title, Res.string.card_web_version_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "3.0.0", platforms = setOf(Platform.WEB)),
+        // Image de conteneur de la version web (docs/spec/container-image.md R12).
+        FeatureCard("self_hosted", GuideChapter.SETTINGS, { KairosIcons.Web }, Res.string.card_self_hosted_title, Res.string.card_self_hosted_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "4.9.0", platforms = setOf(Platform.WEB)),
     )
 
     /** Les cartes d'un chapitre, dans l'ordre. */
@@ -474,6 +478,7 @@ object FeatureCatalog {
         "Linked file" to "linked_file",
         "Sync between devices" to "sync",
         "Web version" to "web_version",
+        "Your own server (Docker)" to "self_hosted",
         "Languages" to "languages",
         "Settings" to "settings",
         "Settings by category" to "settings_categories",
