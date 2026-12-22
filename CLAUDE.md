@@ -107,6 +107,7 @@ marqué « no spec » est une piste pour la bijectivité.
   `release`, `version`, `store`, `fastlane`, `fdroid`, `site`, `roadmap`, `readme`, `build`, `ci`, `tools`, `codemap`,
   `claude`, `templates`, `labels`, `license`. Sinon, celles de `git log`.
 - Le sujet est la ligne du `CHANGELOG.md` (§ Pull requests) : le type choisit la section.
+- `.claude/settings.json` coupe la mention d'IA que Claude Code ajoute aux commits, comme le demande la skill `commit`.
 - Partent dans le même commit que le code : la spec, les textes des six langues, les pages du site et le catalogue
   d'une fonctionnalité, le code généré versionné (icônes, thème).
 
