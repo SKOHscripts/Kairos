@@ -108,8 +108,9 @@ Critères d'un paquet (une version) :
   celle dont elle dépend ;
 - **maturité** : la **prochaine version** ne contient aucune issue `needs-*`
   ou `deferred` (règle du ROADMAP) ; les versions plus lointaines (`3.9.0`,
-  `4.0.0`) les gardent, leurs labels disent ce qu'il reste à trancher ; ce
-  qui ne rentre dans aucun paquet va en `Backlog` ;
+  `4.0.0`) les gardent, leurs labels disent ce qu'il reste à trancher ; il
+  n'y a pas de `Backlog` : ce qui ne rentre dans aucun paquet est proposé à
+  la fermeture dans le plan, avec sa raison, et le propriétaire tranche ;
 - **version majeure** (`4.0.0`, puis la suivante) : seulement ce qui change le
   modèle de données, le format d'échange ou une décision fondatrice des specs
   (synchronisation, estimateur appris, plusieurs équipes) ; jamais une
@@ -120,7 +121,8 @@ Critères d'un paquet (une version) :
 
 Actions :
 
-- Rattacher chaque issue sans milestone (`Backlog` par défaut).
+- Rattacher chaque issue sans milestone à une version, ou proposer sa
+  fermeture ; une issue `feedback` attend son tri sans milestone.
 - Déplacer une issue quand un critère l'exige ; chaque déplacement est
   listé dans le plan avec sa raison. Un milestone n'a pas de date : aucune
   échéance à poser.
