@@ -399,6 +399,9 @@
     <string name="notes_to_task">→ Задача</string>
     <string name="notes_to_task_desc">Превратить в задачу (она попадет в «К обработке»)</string>
     <string name="notes_archive">В архив</string>
+    <string name="notes_archived">Заметка в архиве.</string>
+    <string name="notes_unarchive">Вернуть из архива</string>
+    <string name="notes_unarchived">Заметка снова в списке.</string>
     <string name="notes_edit_title">Изменить заметку</string>
     <string name="notes_delete_title">Удалить эту заметку?</string>
     <string name="notes_delete_body">Она будет удалена навсегда.</string>

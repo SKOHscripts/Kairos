@@ -59,7 +59,9 @@ text field, no priority or deadline to choose on the spot (Ctrl/Cmd+Enter
 captures without leaving the keyboard). When an idea is ready, **"→ Task"**
 converts it: the first line becomes the title, the rest the description, and
 the task lands in "To process". The note is archived, never lost. A note can
-also be edited, archived without follow-up, or deleted.
+also be edited, archived without follow-up, or deleted. An archived note comes
+back: "Undo" right after archiving it, or "Unarchive" later, in "Processed /
+archived".
 
 - **Share to Kairos** (Android): share an article, a link or some text from any
   app, and choose Kairos. It becomes a note at once, without opening Kairos: the

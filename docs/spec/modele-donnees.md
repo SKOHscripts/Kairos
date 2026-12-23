@@ -298,7 +298,7 @@ de SQLDelight.
     sous-tâches et sessions restent (comportement propre de Kairos), y compris
     sur les autres appareils synchronisés (#193, `synchronisation.md`).
   - Notes : `createNote`, `editNote`, `convertNote`, `archiveNote`,
-    `deleteNote` (`notes-capture.md`) ; depuis 4.6.0, `createNote(corps, images)`, `editNote(id, corps, keep, add)` et
+    `unarchiveNote`, `deleteNote` (`notes-capture.md`) ; depuis 4.6.0, `createNote(corps, images)`, `editNote(id, corps, keep, add)` et
     `deleteNote` portent aussi les images (`notes-images.md` § Stockage) ; `createNote(corps, images, audios)` et
     `editNote(id, corps, keep, add, keepAudios, addAudios)`, les notes vocales (`notes-vocales.md` § Stockage).
   - `updateSettings` : si `team` existe sans identité, en pose une (UUID

@@ -400,6 +400,9 @@
     <string name="notes_to_task">→ Task</string>
     <string name="notes_to_task_desc">Turn into a task (it lands in “To process”)</string>
     <string name="notes_archive">Archive</string>
+    <string name="notes_archived">Note archived.</string>
+    <string name="notes_unarchive">Unarchive</string>
+    <string name="notes_unarchived">Note back in the list.</string>
     <string name="notes_edit_title">Edit the note</string>
     <string name="notes_delete_title">Delete this note?</string>
     <string name="notes_delete_body">It will be deleted for good.</string>

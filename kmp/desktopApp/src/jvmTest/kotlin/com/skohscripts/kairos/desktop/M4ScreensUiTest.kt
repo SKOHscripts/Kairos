@@ -78,6 +78,7 @@ class M4ScreensUiTest {
     private fun ComposeUiTest.waitText(text: String, substring: Boolean = false) =
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
 
+    /** notes-capture R5: "→ Task" creates the task from the note, archives the note and links it to the task. */
     @Test
     fun noteIsCapturedThenTurnedIntoATask() = runComposeUiTest {
         val services = services()

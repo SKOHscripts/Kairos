@@ -1210,6 +1210,19 @@ class KairosRepository(
         write { queries.updateNote(note.body, NoteStatus.ARCHIVED.code, note.convertedTaskId, now(), noteId) }
     }
 
+    /**
+     * Remet une note archivée en attente (docs/spec/notes-capture.md R8, R12), à sa place par date de capture. Rien ne change, et
+     * `false`, si la note est inconnue, déjà en attente, ou liée à une tâche qui existe encore : la tâche porte alors son contenu,
+     * et montre ses images par ce lien. Le lien vers une tâche supprimée est oublié. La tâche est cherchée dans toute la base,
+     * pas dans la vue Perso : elle a pu passer dans l'espace Équipe.
+     */
+    suspend fun unarchiveNote(noteId: Long): Boolean {
+        val note = state.value.notes.firstOrNull { it.id == noteId && it.status == NoteStatus.ARCHIVED } ?: return false
+        if (note.convertedTaskId != null && state.value.tasks.any { it.id == note.convertedTaskId }) return false
+        write { queries.updateNote(note.body, NoteStatus.OPEN.code, null, now(), noteId) }
+        return true
+    }
+
     /** Suppression définitive, images comprises (docs/spec/notes-images.md § Stockage). */
     suspend fun deleteNote(noteId: Long) = write {
         queries.deleteImagesOfNote(noteId)

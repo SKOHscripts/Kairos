@@ -79,12 +79,16 @@ import com.skohscripts.kairos.core.notes.NoteConversion
 import com.skohscripts.kairos.core.model.NoteStatus
 import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.app.LocalMessages
+import com.skohscripts.kairos.ui.app.LocalShellScope
+import com.skohscripts.kairos.ui.app.LocalUndoMessages
 import com.skohscripts.kairos.ui.generated.resources.Res
 import com.skohscripts.kairos.ui.generated.resources.action_cancel
 import com.skohscripts.kairos.ui.generated.resources.action_delete
 import com.skohscripts.kairos.ui.generated.resources.action_edit
+import com.skohscripts.kairos.ui.generated.resources.action_revert
 import com.skohscripts.kairos.ui.generated.resources.action_save
 import com.skohscripts.kairos.ui.generated.resources.notes_archive
+import com.skohscripts.kairos.ui.generated.resources.notes_archived
 import com.skohscripts.kairos.ui.generated.resources.notes_capture_action
 import com.skohscripts.kairos.ui.generated.resources.notes_capture_hint
 import com.skohscripts.kairos.ui.generated.resources.notes_capture_hint_touch
@@ -102,6 +106,8 @@ import com.skohscripts.kairos.ui.generated.resources.notes_empty
 import com.skohscripts.kairos.ui.generated.resources.notes_open_title
 import com.skohscripts.kairos.ui.generated.resources.notes_see_task
 import com.skohscripts.kairos.ui.generated.resources.notes_to_task
+import com.skohscripts.kairos.ui.generated.resources.notes_unarchive
+import com.skohscripts.kairos.ui.generated.resources.notes_unarchived
 import com.skohscripts.kairos.ui.generated.resources.notes_to_task_desc
 import com.skohscripts.kairos.ui.generated.resources.notes_needs_text
 import com.skohscripts.kairos.ui.generated.resources.note_image_limit
@@ -118,8 +124,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Notes (docs/spec/notes-capture.md) : capture libre en amont de « À
  * traiter ». Un seul champ, Ctrl+Entrée capture ; les notes en attente, la
- * plus récente en tête, avec « → Tâche », modifier, archiver, supprimer ;
- * « Traité / archivé » replié, avec le lien vers la tâche créée. Depuis 4.6.0, jusqu'à quatre images par note
+ * plus récente en tête, avec « → Tâche », modifier, archiver (et « Annuler » dans le message), supprimer ;
+ * « Traité / archivé » replié, avec le lien vers la tâche créée tant qu'elle existe, « Désarchiver » sinon. Depuis 4.6.0, jusqu'à quatre images par note
  * (docs/spec/notes-images.md) : ajoutées à la capture et à l'édition, en vignettes, ouvertes dans la visionneuse. Et jusqu'à
  * quatre notes vocales (docs/spec/notes-vocales.md) : enregistrées à la capture et à l'édition, écoutées sous la note.
  */
@@ -130,6 +136,12 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
     val snapshot by repository.personalSnapshot.collectAsState()
     val scope = rememberCoroutineScope()
     val messages = LocalMessages.current
+    val undo = LocalUndoMessages.current
+    // « Annuler » peut être joué après qu'on a quitté Notes : son action se lance dans la portée de la coquille.
+    val shellScope = LocalShellScope.current ?: scope
+    // Les tâches de toute la base, pas de la vue Perso : celle d'une note a pu passer dans l'espace Équipe (notes-capture.md R11).
+    val everything by repository.snapshot.collectAsState()
+    val taskIds = remember(everything.tasks) { everything.tasks.mapTo(HashSet()) { it.id } }
     val open = snapshot.notes.filter { it.status == NoteStatus.OPEN }.sortedByDescending { it.createdAt }
     val done = snapshot.notes.filter { it.status == NoteStatus.ARCHIVED }.sortedByDescending { it.createdAt }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
@@ -193,7 +205,15 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
                             }
                         }) { Text(stringResource(Res.string.notes_to_task)) }
                         KairosTextButton(onClick = { editing = note }) { Text(stringResource(Res.string.action_edit)) }
-                        KairosTextButton(onClick = { scope.launch { repository.archiveNote(note.id) } }) { Text(stringResource(Res.string.notes_archive)) }
+                        KairosTextButton(onClick = {
+                            scope.launch {
+                                repository.archiveNote(note.id)
+                                // Archiver ne disait rien : un toucher par erreur ressemblait à une suppression (issue #376).
+                                undo(getString(Res.string.notes_archived), getString(Res.string.action_revert)) {
+                                    shellScope.launch { repository.unarchiveNote(note.id) }
+                                }
+                            }
+                        }) { Text(stringResource(Res.string.notes_archive)) }
                         KairosRowIconButton(KairosIcons.Delete, stringResource(Res.string.action_delete), onClick = { deleting = note })
                     }
                 }
@@ -219,8 +239,16 @@ fun NotesScreen(services: AppServices, onOpenTasks: () -> Unit) {
                     items(done, key = { "done-${it.id}" }) { note ->
                         val images = imagesOf[note.id].orEmpty()
                         NoteRow(note, images, audiosOf[note.id].orEmpty(), players, muted = true, onOpen = { view(images, it) }) {
-                            if (note.convertedTaskId != null) {
+                            // Liée à une tâche qui existe : le lien, et la note reste archivée. Sinon elle peut revenir en attente.
+                            if (note.convertedTaskId != null && note.convertedTaskId in taskIds) {
                                 KairosTextButton(onClick = onOpenTasks) { Text(stringResource(Res.string.notes_see_task)) }
+                            } else {
+                                KairosTextButton(onClick = {
+                                    scope.launch {
+                                        // Elle reprend sa place par date de capture, peut-être hors de l'écran : le message dit où elle est.
+                                        if (repository.unarchiveNote(note.id)) messages(getString(Res.string.notes_unarchived))
+                                    }
+                                }) { Text(stringResource(Res.string.notes_unarchive)) }
                             }
                         }
                     }
