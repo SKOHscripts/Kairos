@@ -700,6 +700,7 @@ class KairosRepositoryTest {
         assertEquals(2, repo.snapshot.value.workSessions.size)
     }
 
+    /** notes-capture R2, R5, R7: a note is stored trimmed, edited, turned into a task that it is linked to, archived and deleted. */
     @Test
     fun notesAreCapturedEditedConvertedArchivedAndDeleted() = runTest {
         val repo = empty()
@@ -725,6 +726,43 @@ class KairosRepositoryTest {
         assertEquals(com.skohscripts.kairos.core.model.NoteStatus.ARCHIVED, repo.snapshot.value.notes.single { it.id == other.id }.status)
         repo.deleteNote(other.id)
         assertEquals(1, repo.snapshot.value.notes.size)
+    }
+
+    /** notes-capture R12: an archived note comes back waiting, unless the task it became still exists. */
+    @Test
+    fun anArchivedNoteComesBackUnlessItsTaskStillExists() = runTest {
+        val open = com.skohscripts.kairos.core.model.NoteStatus.OPEN
+        val archived = com.skohscripts.kairos.core.model.NoteStatus.ARCHIVED
+        var at = now
+        val moving = object : Clock {
+            override fun now() = at
+        }
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        val repo = KairosRepository.open(KairosStore.open(driver), examples, moving, timeZone = TimeZone.UTC).also { it.replaceAll(KairosSnapshot()) }
+        repo.createNote("Idée")
+        val plain = repo.snapshot.value.notes.single()
+        // Une note en attente n'a rien à défaire ; une note inconnue non plus.
+        assertTrue(!repo.unarchiveNote(plain.id))
+        assertTrue(!repo.unarchiveNote(plain.id + 100))
+        repo.archiveNote(plain.id)
+        assertEquals(archived, repo.snapshot.value.notes.single().status)
+        at = Instant.parse("2026-09-28T07:05:00Z")
+        assertTrue(repo.unarchiveNote(plain.id))
+        val back = repo.snapshot.value.notes.single()
+        assertEquals(open to null, back.status to back.convertedTaskId)
+        assertEquals(plain.createdAt to at, back.createdAt to back.updatedAt)
+
+        // Convertie : tant que la tâche existe, la note reste archivée et liée.
+        val taskId = assertNotNull(repo.convertNote(plain.id))
+        assertTrue(!repo.unarchiveNote(plain.id))
+        val linked = repo.snapshot.value.notes.single()
+        assertEquals(archived to taskId, linked.status to linked.convertedTaskId)
+        // La tâche supprimée, la note revient sans son lien, et peut redevenir une tâche.
+        repo.deleteTask(taskId)
+        assertTrue(repo.unarchiveNote(plain.id))
+        val free = repo.snapshot.value.notes.single()
+        assertEquals(open to null, free.status to free.convertedTaskId)
+        assertNotNull(repo.convertNote(plain.id))
     }
 
     /** export-import R7: a title is capped at entry, so the export imports again. */

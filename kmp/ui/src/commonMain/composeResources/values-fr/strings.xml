@@ -401,6 +401,9 @@
     <string name="notes_to_task">→ Tâche</string>
     <string name="notes_to_task_desc">Convertir en tâche (elle arrive « À traiter »)</string>
     <string name="notes_archive">Archiver</string>
+    <string name="notes_archived">Note archivée.</string>
+    <string name="notes_unarchive">Désarchiver</string>
+    <string name="notes_unarchived">Note remise dans la liste.</string>
     <string name="notes_edit_title">Modifier la note</string>
     <string name="notes_delete_title">Supprimer cette note ?</string>
     <string name="notes_delete_body">Elle sera supprimée définitivement.</string>

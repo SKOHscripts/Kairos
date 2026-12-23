@@ -399,6 +399,9 @@
     <string name="notes_to_task">→ Attività</string>
     <string name="notes_to_task_desc">Trasforma in attività (arriva in «Da elaborare»)</string>
     <string name="notes_archive">Archivia</string>
+    <string name="notes_archived">Nota archiviata.</string>
+    <string name="notes_unarchive">Annulla archiviazione</string>
+    <string name="notes_unarchived">Nota di nuovo nell’elenco.</string>
     <string name="notes_edit_title">Modifica la nota</string>
     <string name="notes_delete_title">Eliminare questa nota?</string>
     <string name="notes_delete_body">Verrà eliminata definitivamente.</string>

@@ -399,6 +399,9 @@
     <string name="notes_to_task">→ Tarea</string>
     <string name="notes_to_task_desc">Convertir en tarea (llega a «Por procesar»)</string>
     <string name="notes_archive">Archivar</string>
+    <string name="notes_archived">Nota archivada.</string>
+    <string name="notes_unarchive">Desarchivar</string>
+    <string name="notes_unarchived">Nota de nuevo en la lista.</string>
     <string name="notes_edit_title">Editar la nota</string>
     <string name="notes_delete_title">¿Eliminar esta nota?</string>
     <string name="notes_delete_body">Se eliminará definitivamente.</string>

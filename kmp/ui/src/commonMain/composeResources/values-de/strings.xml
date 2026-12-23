@@ -399,6 +399,9 @@
     <string name="notes_to_task">→ Aufgabe</string>
     <string name="notes_to_task_desc">In eine Aufgabe umwandeln (sie landet unter „Zu bearbeiten“)</string>
     <string name="notes_archive">Archivieren</string>
+    <string name="notes_archived">Notiz archiviert.</string>
+    <string name="notes_unarchive">Archivierung aufheben</string>
+    <string name="notes_unarchived">Notiz wieder in der Liste.</string>
     <string name="notes_edit_title">Notiz bearbeiten</string>
     <string name="notes_delete_title">Diese Notiz löschen?</string>
     <string name="notes_delete_body">Sie wird endgültig gelöscht.</string>

@@ -63,7 +63,8 @@ champ de texte libre, aucune priorité ni échéance à choisir sur le moment
 **« → Tâche »** la convertit : la première ligne devient le titre, le reste la
 description, et la tâche arrive dans « À traiter ». La note est archivée,
 jamais perdue. Une note peut aussi être modifiée, archivée sans suite ou
-supprimée.
+supprimée. Une note archivée revient : « Annuler » juste après l’avoir
+archivée, ou « Désarchiver » plus tard, dans « Traité / archivé ».
 
 - **Partager vers Kairos** (Android) : partage un article, un lien ou un texte
   depuis n’importe quelle appli et choisis Kairos. Il devient aussitôt une note,
