@@ -89,6 +89,9 @@ good (#376). Since 4.10.0 an archived note returns to the waiting notes, right a
   converting a note that is gone or already archived, unarchiving a note that is waiting or whose task exists, and
   "Undo" on a note deleted since all do nothing, without a message.
 - **The task of an archived note sits in the Team space**: it still exists, so the note keeps its link.
+- **"Unarchive" while "Note archived." is still on screen**: the note comes back at once; the message stays until
+  its time is up, its "Undo" then does nothing, and "Note back in the list." follows it, since the shell shows its
+  messages one after the other (`navigation-theme.md`).
 
 ### Non-functional requirements
 
