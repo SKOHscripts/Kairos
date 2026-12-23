@@ -353,6 +353,12 @@ On choisit le numéro d'après ce que la version **contient depuis la dernière 
   version publiée, au format de Release Please, et met `.release-please-manifest.json` et `version.txt` à cette version ;
   puis « Kairos tag », qui passe la PR de release en `autorelease: tagged` et débloque Release Please. Pour l'éviter :
   attendre que la PR de release porte le titre de la version de `main` avant de la fusionner.
+- **Commits absents de la PR de release** (2026-12-23, `4.10.0`, #378) : deux commits `feat` écrits avant le commit de
+  release de la 4.9.0 et fusionnés après lui n'y figuraient pas (cause probable : Release Please parcourt l'historique
+  par date et s'arrête à la dernière release). Ni la PR ni `CHANGELOG.md` ne se retouchent à la main : un commit suivant
+  porte les lignes manquantes au bas de son message, chacune précédée d'une ligne vide et écrite comme un sujet
+  (`feat(theme): … [#316]`) ; Release Please lit plusieurs messages conventionnels dans un même commit. Avant de
+  fusionner la PR de release, comparer ses lignes à `git log v<version précédente>..main`.
 - **Release GitHub** (`kmp-release.yml`, job `release`) : notes = la section de `CHANGELOG.md` pour ce tag, extraite par
   `awk` d'une copie partielle du dépôt (`body_path`) ; sans section (build d'un ancien tag), les notes générées comme avant
   (`generate_release_notes`).
