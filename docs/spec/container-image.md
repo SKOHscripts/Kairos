@@ -66,7 +66,8 @@ application must say so (#360, done in `export-import.md`).
   system, no capability and no privilege escalation possible.
 - **R10.** When the image is inspected, it gives its source (`org.opencontainers.image.source`), its licence
   (`AGPL-3.0-or-later`) and its version.
-- **R11.** When a pull request changes the image or its workflow, the CI builds the web version of the branch, builds
+- **R11.** When a pull request changes the image, its workflow, the web version (`kmp/webApp/`), the versions of the
+  dependencies (`kmp/gradle/libs.versions.toml`: a Compose update, `web-fonts.md` R3) or `image_tags.py`, the CI builds the web version of the branch, builds
   both images, starts them, checks R2 to R4 and R9 in a headless Chromium (amd64) and by HTTP (arm64, under QEMU), and
   publishes nothing.
 - **R12.** When the user reads the Install page of the site, or the feature card `self_hosted` ("Your own server
@@ -189,13 +190,19 @@ application must say so (#360, done in `export-import.md`).
   4. *Publication*: `docker/login-action` to GHCR with the workflow token, then one `docker buildx build --platform
      linux/amd64,linux/arm64 --push` with every tag.
   Triggers: `workflow_call` (from the release), `workflow_dispatch`, `push` to `main` on `packaging/docker/**`,
-  `pull_request` on `packaging/docker/**` and the workflow.
+  `pull_request` on `packaging/docker/**`, the workflow, `kmp/webApp/**`, `kmp/gradle/libs.versions.toml` and
+  `kmp/tools/image_tags.py`.
 - **Release** (`kmp-release.yml`): job `image`, after `release`, on a tag only, calls `kmp-image.yml` with the version and
   `packages: write`.
 - **Dependabot** (`.github/dependabot.yml`): the `docker` ecosystem in `/packaging/docker`, weekly.
 - **Check script** (`packaging/docker/check-image.cjs`): opens the page, waits for the loading block of `index.html` to
-  go, waits up to 60 s for `kairos.json` in OPFS, writes a witness file, reloads, checks both files and the number of
-  tasks, and fails on any request whose origin is not the container's, or on a storage error in the console.
+  go, waits up to 60 s for `kairos.json` in OPFS, types a task in the first-task dialog (the fonts, `web-fonts.md`),
+  writes a witness file, reloads, checks both files and the number of tasks, and fails on any request whose origin is
+  not the container's, or on a storage error in the console; then it opens the page under a name other than
+  `localhost` and with a storage that refuses its call (`export-import.md` R19, R20). Compose draws in a canvas: the
+  script finds the buttons and the fields in the accessibility elements that Compose puts in the page (a text, or the
+  identifier `edit-field-TITLE`), and clicks at their place. A script injected before the page's own records what the
+  application asks through `window.fetch` and which files it writes through `KairosWeb.opfsWrite`.
 - **Card** (`FeatureCatalog.kt`): `self_hosted`, after `web_version`, icon `Web`, opens Settings → Data, `since = "4.9.0"`,
   `platforms = setOf(Platform.WEB)`; its bullet in "Features in detail" and its line in "Feature list" of both features
   pages; `README_FEATURES` links them.
@@ -256,6 +263,9 @@ None: the container stores nothing.
   with its tests rather than lines of shell in the workflow. A beta never counts as newer.
 - **`Vary` with `gzip_proxied any`** (2026-12-24, #371): a proxy that keeps answers would otherwise give the compressed
   one to a client that did not ask for it.
+- **The check drives the canvas through the accessibility elements** (2026-12-24, #371): a click at fixed coordinates
+  would break at the first change of layout. Those elements are complete while a dialog is open; once it closes,
+  Compose 1.12 leaves them empty, so the check does everything it needs inside the first-task dialog.
 
 ### Open questions
 

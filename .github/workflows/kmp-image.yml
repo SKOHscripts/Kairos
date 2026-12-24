@@ -5,8 +5,9 @@
 #   X.Y et latest pour une version finale, tant qu'aucune version finale plus récente n'existe (R6, image_tags.py).
 # - Sur main, quand packaging/docker change (nouvelle empreinte de la base proposée par Dependabot) : l'image de la
 #   dernière version finale est reconstruite et republiée avec les mêmes étiquettes, si elle a déjà été publiée (R8).
-# - Sur une pull request qui touche packaging/docker ou ce fichier : la version web construite depuis la branche,
-#   l'image construite et essayée, rien de publié.
+# - Sur une pull request qui touche packaging/docker, ce fichier, la version web (kmp/webApp) ou les versions des
+#   dépendances (Compose : la garde des polices est à revérifier à chaque mise à jour, web-fonts.md R3) : la version web
+#   construite depuis la branche, l'image construite et essayée, rien de publié.
 # - À la main : une version donnée (vide : la dernière finale), essayée puis publiée.
 name: Kairos image
 
@@ -27,7 +28,12 @@ on:
     branches: [main]
     paths: ["packaging/docker/**"]
   pull_request:
-    paths: ["packaging/docker/**", ".github/workflows/kmp-image.yml"]
+    paths:
+      - "packaging/docker/**"
+      - ".github/workflows/kmp-image.yml"
+      - "kmp/webApp/**"
+      - "kmp/gradle/libs.versions.toml"
+      - "kmp/tools/image_tags.py"
 
 permissions:
   contents: read
