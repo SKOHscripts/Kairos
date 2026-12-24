@@ -263,6 +263,11 @@ None: the container stores nothing.
   with its tests rather than lines of shell in the workflow. A beta never counts as newer.
 - **`Vary` with `gzip_proxied any`** (2026-12-24, #371): a proxy that keeps answers would otherwise give the compressed
   one to a client that did not ask for it.
+- **Caddy stays on its moving tag `caddy:2-alpine` in `compose.https.yaml`** (2026-12-24, #371; pinning it by digest
+  like the base image was considered). The base image is rebuilt and republished by this repository when its digest
+  moves; the Caddy of the example runs on the self-hoster's machine, where a pinned digest would never move again:
+  `docker compose pull` would stop updating the one component that faces the Internet. The same file leaves Kairos
+  itself on `latest`, for the same reason.
 - **The check drives the canvas through the accessibility elements** (2026-12-24, #371): a click at fixed coordinates
   would break at the first change of layout. Those elements are complete while a dialog is open; once it closes,
   Compose 1.12 leaves them empty, so the check does everything it needs inside the first-task dialog.
