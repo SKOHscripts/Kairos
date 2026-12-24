@@ -76,6 +76,12 @@ sealed interface LinkedFileState {
      */
     data object InsecurePage : LinkedFileState
 
+    /**
+     * Version web sur une page sûre dont le navigateur refuse pourtant le stockage privé (fenêtre de navigation privée de
+     * Firefox : la fonction existe, son appel est refusé) : rien ne sera gardé, rien n'est écrit (docs/spec/export-import.md R20).
+     */
+    data object StorageRefused : LinkedFileState
+
     /** L'enregistrement dans le navigateur a échoué (espace plein, stockage refusé). */
     data class SaveFailed(val detail: String) : LinkedFileState
 
@@ -90,6 +96,21 @@ sealed interface LinkedFileState {
 
     /** Écrire dans le fichier lié a échoué (dossier disparu, accès retiré) ; les données restent dans la base. */
     data class WriteFailed(val name: String) : LinkedFileState
+
+    /** Vrai sur une page web où le navigateur ne garde rien ([InsecurePage], [StorageRefused]) : un seul bandeau le dit. */
+    val keepsNothing: Boolean get() = this == InsecurePage || this == StorageRefused
+
+    companion object {
+        /**
+         * L'état d'une page web d'après la réponse du navigateur (`storageState` de kairos-web.js : « ok », « insecure »,
+         * « refused ») ; null quand la page garde ses données, et pour toute autre réponse.
+         */
+        fun ofPage(answer: String): LinkedFileState? = when (answer) {
+            "insecure" -> InsecurePage
+            "refused" -> StorageRefused
+            else -> null
+        }
+    }
 }
 
 /** Empreinte d'un texte écrit dans le fichier lié : longueur et FNV-1a 64 bits, en hexadécimal. Pas de cryptographie : on compare. */

@@ -143,6 +143,7 @@
     <string name="web_authorize">Consenti l’accesso</string>
     <string name="web_save_failed">Il salvataggio nel browser non è riuscito: %1$s. Esporta i tuoi dati.</string>
     <string name="web_insecure_page">Questa pagina non è servita in HTTPS: il browser qui non conserva nulla, e ciò che inserisci si perde quando la ricarichi o la chiudi. Apri Kairos in HTTPS, oppure all’indirizzo http://localhost sul computer che lo serve.</string>
+    <string name="web_storage_refused">Il browser rifiuta di conservare qualsiasi cosa in questa pagina, come in una finestra privata: ciò che inserisci si perde quando la ricarichi o la chiudi. Apri Kairos in una finestra normale.</string>
     <string name="linked_intro">Kairos può tenere aggiornata una copia dei tuoi dati in un file a tua scelta, per esempio in una cartella Syncthing o Nextcloud. Ogni dispositivo che lo apre lo unisce ai propri dati.</string>
     <string name="linked_unlink">Scollega</string>
     <string name="linked_overwrite">Sovrascrivi</string>

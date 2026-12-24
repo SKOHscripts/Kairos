@@ -177,9 +177,17 @@
       names.sort().reverse();
       for (const old of names.slice(keep)) await dir.removeEntry(old);
     },
-    // Stockage privé disponible ? Faux sur une page en HTTP simple hors localhost (docs/spec/export-import.md R19).
-    secureStorage() {
-      return !!(window.isSecureContext && navigator.storage && typeof navigator.storage.getDirectory === "function");
+    // Stockage privé de la page (docs/spec/export-import.md R19, R20) : "ok" ; "insecure" sur une page en HTTP simple hors
+    // localhost (ni contexte sécurisé, ni OPFS) ; "refused" quand la fonction existe mais que le navigateur refuse son appel
+    // (fenêtre de navigation privée de Firefox). Seul l'appel lui-même le dit : on le tente, sans rien écrire.
+    async storageState() {
+      if (!(window.isSecureContext && navigator.storage && typeof navigator.storage.getDirectory === "function")) return "insecure";
+      try {
+        await navigator.storage.getDirectory();
+        return "ok";
+      } catch (e) {
+        return "refused";
+      }
     },
     async persist() {
       try {
