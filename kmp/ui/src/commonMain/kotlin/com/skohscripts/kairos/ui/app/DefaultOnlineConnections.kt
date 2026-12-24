@@ -12,6 +12,7 @@ import com.skohscripts.kairos.core.connections.TaskConnectionRole
 import com.skohscripts.kairos.data.ExportCodec
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.ui.generated.resources.Res
+import com.skohscripts.kairos.ui.generated.resources.app_name
 import com.skohscripts.kairos.ui.generated.resources.task_untitled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,10 @@ class DefaultOnlineConnections(
     override val browser: Boolean = false,
     /** Titre d'une tâche reçue sans titre (docs/spec/taches-caldav.md R16), dans la langue de l'application. */
     untitled: suspend () -> String = { getString(Res.string.task_untitled) },
+    /** Nom de la liste qu'un miroir crée (docs/spec/caldav-task-mirror.md R3) : celui de l'application. */
+    private val mirrorListName: suspend () -> String = { getString(Res.string.app_name) },
+    /** Les 8 chiffres hexadécimaux de l'adresse d'une liste créée (`kairos-<8 chiffres>/`), tirés au hasard. */
+    private val mirrorSlug: () -> String = { kotlin.random.Random.nextBytes(4).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') } },
 ) : OnlineConnections {
     private val gate = OnlineGate(http, repository)
     private val caldav = CalDavClient(gate)
@@ -234,8 +239,9 @@ class DefaultOnlineConnections(
         is CalDavSignIn.Saved -> CalDavAccount.fromJson(secrets.get("account:${signIn.key}"))
     }
 
-    /** Adresses des listes déjà reliées à une boîte de réception de cet appareil. */
-    private fun usedTaskLists(): Set<String> = taskConnections.value.mapNotNullTo(HashSet()) { secrets.get(TaskConnectionSync.urlKey(it.id)) }
+    /** Adresses des listes déjà reliées à une connexion de tâches de cet appareil ; [role] : de ce rôle seulement. */
+    private fun usedTaskLists(role: TaskConnectionRole? = null): Set<String> =
+        taskConnections.value.filter { role == null || it.role == role }.mapNotNullTo(HashSet()) { secrets.get(TaskConnectionSync.urlKey(it.id)) }
 
     override suspend fun savedCalDavAccounts(): List<SavedCalDavAccount> = mutations.withLock {
         val seen = HashSet<Pair<String, String>>()
@@ -247,11 +253,16 @@ class DefaultOnlineConnections(
         }
     }
 
-    override suspend fun discoverTaskLists(signIn: CalDavSignIn): TaskListsResult {
+    override suspend fun discoverTaskLists(signIn: CalDavSignIn): TaskListsResult = discoverLists(signIn, allowEmpty = false)
+
+    override suspend fun discoverMirrorLists(signIn: CalDavSignIn): TaskListsResult = discoverLists(signIn, allowEmpty = true)
+
+    private suspend fun discoverLists(signIn: CalDavSignIn, allowEmpty: Boolean): TaskListsResult {
         val account = resolve(signIn) ?: return TaskListsResult.Failed(com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET, null)
         return try {
-            when (val found = withTimeout(120_000) { caldav.discover(account, tasks = true) }) {
-                is CalDavClient.Discovery.Found -> TaskListsResult.Found(found.host, found.calendars, usedTaskLists())
+            when (val found = withTimeout(120_000) { caldav.discover(account, tasks = true, allowEmpty = allowEmpty) }) {
+                is CalDavClient.Discovery.Found ->
+                    TaskListsResult.Found(found.host, found.calendars, usedTaskLists(), usedTaskLists(TaskConnectionRole.MIRROR), found.home)
                 is CalDavClient.Discovery.Failed -> TaskListsResult.Failed(found.error, found.host, found.detail)
             }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
@@ -277,7 +288,8 @@ class DefaultOnlineConnections(
     override suspend fun addInbox(signIn: CalDavSignIn, host: String, preview: InboxPreview, takeExisting: Boolean): Long? {
         val id = mutations.withLock {
             val open = preview.open ?: return null
-            // Une liste, une boîte de réception : une seconde lirait les mêmes tâches et les créerait en double.
+            // Une liste, une boîte de réception : une seconde lirait les mêmes tâches et les créerait en double. Et jamais la
+            // liste d'un miroir : Kairos y relirait ce qu'il publie.
             if (preview.list.url in usedTaskLists()) return null
             val account = resolve(signIn) ?: return null
             val instant = now()
@@ -320,6 +332,111 @@ class DefaultOnlineConnections(
             connection?.account?.takeIf { accountUnused(it, exceptTask = connectionId) }?.let { secrets.delete("account:$it") }
             repository.removeTaskConnection(connectionId)
         }
+    }
+
+    // --- Miroir de tâches (docs/spec/caldav-task-mirror.md) -----------------------------------------------------------
+
+    private fun failed(error: com.skohscripts.kairos.core.connections.ConnectionError, detail: String? = null) = MirrorResult.Failed(error, detail)
+
+    override suspend fun addMirror(signIn: CalDavSignIn, found: TaskListsResult.Found, target: MirrorTarget, withDescriptions: Boolean): MirrorResult {
+        val account = resolve(signIn) ?: return failed(com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET)
+        // Les objets d'une liste déjà publiée par Kairos : ils entrent dans l'état du miroir, à réécrire ou à effacer (R4).
+        var taken = emptySet<String>()
+        val list: CalDavCalendar = try {
+            when (target) {
+                MirrorTarget.Create -> when (val created = withTimeout(60_000) { caldav.createList(account, found.host, found.home, mirrorSlug(), mirrorListName()) }) {
+                    is CalDavClient.Created.Done -> created.list
+                    // Le serveur a répondu non (R18) ; sans réponse, c'est une panne de transport, avec son texte.
+                    is CalDavClient.Created.Failed -> return if (created.status != null) MirrorResult.NotCreated else failed(created.error, created.detail)
+                }
+                is MirrorTarget.Existing -> {
+                    if (target.list.url in usedTaskLists(TaskConnectionRole.INBOX)) return MirrorResult.Inbox
+                    if (target.list.url in usedTaskLists()) return failed(com.skohscripts.kairos.core.connections.ConnectionError.UNSUPPORTED)
+                    when (val names = withTimeout(60_000) { caldav.objectNames(account, found.host, target.list) }) {
+                        is CalDavClient.Names.Failed -> return failed(names.error, names.detail)
+                        is CalDavClient.Names.Found -> {
+                            if (!names.names.all(com.skohscripts.kairos.core.connections.TaskMirror::isOwnName)) return MirrorResult.NotEmpty
+                            taken = names.names.toSet()
+                            target.list
+                        }
+                    }
+                }
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            return failed(com.skohscripts.kairos.core.connections.ConnectionError.OFFLINE)
+        }
+        val id = mutations.withLock {
+            if (list.url in usedTaskLists()) return failed(com.skohscripts.kairos.core.connections.ConnectionError.UNSUPPORTED)
+            val saved = (signIn as? CalDavSignIn.Saved)?.key
+            val key = saved ?: newAccountKey()
+            if (saved == null) secrets.put("account:$key", account.toJson())
+            var secretId: Long? = null
+            try {
+                repository.addTaskConnection(
+                    TaskConnection(0, TaskConnectionRole.MIRROR, list.name.ifBlank { found.host }, found.host, key, withDescriptions = withDescriptions),
+                    items = taken,
+                    beforeCommit = { id -> secretId = id; secrets.put(TaskConnectionSync.urlKey(id), list.url) },
+                )
+            } catch (e: Throwable) {
+                secretId?.let { secrets.delete(TaskConnectionSync.urlKey(it)) }
+                if (saved == null) secrets.delete("account:$key")
+                throw e
+            }
+        }
+        // Première publication (R6) : l'interface lit sur la ligne comment elle s'est passée.
+        taskSync.run(id, force = true)
+        return MirrorResult.Done(id)
+    }
+
+    override suspend fun setMirrorDescriptions(connectionId: Long, enabled: Boolean) {
+        mutations.withLock { repository.updateTaskConnection(connectionId) { it.copy(withDescriptions = enabled) } }
+    }
+
+    /** Le miroir [connectionId], l'adresse de sa liste et son compte ; nul si l'un manque. */
+    private fun mirror(connectionId: Long): Triple<TaskConnection, String, CalDavAccount>? {
+        val connection = taskConnections.value.firstOrNull { it.id == connectionId && it.role == TaskConnectionRole.MIRROR } ?: return null
+        val url = secrets.get(TaskConnectionSync.urlKey(connectionId)) ?: return null
+        val account = CalDavAccount.fromJson(secrets.get("account:${connection.account}")) ?: return null
+        return Triple(connection, url, account)
+    }
+
+    override suspend fun recreateMirrorList(connectionId: Long): MirrorResult {
+        val (connection, url, account) = mirror(connectionId) ?: return failed(com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET)
+        val created = try {
+            syncLock.withLock { withTimeout(60_000) { caldav.recreateList(connectionId, account, url, connection.name) } }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            return failed(com.skohscripts.kairos.core.connections.ConnectionError.OFFLINE)
+        }
+        if (created is CalDavClient.Created.Failed && created.status == null) return failed(created.error, created.detail)
+        // Créée, ou refusée par le serveur (elle existe peut-être de nouveau) : l'état repart vide et une publication dit ce
+        // qu'il en est. Si la liste est là, tout y est republié ; sinon la ligne garde son erreur.
+        mutations.withLock {
+            repository.resetMirror(connectionId)
+            repository.updateTaskConnection(connectionId) { it.copy(lastError = null, failures = 0, nextAttemptAt = null) }
+        }
+        taskSync.run(connectionId, force = true)
+        val error = taskConnections.value.firstOrNull { it.id == connectionId }?.lastError
+        return if (created is CalDavClient.Created.Failed && error != null) MirrorResult.NotCreated else MirrorResult.Done(connectionId)
+    }
+
+    override suspend fun removeMirror(connectionId: Long, deleteList: Boolean): MirrorResult {
+        if (deleteList) {
+            val (_, url, account) = mirror(connectionId) ?: return failed(com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET)
+            val deleted = try {
+                syncLock.withLock { withTimeout(60_000) { caldav.deleteList(connectionId, account, url) } }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                return failed(com.skohscripts.kairos.core.connections.ConnectionError.OFFLINE)
+            }
+            when (deleted) {
+                CalDavClient.Write.Done -> Unit
+                // Le serveur a répondu non : la connexion reste, pour ne pas laisser une liste que Kairos ne connaît plus.
+                is CalDavClient.Write.Refused -> return MirrorResult.NotDeleted
+                is CalDavClient.Write.Failed -> return if (deleted.status != null) MirrorResult.NotDeleted else failed(deleted.error, deleted.detail)
+                CalDavClient.Write.GateClosed -> return failed(com.skohscripts.kairos.core.connections.ConnectionError.UNSUPPORTED)
+            }
+        }
+        removeTaskConnection(connectionId)
+        return MirrorResult.Done(connectionId)
     }
 
     /** Sous le verrou des écritures : une purge lancée en arrière-plan ne supprime pas le secret d'un ajout en cours (écrit avant la ligne). */
