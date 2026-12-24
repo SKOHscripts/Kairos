@@ -21,7 +21,7 @@
   ],
   "packages": {
     ".": {
-      "release-as": "4.11.0"
+      "release-as": "4.12.0"
     }
   }
 }
