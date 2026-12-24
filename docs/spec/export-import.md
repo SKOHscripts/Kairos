@@ -10,11 +10,13 @@ every destination), `kmp/ui/.../guide/TipWatcher.kt` (`linkedFile`), `kmp/webApp
 the file and backup services of the desktop and Android (`DesktopServices.kt`, `AndroidServices.kt`, `MainActivity.kt`),
 `kmp/desktopApp/.../DesktopLinkedFile.kt`, `kmp/androidApp/.../AndroidLinkedFile.kt`. Tests: `KairosRepositoryTest`,
 `TeamIsolationTest`, `LearnedDurationsRepositoryTest`, `LinkedFileSyncTest`, `DesktopLinkedFileTest`, `LinkedFileUiTest`,
-`InsecurePageUiTest`, `StringsParityTest`._
+`ImportUiTest`, `InsecurePageUiTest`, `LinkedFileStateTest`, `StringsParityTest`, `kmp/tools/test_web_storage.py`,
+`packaging/docker/check-image.cjs` (the web version in Chromium)._
 
 Status: export and import implemented at milestone M1; linked file on the desktop and Android, "Unlink" and the guard
 against a change made elsewhere in 3.10.0 (#137, owner's choice of 2026-10-25), the guard replaced by the merge in 4.0.0
-(`synchronisation.md`); R19 (a page that cannot keep anything says so) implemented on 2026-12-21 for 4.9.0 (#360). This spec
+(`synchronisation.md`); R19 (a page that cannot keep anything says so) implemented on 2026-12-21 for 4.9.0 (#360); R20
+(a storage that the browser refuses, as in a private window, says so too) on 2026-12-24 for 4.11.0 (#371). This spec
 replaces the former `export-import.md` (old format, French).
 
 ## 1. Business need
@@ -79,6 +81,10 @@ Web version:
   `localhost`: no secure context, no OPFS), Kairos shows from startup, above every screen, a banner that says that nothing
   will be kept on this page and that it needs HTTPS or `localhost`; it saves nothing, and never shows the browser's raw
   error.
+- **R20.** When the web version is served on a secure page where the browser still refuses to keep anything (a private
+  window of Firefox: the storage function exists, its call is refused), Kairos shows the banner of R19 with a text of its
+  own, which says that the browser refuses to keep anything on this page, as a private window does, and to open Kairos
+  in a normal window; it saves nothing, and never shows the browser's raw error.
 
 Linked file, desktop and Android:
 
@@ -157,6 +163,10 @@ Indented UTF-8 JSON:
   as team data; the export of a database without a calendar does not change. An older version ignores them (imported
   slots read as manual ones, no badge). On import: unique identifiers, non-empty name, a `sourceId` of a calendar of the
   file, whole days in order; otherwise "unreadable".
+- **Online connections are not in the export**: neither the connections of the calendars (`connexions-en-ligne.md`) nor
+  the task inboxes and their memory (`taches-caldav.md` R8), nor the mirrors of tasks and what they published
+  (`caldav-task-mirror.md` R14). A received task is an ordinary task of the export. An
+  import "Replace" deletes the connections of the device with the rest (`taches-caldav.md` R9).
 - **Version 2** (Team space, `equipe.md` § Export): `members`, `absences` (milestone E2), `teamEvents` (log, E3),
   `teamScenarios` (E5) — an older reader of version 2 ignores the fields it does not know — and, on tasks,
   `progressPercent`, `startedOn`, `teamUid` (E3), `space` (`"team"`, written only for a team task), `assigneeId`,
@@ -213,9 +223,12 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - **Unreadable saved copy at the web start** (R8): an error screen; nothing is overwritten.
 - **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the file.
 - **Failed write** (R15): banner, the next write retries; never a crash.
-- **Page with no storage** (R19): nothing is saved, and the data and "À revoir" are not even tried; the file of the ICS
-  links is still tried at each change and its failure ignored, as on any page; "Import" still asks, then fails on its backup
-  (R2) and changes nothing; the Day view and the Data card show no other storage banner (the one of R19 is above them).
+- **Page with no storage** (R19, R20): nothing is saved, and the data and "À revoir" are not even tried; the file of the
+  ICS links is still tried at each change and its failure ignored, as on any page; "Import" still asks, then fails on its
+  backup (R2) and changes nothing; the Day view and the Data card show no other storage banner (the one of R19 or R20 is
+  above them).
+- **A browser that refuses its storage for another reason than a private window** (R20): the same banner; its text
+  names the private window as the usual case, not as the only one.
 
 ### Non-functional requirements
 
@@ -227,6 +240,7 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 ### Success criteria
 
 - R1: manual (the dialog of each platform); the date of the last export: `conseils.md`.
+- R2: `ImportUiTest::importingBacksUpThenReplacesEverything`, `ImportUiTest::withoutABackupNothingIsImported`.
 - R2, R18: `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst`.
 - R3: `equipe-echanges.md` and `connexions-externes.md` (their own tests).
 - R4: `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`,
@@ -238,8 +252,10 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone`.
 - R6: `TeamIsolationTest::soloExportIsByteIdentical`.
 - R7: `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports`.
-- R8 to R12: manual in Chromium (a task added survives a reload; the start and the Data card); the linked file itself goes
-  through the browser's pickers, which Playwright does not drive: checked by hand in Edge or Chrome.
+- R8: `packaging/docker/check-image.cjs`, run by `kmp-image.yml` (`container-image.md`): a task typed in the page is
+  saved in the browser, and is still there after a reload; the unreadable copy: manual.
+- R9 to R12: manual in Chromium (the start and the Data card); the linked file itself goes through the browser's pickers,
+  which Playwright does not drive: checked by hand in Edge or Chrome.
 - R13: `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`,
   `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace`; Android by hand (Syncthing folder and Nextcloud
   document provider).
@@ -254,7 +270,17 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - R19: `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewShowsTheBannerOnceAndNoRawError`; manual in Chromium on the built bundle: opened at
   the machine's address over plain HTTP, the banner shows on Home and on the Day view, light and dark, at 360 dp, without
   the browser's error nor the linked-file banner, and a reload starts again from the welcome (nothing kept); opened on
-  `localhost`, no banner, and a reload keeps the data (no welcome again) (checked on 2026-12-21).
+  `localhost`, no banner, and a reload keeps the data (no welcome again) (checked on 2026-12-21). The detection:
+  `LinkedFileStateTest::anInsecurePageKeepsNothing`, `LinkedFileStateTest::aPageThatKeepsItsDataHasNoSuchState`,
+  `kmp/tools/test_web_storage.py::WebStorageTest::test_plain_http_outside_localhost`,
+  `test_web_storage.py::WebStorageTest::test_a_page_that_keeps_its_data`, and `packaging/docker/check-image.cjs`: the page
+  opened in Chromium under a name other than `localhost` answers `insecure`, and Kairos does not try to write its data.
+- R20: `InsecurePageUiTest::aRefusedStorageSaysSoAboveEveryScreen`,
+  `InsecurePageUiTest::theDayViewOfARefusedStorageShowsNoRawError`, `LinkedFileStateTest::aRefusedStorageKeepsNothing`,
+  `test_web_storage.py::WebStorageTest::test_a_storage_that_the_browser_refuses`, and `packaging/docker/check-image.cjs`:
+  with a storage whose call is refused, the page answers `refused`, and Kairos does not try to write its data; manual in
+  Chromium on the built bundle, with that same refused storage: the banner shows on Home and on the Day view, without
+  the browser's error (checked on 2026-12-24). Firefox itself is not run: the checks refuse the call as it does.
 
 ### Out of scope / deferred
 
@@ -298,18 +324,20 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   fingerprint of the last text written, kept in IndexedDB with the handle, `linkRead` before `linkWrite`), at once, with
   no delay. An OPFS write failure → state `SaveFailed` (error banner); a linked file not allowed →
   `NeedsPermission(restore = false)`. `unlink` forgets the handle (`linkForget`).
-- **Start**: `KairosWeb.secureStorage()` first (R19: `window.isSecureContext` and `navigator.storage.getDirectory`); then
-  `navigator.storage.persist()` (limits eviction); reading the OPFS; if empty and the linked file is allowed, reading the
+- **Start**: `KairosWeb.storageState()` first (R19: `insecure` without `window.isSecureContext` or
+  `navigator.storage.getDirectory`; R20: otherwise the function is called, without writing anything, and the answer is
+  `refused` when the call fails, `ok` when it succeeds), which `LinkedFileState.ofPage` turns into `InsecurePage`,
+  `StorageRefused` or no state; then `navigator.storage.persist()` (limits eviction); reading the OPFS; if empty and the linked file is allowed, reading the
   file; the copy decoded (unreadable → failure to open, error screen); database opened; `replaceAll(copy or examples)`.
   If the OPFS is empty and the linked file waits for permission: state `NeedsPermission(restore = true)` and **no write**
   until the user allows it. Then the online calendar connections (ICS link) come back from their own OPFS file,
   `kairos-connections.json`, outside the copy and the export (`connexions-en-ligne.md` § Web); "À revoir" and the last
   merge from `kairos-sync.json`.
-- **Page with no storage** (R19): `WebLinkedStorage.start` with `secure = false` sets `LinkedFileState.InsecurePage` and
-  never sets `persisting`, so `persist` writes nothing (neither `kairos.json` nor `kairos-sync.json`).
-  `InsecurePageBanner` (`StorageBanner.kt`), placed by `AppShell` above the content of every destination with the other
-  shell banners, shows `web_insecure_page` in the error container with the `Warning` icon while the state is
-  `InsecurePage`; `StorageBanner` shows nothing for that state, so the message is never twice on a screen.
+- **Page with no storage** (R19, R20): `WebLinkedStorage.start` given one of those two states sets it and never sets
+  `persisting`, so `persist` writes nothing (neither `kairos.json` nor `kairos-sync.json`). `InsecurePageBanner`
+  (`StorageBanner.kt`), placed by `AppShell` above the content of every destination with the other shell banners, shows
+  `web_insecure_page` for `InsecurePage` and `web_storage_refused` for `StorageRefused`, in the error container with the
+  `Warning` icon; `StorageBanner` shows nothing for those states, so the message is never twice on a screen.
 - **Linked file** (`kairos-web.js`, File System Access API, Edge and Chrome): handle kept in IndexedDB (database
   `kairos`, store `handles`, key `linked-file`); `readwrite` permission checked (`queryPermission`) or asked
   (`requestPermission`, on a click).
@@ -347,8 +375,10 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   Android, only what waits for an answer (`NeedsConfirmation`, `Unreadable`, `WriteFailed`). "Open a Kairos file" then
   "Replace" goes through `replaceWithBackup`.
 - A neutral banner (`surfaceContainerHigh`) for a degradation, the error container for a failure (`SaveFailed`,
-  `Unreadable`, `WriteFailed`, and `InsecurePage` above every screen), as the charter's § Bannières says.
-- The tips (`TipWatcher`) count a file as linked for every state but `NotLinked`, `Unsupported` and `InsecurePage`.
+  `Unreadable`, `WriteFailed`, and `InsecurePage` and `StorageRefused` above every screen), as the charter's § Bannières
+  says.
+- The tips (`TipWatcher`) count a file as linked for every state but `NotLinked`, `Unsupported` and the two states of a
+  page that keeps nothing (`LinkedFileState.keepsNothing`).
 
 ### Data model and migrations
 
@@ -358,33 +388,36 @@ None: the export format is described in § Business rules and data; the link is 
 
 - `LinkedFileState`: `Unsupported` (no API), `NotLinked`, `Linked(name)`, `NeedsPermission(name, restore)`,
   `SaveFailed(detail)`, `WriteFailed(name)`, `NeedsConfirmation(name, summary)`, `Unreadable(name, reason)`,
-  `InsecurePage` (R19).
+  `InsecurePage` (R19), `StorageRefused` (R20); `keepsNothing` (true for those two), `LinkedFileState.ofPage(answer)`
+  (the state for an answer of `storageState`, or none).
 - `KairosWeb` (`kairos-web.js`, bound in `WebInterop.kt`): `opfsRead`, `opfsWrite`, `opfsBackup`, `persist`,
-  `secureStorage`, `download`, `downloadBase64`, `pickText`, `linkSupported`, `linkState`, `linkCreate`, `linkOpen`,
-  `linkAdopt`, `linkAuthorize`, `linkRead`, `linkWrite`, `linkForget`, `linkHashGet`, `linkHashSet`.
+  `storageState` (`ok`, `insecure` or `refused`), `download`, `downloadBase64`, `pickText`, `linkSupported`,
+  `linkState`, `linkCreate`, `linkOpen`, `linkAdopt`, `linkAuthorize`, `linkRead`, `linkWrite`, `linkForget`,
+  `linkHashGet`, `linkHashSet`.
 - Strings: `web_not_linked`, `web_unsupported`, `web_linked`, `web_restore`, `web_reauthorize`, `web_save_failed`,
-  `web_insecure_page`, `web_link_create`, `web_link_open`, `web_authorize`, `linked_intro`, `linked_unlink`,
-  `linked_write_failed`, `export_done`, `import_done`, `import_confirm_title`, `import_error_not_export`,
-  `import_error_too_new`, `import_error_corrupted`, `file_error`.
+  `web_insecure_page`, `web_storage_refused`, `web_link_create`, `web_link_open`, `web_authorize`, `linked_intro`,
+  `linked_unlink`, `linked_write_failed`, `export_done`, `import_done`, `import_confirm_title`,
+  `import_error_not_export`, `import_error_too_new`, `import_error_corrupted`, `file_error`.
 
 ### Traceability
 
 | Req. | Code | Tests |
 |------|------|-------|
 | R1 | `SettingsScreen.kt` (Data card); `FileService` of each platform | manual |
-| R2, R18 | `Replace.kt::replaceWithBackup`; `SettingsScreen.kt`; `StorageBanner.kt` | `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst` |
+| R2, R18 | `Replace.kt::replaceWithBackup`; `SettingsScreen.kt`; `StorageBanner.kt` | `ImportUiTest::importingBacksUpThenReplacesEverything`, `ImportUiTest::withoutABackupNothingIsImported` (R2); `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst` |
 | R3 | `ExchangeDialogs.kt::readImportedFile`; `SettingsScreen.kt` | `equipe-echanges.md`, `connexions-externes.md` |
 | R4 | `ExportCodec.kt::decode` | `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`, `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`, `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport` |
 | R5 | `ExportCodec.kt` | `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`, `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`, `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`, `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone` |
 | R6 | `ExportCodec.kt` (format 1 without team data) | `TeamIsolationTest::soloExportIsByteIdentical` |
 | R7 | entry fields (title cap) | `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports` |
-| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | manual in Chromium, Edge or Chrome |
+| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); manual in Chromium, Edge or Chrome |
 | R13 | `LinkedFileSync.kt`; `StorageBanner.kt`; `SettingsScreen.kt` | `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`, `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace` |
 | R14 | `LinkedFileSync.kt` (`DEBOUNCE`, `flush`); `DesktopLinkedFile.kt` | `LinkedFileSyncTest::aBurstOfChangesGivesOneWriteAfterTheDelay`, `DesktopLinkedFileTest::writesReplaceTheFileInOneMoveAndLeaveNoTemporaryFile` |
 | R15 | `LinkedFileSync.kt`; `WebServices.kt` (`SaveFailed`); `StorageBanner.kt` | `LinkedFileSyncTest::aFailedWriteIsReportedThenRetried` |
 | R16 | `SavedLink`; `DesktopLinkedFile.kt`; `AndroidLinkedFile.kt`; `kairos-web.js` (IndexedDB) | `LinkedFileSyncTest::flushWritesAtOnceAndTheLinkIsFoundAgainAtStartup`, `DesktopLinkedFileTest::theLinkIsKeptNextToTheDatabaseAndForgotten` |
 | R17 | `LinkedFileSync.kt`; `WebServices.kt` (`pass`) | `LinkedFileUiTest::aFileWrittenByAnotherDeviceAsksBeforeMergingThenKeepsBothSides`, `LinkedFileSyncTest::anUnreadableFileIsRetriedThenReportedAndNeverWritten`, `LinkedFileSyncTest::aFileFromANewerVersionStopsAtOnce` |
-| R19 | `kairos-web.js` (`secureStorage`); `WebInterop.kt`; `WebServices.kt` (`start`); `LinkedStorage.kt` (`InsecurePage`); `StorageBanner.kt::InsecurePageBanner`; `AppShell.kt`; `TipWatcher.kt` | `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewShowsTheBannerOnceAndNoRawError`; manual in Chromium |
+| R19 | `kairos-web.js` (`storageState`); `WebInterop.kt`; `WebServices.kt` (`start`); `LinkedStorage.kt` (`InsecurePage`, `ofPage`, `keepsNothing`); `StorageBanner.kt::InsecurePageBanner`; `AppShell.kt`; `TipWatcher.kt` | `InsecurePageUiTest::aPageWithoutStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewShowsTheBannerOnceAndNoRawError`, `LinkedFileStateTest::anInsecurePageKeepsNothing`, `LinkedFileStateTest::aPageThatKeepsItsDataHasNoSuchState`, `kmp/tools/test_web_storage.py::WebStorageTest::test_plain_http_outside_localhost`, `test_web_storage.py::WebStorageTest::test_a_page_that_keeps_its_data`; `packaging/docker/check-image.cjs`; manual in Chromium |
+| R20 | `kairos-web.js` (`storageState`); `WebServices.kt` (`start`); `LinkedStorage.kt` (`StorageRefused`, `ofPage`, `keepsNothing`); `StorageBanner.kt::InsecurePageBanner`; the string `web_storage_refused` | `InsecurePageUiTest::aRefusedStorageSaysSoAboveEveryScreen`, `InsecurePageUiTest::theDayViewOfARefusedStorageShowsNoRawError`, `LinkedFileStateTest::aRefusedStorageKeepsNothing`, `test_web_storage.py::WebStorageTest::test_a_storage_that_the_browser_refuses`; `packaging/docker/check-image.cjs`; manual in Chromium |
 
 ### Decisions and pitfalls
 
@@ -411,6 +444,11 @@ None: the export format is described in § Business rules and data; the link is 
   presence of `navigator.storage.getDirectory` rather than by the protocol: `http://localhost` is a secure context and
   keeps its data. Alternative set aside: a dialog at startup, which would pile up with the welcome dialog (a page with no
   storage is a first launch at every load).
+- **A refused storage is found by calling it, and has a text of its own** (2026-12-24, #371): in a private window of
+  Firefox the page is a secure context and `navigator.storage.getDirectory` exists, so the detection of R19 saw nothing,
+  and the first save failed with the browser's `SecurityError` in the `SaveFailed` banner. Only the call tells; it writes
+  nothing. The text of R19 would be false there (the page is served over HTTPS), hence a second state and a second text
+  rather than one vague sentence for both. `SaveFailed` stays for what fails later (a full disk).
 
 ### Open questions
 

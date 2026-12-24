@@ -57,6 +57,7 @@ import com.skohscripts.kairos.ui.generated.resources.web_reauthorize
 import com.skohscripts.kairos.ui.generated.resources.web_restore
 import com.skohscripts.kairos.ui.generated.resources.web_insecure_page
 import com.skohscripts.kairos.ui.generated.resources.web_save_failed
+import com.skohscripts.kairos.ui.generated.resources.web_storage_refused
 import com.skohscripts.kairos.ui.generated.resources.web_unsupported
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import kotlinx.coroutines.launch
@@ -73,7 +74,7 @@ internal suspend fun importErrorMessage(e: ImportException): String = getString(
 )
 
 /**
- * Bandeau du fichier lié (docs/spec/export-import.md § Version web, docs/spec/synchronisation.md § Interface). Version web :
+ * Bandeau du fichier lié (docs/spec/export-import.md § Web version, docs/spec/synchronisation.md § Interface). Version web :
  * vue Jour seulement quand il y a quelque chose à faire ([showWhenLinked] faux), Réglages toujours. Bureau et Android : la
  * carte Données propose et montre le lien ; la vue Jour ne montre que le premier rapprochement à confirmer, un fichier
  * illisible ou une écriture en échec. Bandeau neutre (une dégradation n'est pas un danger), sauf les échecs, en conteneur
@@ -109,7 +110,7 @@ fun StorageBanner(services: AppServices, showWhenLinked: Boolean) {
     val unlinkAction = stringResource(Res.string.linked_unlink) to { scope.launch { storage.unlink() }; Unit }
     when (val s = state) {
         // Dit une seule fois, au-dessus de chaque écran (InsecurePageBanner) : jamais en double dans la vue Jour ou la carte Données.
-        LinkedFileState.InsecurePage -> return
+        LinkedFileState.InsecurePage, LinkedFileState.StorageRefused -> return
         LinkedFileState.Unsupported -> text = stringResource(Res.string.web_unsupported)
         LinkedFileState.NotLinked -> {
             // Bureau et Android : les données sont déjà dans un fichier ; on propose sans insister (carte Données seule).
@@ -217,14 +218,19 @@ fun StorageBanner(services: AppServices, showWhenLinked: Boolean) {
 }
 
 /**
- * Page web sans stockage privé (docs/spec/export-import.md R19) : au-dessus du contenu de chaque destination, dès le démarrage,
- * en conteneur d'erreur (un vrai échec : rien ne sera gardé), à la place de l'erreur brute du navigateur.
+ * Page web sans stockage privé (docs/spec/export-import.md R19, R20) : au-dessus du contenu de chaque destination, dès le
+ * démarrage, en conteneur d'erreur (un vrai échec : rien ne sera gardé), à la place de l'erreur brute du navigateur. Le texte dit
+ * la cause, donc le remède : une page hors HTTPS, ou un navigateur qui refuse le stockage (fenêtre de navigation privée).
  */
 @Composable
 fun InsecurePageBanner(services: AppServices, modifier: Modifier = Modifier) {
     val storage = services.linkedStorage ?: return
     val state by storage.state.collectAsState()
-    if (state != LinkedFileState.InsecurePage) return
+    val message = when (state) {
+        LinkedFileState.InsecurePage -> Res.string.web_insecure_page
+        LinkedFileState.StorageRefused -> Res.string.web_storage_refused
+        else -> return
+    }
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, modifier = modifier.fillMaxWidth()) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -232,7 +238,7 @@ fun InsecurePageBanner(services: AppServices, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Icon(KairosIcons.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(stringResource(Res.string.web_insecure_page), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -4,13 +4,14 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
-import com.skohscripts.kairos.core.connections.CalendarConnection
+import com.skohscripts.kairos.core.connections.Scheduled
 
 class ConnectionScheduler(context: Context) {
     private val scheduler = context.getSystemService(JobScheduler::class.java)
     private val service = ComponentName(context, SyncJobService::class.java)
 
-    fun apply(connections: List<CalendarConnection>) {
+    /** [connections] : calendriers en ligne et connexions de tâches (docs/spec/taches-caldav.md R7), la plus fréquente décide. */
+    fun apply(connections: List<Scheduled>) {
         val minutes = connections.asSequence().filter { it.syncEnabled }
             .mapNotNull { it.interval.minutes }.minOrNull()
         if (minutes == null) {

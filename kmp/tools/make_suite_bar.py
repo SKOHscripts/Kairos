@@ -144,7 +144,8 @@ def build(out):
     files.update(suite_bar.files())
     dump = lambda entries: json.dumps(entries, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
     files["search-index.json"] = dump(index)
-    # L'index de docs/ est celui du générateur, qui le tient lui-même dans le budget (docs-site R24 de wip).
+    # L'index de docs/ est celui du générateur, qui le coupe lui-même vers le budget, jamais sous 2 000 caractères
+    # par texte (docs-site R24 de wip) : seul l'index de la racine est tenu ici.
     if len(files["search-index.json"].encode()) > BUDGET:
         raise Errors([f"search-index.json : plus de {BUDGET} octets"])
     return files

@@ -18,7 +18,8 @@ rows, row actions, switch, cards), `kmp/ui/.../day/NowCard.kt` (`RunningCard`, t
 Status: specified on 2026-11-20 (owner's request), implemented in 4.3.0; the "Stop the timer" button pair (R13) and the
 judgement of the running card in dark implemented on 2026-12-18 for 4.8.0. Rewritten in the common format of the suite on
 2026-12-18. Default style of a new installation (R10) and check against the tokens of the suite (R14) implemented on
-2026-12-21 for 4.10.0. Ticket: #348 (R13), #316 (R10, R14); none for the style itself.
+2026-12-21 for 4.10.0. Dark greys moved from the pure black of iOS to the softer black of the suite (R3) on 2026-12-24
+for 4.11.0. Ticket: #348 (R13), #316 (R10, R14), #379 (R3 in dark); none for the style itself.
 
 ## 1. Business need
 
@@ -48,9 +49,10 @@ team space alike).
 - **R2.** When Cadran is chosen, Kairos combines it with the rest of the Appearance card: the **dark theme** (Cadran has its
   light and its dark), the **colour** (swatches, custom colour, system colours: in Cadran it is the accent colour) and the
   **text size**.
-- **R3.** When Cadran is active, Kairos paints the **backgrounds** in the greys of iOS: the page light grey (`#F2F2F7`) in
-  light and black in dark; cards, task rows, bars and menus white in light and very dark grey (`#1C1C1E`) in dark; dialogs
-  and fills follow the iOS greys. No tint of the chosen colour reaches the greys.
+- **R3.** When Cadran is active, Kairos paints the **backgrounds** in neutral greys: in light those of iOS, the page
+  light grey (`#F2F2F7`) and cards, task rows, bars and menus white; in dark the softer black of the suite theme, the
+  page `#18181B`, never pure black, and cards, task rows, bars and menus a step lighter (`#232327`); dialogs and fills
+  follow, each a step lighter again. No tint of the chosen colour reaches the greys.
 - **R4.** When Cadran is active, Kairos shows the **accent**, the chosen colour kept vivid (its hue and its chroma),
   darkened or lightened just enough to stay readable (at least 4.5:1 on its backgrounds), on links, buttons, the switched-on
   switch and the active tab; and the **reserved colours** of the charter, taken from the iOS system colours under the same
@@ -106,24 +108,25 @@ team space alike).
   tone 10 / 90, at a chroma capped at 32. A chroma out of the sRGB gamut is brought back into it.
 - **Reserved colours**: red `#FF3B30`, green `#34C759`, purple `#AF52DE` (iOS system colours, of which only hue and chroma
   are used).
-- **Greys** (fixed values, after the iOS system colours; light / dark):
+- **Greys** (fixed values: after the iOS system colours in light and for the texts; in dark, the backgrounds and the
+  separator are the softer set of the suite theme, § Decisions; light / dark):
 
   | Roles | Light | Dark | Use |
   |---|---|---|---|
-  | `background`, `surface` | `#F2F2F7` | `#000000` | page (iOS grouped background) |
-  | `surfaceContainerLowest` | `#FFFFFF` | `#000000` | |
-  | `surfaceContainerLow`, `surfaceContainer` | `#FFFFFF` | `#1C1C1E` | cards, task rows, bars, menus |
-  | `surfaceContainerHigh` | `#FFFFFF` | `#2C2C2E` | dialogs, sheets |
-  | `surfaceContainerHighest`, `surfaceVariant` | `#E5E5EA` | `#3A3A3C` | fills (chips, badges, segmented track) |
-  | `surfaceBright` / `surfaceDim` | `#FFFFFF` / `#E5E5EA` | `#2C2C2E` / `#000000` | |
+  | `background`, `surface` | `#F2F2F7` | `#18181B` | page (iOS grouped background in light) |
+  | `surfaceContainerLowest` | `#FFFFFF` | `#18181B` | |
+  | `surfaceContainerLow`, `surfaceContainer` | `#FFFFFF` | `#232327` | cards, task rows, bars, menus |
+  | `surfaceContainerHigh` | `#FFFFFF` | `#2F2F34` | dialogs, sheets |
+  | `surfaceContainerHighest`, `surfaceVariant` | `#E5E5EA` | `#3D3D42` | fills (chips, badges, segmented track) |
+  | `surfaceBright` / `surfaceDim` | `#FFFFFF` / `#E5E5EA` | `#2F2F34` / `#18181B` | |
   | `onSurface`, `onBackground` | `#000000` | `#FFFFFF` | label |
   | `onSurfaceVariant` | `#636366` | `#AEAEB2` | secondary label, readable variant |
   | `outline` | `#8A8A8E` | `#8E8E93` | outlines (fields) |
-  | `outlineVariant` | `#C6C6C8` | `#38383A` | opaque separator |
+  | `outlineVariant` | `#C6C6C8` | `#404046` | opaque separator |
   | `inverseSurface` / `inverseOnSurface` | `#1C1C1E` / `#FFFFFF` | `#F2F2F7` / `#000000` | running card ("Right now"), alert snackbar |
 
 - **The running card** keeps the inverse surface in both themes: a dark block on the light page, a light block (`#F2F2F7`)
-  on the black page. It is the one strong block that makes the running task impossible to miss (`docs/DESIGN_SYSTEM.md`,
+  on the dark page. It is the one strong block that makes the running task impossible to miss (`docs/DESIGN_SYSTEM.md`,
   rule 9). Its "Stop the timer" button is filled with the accent of the other theme (`inversePrimary`); its label (R13):
 
   | Style | Light | Dark |
@@ -159,7 +162,9 @@ team space alike).
   (`ui/.../theme/CadranThemeTest.kt::theAccentSeedFollowsTheThemeColor`, `CadranThemeTest.kt::theAccentKeepsTheSeedHue`);
   every check of R4 runs on each proposed colour in light and dark (`CadranThemeTest.kt`); the dark theme is seen on the
   `cadran-dark` and `cadran-settings-general-dark` captures of `--self-test`.
-- R3: the greys are the iOS ones whatever the seed (`CadranThemeTest.kt::greysAreTheIosOnesWhateverTheSeed`).
+- R3: the greys are the fixed ones whatever the seed, the dark page `#18181B` and its card `#232327`
+  (`CadranThemeTest.kt::greysAreTheIosOnesWhateverTheSeed`); the dark page is seen on the `cadran-dark` captures of
+  `--self-test`, at desktop and phone width.
 - R4: for each of the eight proposed colours, in light and dark: the accent, red, green and purple reach 4.5:1 on the page,
   the card and the dialog (`CadranThemeTest.kt::accentAndReservedColorsReadOnPageCardAndDialog`); the secondary text
   reaches 4.5:1 on the page, the card and the fill, the outline 3:1 on the page and the card, the text on the accent 4.5:1
@@ -387,6 +392,18 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
   (whose surfaces are tinted by the seed). The secondary text takes a readable variant (`#636366` / `#AEAEB2`), not iOS's
   `secondaryLabel` (60 % opacity, 3.5:1), because it must hold 4.5:1 even on fills (badges). Light outline `#8A8A8E`
   rather than iOS's `#8E8E93`: 3:1 on the grey page.
+- **In dark, the softer black of the suite, not the pure black of iOS** (2026-12-24, #379; owner's choice of 2026-12-22
+  among three sets drawn on the screens of the suite, SKOHscripts/wip#64). After the first real use of the suite in
+  dark, pure black read as too abrupt everywhere. The page goes from `#000000` to `#18181B`, and every background rises
+  with it to keep its step: card `#1C1C1E` to `#232327`, dialog `#2C2C2E` to `#2F2F34`, fill `#3A3A3C` to `#3D3D42`,
+  separator `#38383A` to `#404046`, which stays as visible on the lighter card. Texts, the outline and the inverse
+  surface do not move. With the ocean: card on page 1.13:1 (1.23:1 before), text on page 17.7:1, secondary text 7.1:1 on
+  the card and 4.9:1 on the fill, accent 7.7:1 on the page and 6.8:1 on the card; the checks of R4 pass for the eight
+  colours. Rejected: the page alone (`#121214`, the rest as before), which brings the cards too close to the page
+  (1.10:1); a darker set (`#121214` / `#1E1E21`), which still read as black. Kairos holds the values in Kotlin and the
+  suite in its tokens: the pin moves to wip 1.7.0 in the same change, or R14 fails. Nothing else held the old black: the
+  splash screen and the window background of Android, its system bars and the page of the web version while it loads
+  take the page of the Material style (`#121318` in dark), before any setting is read.
 - **Grey page, white blocks** (2026-11-20): Kairos paints the page in `background` / `surface` and its blocks (Settings
   cards, task rows, menus, bars, dialogs) in `surfaceContainer*`; in Material the blocks are darker than the page, in
   Cadran they are white on a grey page (the iOS grouped list). `surface` stays the page colour: what uses it (a blocked
@@ -427,7 +444,7 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
   accent from the vivid seed to Material's muted one.
 - **The running card stays `#F2F2F7` in dark** (#348, 2026-12-18, owner's standing answer: keep the inverse surface, judge
   on a dark capture, soften only the dark value if it glares). Judged on the `cadran-dark` capture: a light block on the
-  black page, the one strong block of the screen, which is what makes the running task impossible to miss. At desktop
+  black page of the time, the one strong block of the screen, which is what makes the running task impossible to miss. At desktop
   width it is a column about 320 dp wide; at phone width (360 dp) it spans the width like Material's own light running
   card in dark (`#E2E2E9` with the ocean), and it does not glare more than that one. Kept. A softer value (`#E5E5EA`) was rejected: the card's
   accent actions (`inversePrimary`, tone 45) would fall from 4.8:1 to 4.3:1 on it, and it would also change the alert

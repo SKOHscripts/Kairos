@@ -2,6 +2,12 @@ package com.skohscripts.kairos.data
 
 import com.skohscripts.kairos.core.connections.CalendarConnection
 import com.skohscripts.kairos.core.connections.ConnectionError
+import com.skohscripts.kairos.core.connections.RemoteTask
+import com.skohscripts.kairos.core.connections.MirrorPlan
+import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
+import com.skohscripts.kairos.core.connections.TaskMirror
+import com.skohscripts.kairos.core.connections.TaskInbox
 import com.skohscripts.kairos.core.team.exchange.ProposalState
 import com.skohscripts.kairos.core.team.exchange.ProposalDecision
 import com.skohscripts.kairos.core.model.ExchangeNote
@@ -128,6 +134,13 @@ class KairosRepository(
     private val personal = MutableStateFlow(KairosSnapshot())
     private val connectionState = MutableStateFlow<List<CalendarConnection>>(emptyList())
     val connections: StateFlow<List<CalendarConnection>> = connectionState.asStateFlow()
+    private val taskConnectionState = MutableStateFlow<List<TaskConnection>>(emptyList())
+
+    /** Les connexions de tâches CalDAV (docs/spec/taches-caldav.md), locales à l'appareil, triées par identifiant. */
+    val taskConnections: StateFlow<List<TaskConnection>> = taskConnectionState.asStateFlow()
+
+    /** `uid` déterministes des tâches nées dans l'écriture en cours ([captureInboxTasks]), lus puis vidés par [reconcileAfter]. */
+    private val bornUids = HashMap<Long, String>()
 
     /** Dernier état lu de la base : la base **complète** (export, sauvegardes, écrans d'équipe). */
     val snapshot: StateFlow<KairosSnapshot> = state.asStateFlow()
@@ -888,6 +901,132 @@ class KairosRepository(
             }
         }
         return restored
+    }
+
+    // --- Connexions de tâches CalDAV (docs/spec/taches-caldav.md) ---------------------------------------------------
+
+    /**
+     * Ajoute une connexion de tâches et rend son identifiant. [seen] : les `UID` retenus d'emblée (une boîte de réception ajoutée
+     * sans « Prendre aussi les tâches déjà présentes »). [beforeCommit] écrit les secrets de la ligne dans la transaction : s'il
+     * échoue, rien n'est écrit. Métadonnée locale : ni l'export ni le fichier lié ne changent.
+     */
+    suspend fun addTaskConnection(
+        connection: TaskConnection, seen: Set<String> = emptySet(), items: Set<String> = emptySet(), beforeCommit: ((Long) -> Unit)? = null,
+    ): Long {
+        var id = 0L
+        write(notifyOnlyIfChanged = true) {
+            queries.insertTaskConnection(
+                connection.role.name, connection.name, connection.host, connection.account,
+                if (connection.syncEnabled) 1L else 0L, connection.interval.name, now(), if (connection.withDescriptions) 1L else 0L,
+            )
+            id = queries.lastInsertedId().awaitAsOneOrNull() ?: error("task connection")
+            for (uid in seen) queries.insertInboxSeen(id, uid)
+            // Miroir d'une liste déjà publiée (docs/spec/caldav-task-mirror.md R4) : ses objets entrent dans l'état sans
+            // empreinte, le premier passage réécrit ceux qui sont à publier et efface les autres.
+            for (name in items) queries.upsertMirrorItem(id, name, "")
+            beforeCommit?.invoke(id)
+        }
+        return id
+    }
+
+    /** Les `UID` que la boîte de réception [connectionId] a déjà vus. */
+    suspend fun inboxSeen(connectionId: Long): Set<String> = mutex.withLock { queries.inboxSeen(connectionId).awaitAsList().toSet() }
+
+    /**
+     * Applique une lecture **complète et réussie** de la boîte de réception [connectionId], en une transaction
+     * (`TaskInbox.plan`, calculé ici sous le verrou d'écriture : une fusion ou une autre lecture ne passe pas entre le plan et
+     * son écriture). Chaque nouvelle tâche ouverte de [remote] naît dans l'espace Perso, sans points (elle arrive « À
+     * traiter »), avec l'identité `vtodo:<UID>` quand la base synchronise ; la mémoire retient les `UID` vus et oublie ceux qui
+     * ont quitté le serveur ; la ligne note le succès. [untitled] nomme une tâche sans titre. Sans effet si la connexion a
+     * disparu entre-temps. Rend le nombre de tâches créées.
+     */
+    suspend fun captureInboxTasks(connectionId: Long, remote: List<RemoteTask>, untitled: String, now: Instant): Int {
+        var created = 0
+        write(notifyOnlyIfChanged = true) {
+            val connection = taskConnections.value.firstOrNull { it.id == connectionId } ?: return@write
+            val seen = queries.inboxSeen(connectionId).awaitAsList().toSet()
+            val existing = syncState.value?.uids?.get(RecordKind.TASK)?.values?.toSet().orEmpty()
+            val plan = TaskInbox.plan(remote, seen, existing, takeExisting = true)
+            for (task in plan.capture) {
+                val id = insertNew(
+                    newTask(task.title.ifEmpty { untitled }, null).copy(description = task.description, deadline = task.due, priority = task.priority),
+                ) ?: continue
+                bornUids[id] = TaskInbox.inboxUid(task.uid)
+                created++
+            }
+            for (uid in plan.markSeen) queries.insertInboxSeen(connectionId, uid)
+            for (uid in plan.forget) queries.deleteInboxSeen(connectionId, uid)
+            saveTaskConnection(connection.copy(lastAttemptAt = now, lastSyncAt = now, lastError = null, failures = 0, nextAttemptAt = null))
+        }
+        return created
+    }
+
+    suspend fun recordTaskSyncFailure(connectionId: Long, error: ConnectionError, now: Instant, failures: Int, nextAttemptAt: Instant?) = write(notifyOnlyIfChanged = true) {
+        taskConnections.value.firstOrNull { it.id == connectionId }?.let {
+            saveTaskConnection(it.copy(lastAttemptAt = now, lastError = error, failures = failures, nextAttemptAt = nextAttemptAt))
+        }
+    }
+
+    /**
+     * [change] s'applique à la ligne lue sous le verrou d'écriture ; le rôle, le nom, l'hôte et le compte ne changent pas. Le
+     * choix des descriptions d'un miroir se change ici : l'empreinte couvre ce qui est écrit, le passage suivant réécrit donc
+     * les tâches qui ont une description.
+     */
+    suspend fun updateTaskConnection(connectionId: Long, change: (TaskConnection) -> TaskConnection) = write(notifyOnlyIfChanged = true) {
+        taskConnections.value.firstOrNull { it.id == connectionId }?.let { saveTaskConnection(change(it).copy(id = connectionId)) }
+    }
+
+    /** « Retirer » : la ligne, sa mémoire et son état de miroir ; les tâches déjà reçues restent des tâches de Kairos. */
+    suspend fun removeTaskConnection(connectionId: Long) = write(notifyOnlyIfChanged = true) {
+        queries.deleteInboxSeenOf(connectionId)
+        queries.deleteMirrorItemsOf(connectionId)
+        queries.deleteTaskConnection(connectionId)
+    }
+
+    // --- Miroir de tâches (docs/spec/caldav-task-mirror.md) ----------------------------------------------------------
+
+    /** L'état du miroir [connectionId] : l'empreinte de ce que Kairos a écrit sous chaque nom d'objet de sa liste. */
+    suspend fun mirrorItems(connectionId: Long): Map<String, String> =
+        mutex.withLock { queries.mirrorItems(connectionId).awaitAsList().associate { it.name to it.hash } }
+
+    /**
+     * Ce que le miroir [connectionId] doit écrire et effacer (`TaskMirror.plan`), calculé ici pour que la portée soit lue là où
+     * l'isolation de l'équipe se décide : la vue Perso, dont `TaskMirror.scope` ne garde que l'espace Perso. Les identités sont
+     * celles du fichier lié quand il est actif. `null` si la connexion n'est pas un miroir. Rien n'est écrit : l'état n'avance
+     * qu'avec [recordMirrorPass], après les écritures du serveur.
+     */
+    suspend fun mirrorPlan(connectionId: Long, today: LocalDate, zone: TimeZone, stamp: Instant): MirrorPlan? = mutex.withLock {
+        val connection = taskConnections.value.firstOrNull { it.id == connectionId && it.role == TaskConnectionRole.MIRROR }
+            ?: return@withLock null
+        val items = queries.mirrorItems(connectionId).awaitAsList().associate { it.name to it.hash }
+        val uids = syncState.value?.uids?.get(RecordKind.TASK).orEmpty()
+        TaskMirror.plan(TaskMirror.scope(personal.value, today, zone), uids, items, connection.withDescriptions, stamp)
+    }
+
+    /**
+     * Note ce qu'un passage du miroir a fait sur le serveur : [written] (nom → empreinte), les objets écrits ; [deleted], les
+     * noms effacés. [refused] non nul : le passage est allé au bout, la ligne note le succès et le nombre de tâches que le
+     * serveur a refusées ; nul : le passage s'est arrêté en route, seul l'état avance (l'échec se note par
+     * [recordTaskSyncFailure]) et ce qui reste sera rejoué. Sans effet si la connexion a disparu entre-temps.
+     */
+    suspend fun recordMirrorPass(connectionId: Long, written: Map<String, String>, deleted: Collection<String>, refused: Int?, now: Instant) =
+        write(notifyOnlyIfChanged = true) {
+            val connection = taskConnections.value.firstOrNull { it.id == connectionId } ?: return@write
+            for ((name, hash) in written) queries.upsertMirrorItem(connectionId, name, hash)
+            for (name in deleted) queries.deleteMirrorItem(connectionId, name)
+            if (refused != null) {
+                saveTaskConnection(connection.copy(lastAttemptAt = now, lastSyncAt = now, lastError = null, failures = 0, nextAttemptAt = null, refused = refused))
+            }
+        }
+
+    /** « La recréer » : la liste repart vide sur le serveur, l'état du miroir aussi ; le passage suivant publie tout. */
+    suspend fun resetMirror(connectionId: Long) = write(notifyOnlyIfChanged = true) { queries.deleteMirrorItemsOf(connectionId) }
+
+    private suspend fun saveTaskConnection(c: TaskConnection) {
+        queries.updateTaskConnection(
+            if (c.syncEnabled) 1L else 0L, c.interval.name, c.lastAttemptAt?.store(), c.lastSyncAt?.store(), c.lastError?.name,
+            c.failures.toLong(), c.nextAttemptAt?.store(), if (c.withDescriptions) 1L else 0L, c.refused.toLong(), c.id,
+        )
     }
 
     private suspend fun saveConnection(c: CalendarConnection) {
@@ -2038,6 +2177,11 @@ class KairosRepository(
         // Synchronisée, la base prend les uid du fichier (sinon ceux de migration) : importer = une série de modifications locales.
         write(rebase = if (syncState.value != null) uids ?: SyncReconcile.legacy(snapshot).uids else null) {
             queries.deleteAllCalendarConnections()
+            // Les connexions de tâches partent comme celles des calendriers (docs/spec/taches-caldav.md) : leurs secrets
+            // orphelins sont purgés au lancement.
+            queries.deleteAllTaskConnections()
+            queries.deleteAllInboxSeen()
+            queries.deleteAllMirrorItems()
             replaceRows(snapshot)
         }
 
@@ -2321,9 +2465,14 @@ class KairosRepository(
      * marques se déduisent de la différence, dans leur propre transaction. [rebase] : les `uid` à prendre d'abord (import).
      */
     private suspend fun reconcileAfter(previous: KairosSnapshot?, all: KairosSnapshot, rebase: Map<RecordKind, Map<Long, String>>? = null) {
-        val d = syncState.value ?: return
+        val d = syncState.value ?: return bornUids.clear()
         val start = rebase?.let { d.copy(uids = it) } ?: d
-        val r = SyncReconcile.reconcile(all, start, if (rebase != null) null else previous, clock.now().toEpochMilliseconds()) { Uuid.random().toString() }
+        val born = bornUids.toMap()
+        bornUids.clear()
+        val r = SyncReconcile.reconcile(
+            all, start, if (rebase != null) null else previous, clock.now().toEpochMilliseconds(),
+            newUid = { Uuid.random().toString() }, born = born,
+        )
         if (!r.changed && rebase == null) return
         database.transaction { syncStore.save(d, r.data) }
         syncState.value = r.data
@@ -2568,6 +2717,7 @@ class KairosRepository(
 
     private suspend fun readAll(): KairosSnapshot {
         connectionState.value = queries.allCalendarConnections().awaitAsList().map { it.toModel() }
+        taskConnectionState.value = queries.allTaskConnections().awaitAsList().mapNotNull { it.toModel() }
         return KairosSnapshot(
         tasks = queries.allTasks().awaitAsList().map { it.toModel() },
         timeBlocks = queries.allTimeBlocks().awaitAsList().map { it.toModel() },

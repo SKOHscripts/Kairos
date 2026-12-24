@@ -248,7 +248,7 @@ l'image se perd. La boîte de réception GTD doit tout recevoir au même endroit
   pour une image sans sa note (orpheline), sans contenu ou sans dimensions : elle n'est pas écrite, et ses marques tombent.
   `SyncEdit.remove` d'une note (« Supprimer à nouveau ») emporte ses images. La réconciliation compare les images comme les
   autres genres (`same`, référence à la note).
-- Le web garde ses données dans l'instantané JSON de l'OPFS (`export-import.md` § Version web) : les images y sont aussi.
+- Le web garde ses données dans l'instantané JSON de l'OPFS (`export-import.md` § Web version) : les images y sont aussi.
 
 ### Décisions et pièges tracés
 

@@ -325,6 +325,20 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   l’aperçu, puis ils se synchronisent en lecture seule comme un lien. Le mot
   de passe reste chiffré sur cet appareil ; un mot de passe d’application est
   préférable.
+- **Tâches CalDAV** (Android, bureau) : Réglages → Données → Ajouter une
+  connexion → Boîte de réception de tâches (CalDAV). Choisis une liste de
+  tâches de ton serveur (Nextcloud, Radicale, Baikal…) : chaque nouvelle tâche
+  ouverte notée là, depuis ton téléphone ou une autre application, arrive une
+  fois dans « À traiter » avec son titre, sa description, son échéance et sa
+  priorité. Elle appartient ensuite à Kairos : la modifier sur le serveur ne
+  la change plus ici, et la supprimer ici ne la fait pas revenir ; une boîte
+  de réception n’écrit rien sur le serveur. Dans l’autre sens, « Publier mes
+  tâches (CalDAV) » envoie tes tâches Perso (titre, échéance, priorité, état,
+  et les descriptions si tu coches la case) dans une liste réservée à Kairos,
+  qu’il crée sur ton serveur, pour que ton agenda les affiche. Kairos écrit
+  cette liste et ne la relit jamais : une modification faite ailleurs est
+  remplacée dès que la tâche change dans Kairos. Publie depuis un seul
+  appareil : deux appareils écriraient deux fois les mêmes tâches.
 - **Deep work** : un créneau réservé à une seule tâche, la plus urgente ; les
   autres le contournent.
 - **Frise** de la journée : planifié, occupé, épinglé, deep work, conflits, et
@@ -457,7 +471,7 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
 
 - Tout reste sur l’appareil, sans compte. Le réseau ne sert qu’aux **connexions en
   ligne** facultatives (Réglages → Données, désactivées par défaut, un
-  consentement par calendrier), pour lesquelles Android déclare la permission `INTERNET`,
+  consentement par calendrier ou liste de tâches), pour lesquelles Android déclare la permission `INTERNET`,
   et, sur le bureau, à la vérification des mises à jour (Réglages → Général → Mises à
   jour). Détail dans la [politique de confidentialité](https://skohscripts.github.io/Kairos/en/privacy/)
   (en anglais).
@@ -726,6 +740,7 @@ Toutes les fonctionnalités en un tableau, dans l’ordre de la liste de l’app
 | Organiser | Calendriers du téléphone | 3.10.0 | Android |
 | Organiser | Connexions en ligne | 4.2.0 | Toutes |
 | Organiser | Calendriers CalDAV | 4.4.0 | Android, Bureau |
+| Organiser | Tâches CalDAV | 4.11.0 | Android, Bureau |
 | Organiser | Synchroniser tes appareils | 4.0.0 | Toutes |
 | Équipe | Première tâche d’équipe guidée | 3.8.0 | Toutes |
 | Équipe | Les membres | 3.1.0 | Toutes |

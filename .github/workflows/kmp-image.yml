@@ -1,12 +1,13 @@
 # Image de conteneur de la version web (docs/spec/container-image.md) : ghcr.io/skohscripts/kairos, amd64 et arm64.
 #
 # - Appelé par « Kairos release » (kmp-release.yml) sur un tag, après la release : l'image de cette version, faite du
-#   Kairos-web.zip de la release (jamais une seconde construction), essayée puis publiée. Étiquettes : X.Y.Z toujours,
-#   X.Y et latest pour une version finale seulement (R6).
+#   Kairos-web.zip de la release (jamais une seconde construction), essayée puis publiée. Étiquettes : X.Y.Z toujours ;
+#   X.Y et latest pour une version finale, tant qu'aucune version finale plus récente n'existe (R6, image_tags.py).
 # - Sur main, quand packaging/docker change (nouvelle empreinte de la base proposée par Dependabot) : l'image de la
 #   dernière version finale est reconstruite et republiée avec les mêmes étiquettes, si elle a déjà été publiée (R8).
-# - Sur une pull request qui touche packaging/docker ou ce fichier : la version web construite depuis la branche,
-#   l'image construite et essayée, rien de publié.
+# - Sur une pull request qui touche packaging/docker, ce fichier, la version web (kmp/webApp) ou les versions des
+#   dépendances (Compose : la garde des polices est à revérifier à chaque mise à jour, web-fonts.md R3) : la version web
+#   construite depuis la branche, l'image construite et essayée, rien de publié.
 # - À la main : une version donnée (vide : la dernière finale), essayée puis publiée.
 name: Kairos image
 
@@ -27,7 +28,12 @@ on:
     branches: [main]
     paths: ["packaging/docker/**"]
   pull_request:
-    paths: ["packaging/docker/**", ".github/workflows/kmp-image.yml"]
+    paths:
+      - "packaging/docker/**"
+      - ".github/workflows/kmp-image.yml"
+      - "kmp/webApp/**"
+      - "kmp/gradle/libs.versions.toml"
+      - "kmp/tools/image_tags.py"
 
 permissions:
   contents: read
@@ -78,14 +84,24 @@ jobs:
           publish=true; source=release
           # Appelé par la release d'un tag poussé à la main, l'événement est aussi `push` : la version reçue ($WANTED) distingue
           # cette release, qui publie toujours, du push sur main (base nouvelle), qui ne fait que republier.
-          if [ "$EVENT" = "push" ] && [ -z "$WANTED" ] && ! docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2>&1; then
-            # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0) : rien à
-            # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
-            echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
+          if [ "$EVENT" = "push" ] && [ -z "$WANTED" ]; then
+            # Connecté le temps de la lecture : un paquet encore privé ne se voit pas sans jeton, et passait pour une image
+            # absente. Déconnecté aussitôt : Gradle, npm et Chromium tournent sans jeton.
+            docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN" > /dev/null
+            seen=0; answer=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1) || seen=$?
+            docker logout ghcr.io > /dev/null
+            if [ "$seen" != 0 ] && grep -qiE 'not found|manifest unknown' <<< "$answer"; then
+              # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0) : rien à
+              # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
+              echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
+            elif [ "$seen" != 0 ]; then
+              # Refus, registre injoignable… : on le dit et on échoue, plutôt que de sauter la republication sans raison.
+              echo "::error::Lecture de $IMAGE:$version impossible sur GHCR : $(tail -n 1 <<< "$answer")"; exit 1
+            fi
           fi
-          # shortcut: republier à la main une version plus ancienne ramène X.Y et latest sur elle ; à corriger avant de s'en servir (#371).
-          tags="$IMAGE:$version"
-          if [[ "$version" != *-* ]]; then tags="$tags,$IMAGE:${version%.*},$IMAGE:latest"; fi
+          # Les étiquettes mobiles (X.Y, latest) ne reviennent jamais sur une version plus ancienne (R6).
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
+          tags=$(python3 kmp/tools/image_tags.py "$IMAGE" "$version" <<< "$released")
           { echo "version=$version"; echo "source=$source"; echo "publish=$publish"; echo "tags=$tags"; } >> "$GITHUB_OUTPUT"
 
       # --- Contenu : Kairos-web.zip de la release, ou la version web construite depuis la branche ---
@@ -143,9 +159,17 @@ jobs:
             grep -qi '^cache-control: .*immutable' <<< "$headers"
             headers=$(curl -fsSI "http://127.0.0.1:$port/")
             grep -qi '^cache-control: no-cache' <<< "$headers"
+            # Derrière un proxy inverse (en-tête Via), le module Wasm reste compressé, et le proxy sait que la réponse
+            # dépend de Accept-Encoding. Un GET, comme le ferait le navigateur.
+            headers=$(curl -fsS -o /dev/null -D - -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://127.0.0.1:$port/$wasm")
+            grep -qi '^content-encoding: gzip' <<< "$headers"
+            grep -qi '^vary: accept-encoding' <<< "$headers"
           done
           [ "$(docker exec k-amd64 id -u)" = "101" ]
           [ "$(docker exec k-arm64 id -u)" = "101" ]
+          # Chaque image est bien de son architecture : sans cela, l'essai « arm64 » pourrait tourner sur une image amd64.
+          [ "$(docker exec k-amd64 uname -m)" = "x86_64" ]
+          [ "$(docker exec k-arm64 uname -m)" = "aarch64" ]
       - name: Essai dans Chromium
         if: steps.v.outputs.source != 'none'
         run: |

@@ -230,7 +230,7 @@ class MainActivity : ComponentActivity(), FileService {
     }
 
     /**
-     * Sélecteur du fichier lié (docs/spec/export-import.md § Fichier lié) : créer (`kairos.json` proposé) ou ouvrir, puis
+     * Sélecteur du fichier lié (docs/spec/export-import.md § Linked file) : créer (`kairos.json` proposé) ou ouvrir, puis
      * accès persistant en lecture et écriture, pour écrire à chaque changement sans le redemander.
      */
     suspend fun pickLinkedFile(create: Boolean, suggestedName: String?): Uri? {

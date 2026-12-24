@@ -129,6 +129,54 @@ END:VCALENDAR
         assertTrue(plan.isEmpty)
     }
 
+    /** taches-caldav R12: the task lists of an account are the collections that accept tasks, or that do not say what they accept. */
+    @Test
+    fun discoversTheTaskLists() {
+        // Radicale annonce VTODO, VEVENT et VJOURNAL sur chaque collection : les deux sont des listes de tâches possibles.
+        assertEquals(listOf(RemoteCalendar("/alice/perso/", "Perso & famille"), RemoteCalendar("/alice/work/", "Work")), CalDav.taskLists(calendars))
+        val xml = """<multistatus xmlns="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+            <response><href>/u/tasks/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype><displayname>To do</displayname><C:supported-calendar-component-set><C:comp name="VTODO"/></C:supported-calendar-component-set></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/agenda/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype><C:supported-calendar-component-set><C:comp name="VEVENT"/></C:supported-calendar-component-set></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/misc/</href><propstat><prop><resourcetype><collection/><C:calendar/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/contacts/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            </multistatus>"""
+        assertEquals(listOf(RemoteCalendar("/u/tasks/", "To do"), RemoteCalendar("/u/misc/", "misc")), CalDav.taskLists(xml))
+    }
+
+    /** taches-caldav R17: the query asks for every task of the list, with no date range and no status filter. */
+    @Test
+    fun theTaskQueryAsksForEveryTask() {
+        val body = CalDavQueries.TASKS
+        assertTrue("<C:comp-filter name=\"VTODO\"/>" in body, body)
+        assertTrue("time-range" !in body && "prop-filter" !in body && "VEVENT" !in body, body)
+        // Le corps est un document XML bien formé.
+        assertEquals("calendar-query", CalDavXml.parse(body).name)
+    }
+
+    /** caldav-task-mirror R4: the names of the objects of a list are read without the list itself nor a sub-collection. */
+    @Test
+    fun readsTheNamesOfTheObjectsOfAList() {
+        val xml = """<?xml version="1.0"?><multistatus xmlns="DAV:">
+            <response><href>/u/kairos-1a2b3c4d/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/0123456789abcdef.ics</href><propstat><prop><resourcetype/></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/Courses%20du%20samedi.ics</href><propstat><prop><resourcetype/></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/sub/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            </multistatus>"""
+        assertEquals(listOf("0123456789abcdef.ics", "Courses du samedi.ics"), CalDav.objectNames(xml))
+        assertEquals(emptyList(), CalDav.objectNames("<multistatus xmlns=\"DAV:\"><response><href>/u/empty/</href></response></multistatus>"))
+    }
+
+    /** caldav-task-mirror R3: the list is created for tasks only, and its name is written as XML text. */
+    @Test
+    fun theCreationAsksForATaskListWithItsName() {
+        val body = CalDavXml.parse(CalDavQueries.mkcalendar("Kairos & <moi>"))
+        assertEquals("mkcalendar", body.name)
+        val prop = body.child(CalDav.DAV, "set")!!.child(CalDav.DAV, "prop")!!
+        assertEquals("Kairos & <moi>", prop.child(CalDav.DAV, "displayname")!!.text)
+        assertEquals(listOf("VTODO"), prop.child(CalDav.CALDAV, "supported-calendar-component-set")!!.children(CalDav.CALDAV, "comp").map { it.attributes["name"] })
+        assertEquals("propfind", CalDavXml.parse(CalDavQueries.RESOURCES).name)
+    }
+
     @Test
     fun theQueryCoversYesterdayToSixMonths() {
         val body = CalDavQueries.calendarQuery(LocalDate(2026, 11, 21))

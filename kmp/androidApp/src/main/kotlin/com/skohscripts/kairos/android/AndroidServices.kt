@@ -16,6 +16,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.skohscripts.kairos.core.ExampleData
+import com.skohscripts.kairos.core.connections.Scheduled
 import com.skohscripts.kairos.core.updates.InstallSource
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.data.KairosStore
@@ -27,6 +28,7 @@ import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.app.DefaultOnlineConnections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
@@ -69,7 +71,10 @@ object AndroidServices {
         val scheduler = ConnectionScheduler(context)
         KairosProcess.scope.launch { online.purgeOrphans() }
         KairosProcess.scope.launch {
-            online.connections.collect { scheduler.apply(it) }
+            // Une seule tâche de fond pour les calendriers en ligne et les connexions de tâches (docs/spec/taches-caldav.md R7).
+            combine(online.connections, online.taskConnections) { calendars, tasks ->
+                buildList<Scheduled> { addAll(calendars); addAll(tasks) }
+            }.collect { scheduler.apply(it) }
         }
         AppServices(
             repository = repository,

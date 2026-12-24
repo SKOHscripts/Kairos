@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Fichier lié du bureau (docs/spec/export-import.md § Fichier lié) : écriture atomique, lien gardé dans le dossier des données. */
+/** Fichier lié du bureau (docs/spec/export-import.md § Linked file of the desktop and Android) : écriture atomique, lien gardé dans le dossier des données. */
 class DesktopLinkedFileTest {
     /** export-import R14: a write replaces the file in one move, never half-written. */
     @Test

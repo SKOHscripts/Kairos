@@ -388,7 +388,9 @@ Pur et idempotent (une seconde passe ne change rien). Pour chaque enregistrement
 - **`uid` déterministes** : occurrence « le N du mois » = `cal:<uid de la série>:<recurrencePeriod>` ; occurrence suivante =
   `next:<uid de la terminée>`, reconnue quand **une seule** tâche de la même série est passée à « Faite » dans la même écriture
   (comparaison avec `previous`) ; sans `previous`, ou si plusieurs candidates, l'`uid` est aléatoire. Calendrier :
-  `cal:` + nom en minuscules **sans aucun blanc**. Un `uid` déterministe de plus de 100 caractères devient
+  `cal:` + nom en minuscules **sans aucun blanc**. Tâche reçue d'une boîte de réception CalDAV : `vtodo:<UID du serveur>`
+  (`taches-caldav.md` R19, `TaskInbox.inboxUid`), que seul l'appelant connaît : le dépôt le passe à `SyncReconcile.reconcile`
+  (paramètre `born`, identifiant local → `uid`). Un `uid` déterministe de plus de 100 caractères devient
   `<préfixe>:#<empreinte hexadécimale>` (`SyncReconcile.bounded`), lui aussi déterministe. Un `uid` déterministe déjà pris par
   un autre enregistrement du même genre retombe sur l'aléatoire. Les nouveaux reçoivent leur `uid` par identifiant croissant.
 - **Activation** : `born = Stamp(createdAt, device)`, `base = Stamp(max(updatedAt ?? createdAt, createdAt), device)` ;

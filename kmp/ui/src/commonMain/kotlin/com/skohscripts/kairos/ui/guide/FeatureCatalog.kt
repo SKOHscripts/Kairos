@@ -4,6 +4,8 @@ import com.skohscripts.kairos.ui.generated.resources.card_online_connections_tit
 import com.skohscripts.kairos.ui.generated.resources.card_online_connections_body
 import com.skohscripts.kairos.ui.generated.resources.card_caldav_body
 import com.skohscripts.kairos.ui.generated.resources.card_caldav_title
+import com.skohscripts.kairos.ui.generated.resources.card_caldav_tasks_body
+import com.skohscripts.kairos.ui.generated.resources.card_caldav_tasks_title
 import com.skohscripts.kairos.ui.generated.resources.card_gtd_title
 import com.skohscripts.kairos.ui.generated.resources.card_note_images_body
 import com.skohscripts.kairos.ui.generated.resources.card_note_images_title
@@ -332,6 +334,8 @@ object FeatureCatalog {
         FeatureCard("phone_calendars", GuideChapter.ORGANIZE, { KairosIcons.Mobile }, Res.string.card_phone_calendars_title, Res.string.card_phone_calendars_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "3.10.0", platforms = setOf(Platform.ANDROID)),
         FeatureCard("online_connections", GuideChapter.ORGANIZE, { KairosIcons.Sync }, Res.string.card_online_connections_title, Res.string.card_online_connections_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "4.2.0"),
         FeatureCard("caldav", GuideChapter.ORGANIZE, { KairosIcons.Sync }, Res.string.card_caldav_title, Res.string.card_caldav_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "4.4.0", platforms = setOf(Platform.ANDROID, Platform.DESKTOP)),
+        // Tâches CalDAV (docs/spec/taches-caldav.md R10) : la boîte de réception, puis le miroir, sur la même carte.
+        FeatureCard("caldav_tasks", GuideChapter.ORGANIZE, { KairosIcons.Inbox }, Res.string.card_caldav_tasks_title, Res.string.card_caldav_tasks_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "4.11.0", platforms = setOf(Platform.ANDROID, Platform.DESKTOP)),
         // Synchronisation par fichier (docs/spec/synchronisation.md) : la carte mène à Réglages → Données.
         FeatureCard("sync", GuideChapter.ORGANIZE, { KairosIcons.Sync }, Res.string.card_sync_title, Res.string.card_sync_body, GuideTarget.Settings(GuideSection.SETTINGS_DATA), since = "4.0.0"),
         // --- Équipe
@@ -448,6 +452,7 @@ object FeatureCatalog {
         "Phone calendars" to "phone_calendars",
         "Online connections" to "online_connections",
         "CalDAV calendars" to "caldav",
+        "CalDAV tasks" to "caldav_tasks",
         "Deep work" to "deep_work",
         "Timeline" to "timeline",
         "Timer per task" to "time",

@@ -16,6 +16,19 @@ class SyncScheduleTest {
     private fun due(value: CalendarConnection = connection, force: Boolean = false, hasSecret: Boolean = true) =
         SyncSchedule.due(value, now, force, hasSecret)
 
+    /** taches-caldav R7: a task connection follows the same schedule as a connected calendar. */
+    @Test
+    fun aTaskConnectionFollowsTheSameSchedule() {
+        val inbox = TaskConnection(1, TaskConnectionRole.INBOX, "To do", "dav.example", "caldav-1")
+        assertTrue(SyncSchedule.due(inbox, now, force = false, hasSecret = true))
+        assertFalse(SyncSchedule.due(inbox.copy(lastAttemptAt = now - 5.minutes), now, force = false, hasSecret = true))
+        assertTrue(SyncSchedule.due(inbox.copy(lastAttemptAt = now - 15.minutes), now, force = false, hasSecret = true))
+        assertFalse(SyncSchedule.due(inbox.copy(interval = SyncInterval.MANUAL), now, force = false, hasSecret = true))
+        assertFalse(SyncSchedule.due(inbox.copy(syncEnabled = false), now, force = true, hasSecret = true))
+        val failure = SyncSchedule.afterFailure(inbox.copy(failures = 4), ConnectionError.OFFLINE, null, now)
+        assertEquals(SyncSchedule.Failure(5, now + 6.hours), failure)
+    }
+
     @Test
     fun pausedAndMissingSecretConnectionsNeverRunEvenWhenForced() {
         for (force in listOf(false, true)) {

@@ -4,10 +4,10 @@ _Role: draw every character of the interface in the browser with fonts served by
 let the browser fetch a font from Google. Files covered: `kmp/webApp/src/wasmJsMain/kotlin/com/skohscripts/kairos/web/Main.kt`,
 `kmp/webApp/src/wasmJsMain/kotlin/com/skohscripts/kairos/web/WebFonts.kt`, `kmp/webApp/src/wasmJsMain/resources/kairos-web.js`
 (guard on `fetch`), `kmp/webApp/src/wasmJsMain/resources/fonts/` (`kairos-symbols-math.ttf`, `kairos-symbols-2.ttf`,
-`OFL.txt`), `kmp/licenses/Noto-OFL.txt`, `kmp/tools/make_web_fonts.py`. Tests: `kmp/tools/test_web_fonts.py`, manual check
-in Chromium (§ Success criteria)._
+`OFL.txt`), `kmp/licenses/Noto-OFL.txt`, `kmp/tools/make_web_fonts.py`. Tests: `kmp/tools/test_web_fonts.py`,
+`packaging/docker/check-image.cjs` (the built web version in Chromium, `container-image.md`)._
 
-Status: implemented on 2026-12-21, for 4.9.0. Ticket: #359.
+Status: implemented on 2026-12-21, for 4.9.0; the check in Chromium automated on 2026-12-24 (#371). Ticket: #359.
 
 ## 1. Business need
 
@@ -76,19 +76,23 @@ fonts. The goal is a web version that makes no font request to another site, wit
 - R1: every character of the strings of the six languages and of the string literals of the Kotlin code is in Roboto or
   in a bundled font (`kmp/tools/test_web_fonts.py::WebFontsTest::test_interface_characters_are_covered`).
 - R2: the bundled fonts stay under 128 KiB and their licence is served next to them
-  (`test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`); manual: in
-  Chromium, the Day view shows `→`, `▷`, `⚠` and `↪` typed in a task title.
+  (`test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`);
+  `packaging/docker/check-image.cjs`: in Chromium, `→ ▷ ⚠ ↪` typed in the title of the first task makes the page ask
+  for no font.
 - R3: the page refuses the two font hosts in `fetch`, in a script loaded before the application
   (`test_web_fonts.py::WebFontsTest::test_font_hosts_are_refused_before_the_application_starts`).
-- R3, R4: manual, with the web bundle served on `localhost` and opened in a headless Chromium: no request leaves
-  `localhost` at start, nor after typing `🎉 中文 → ▷ ⚠ ↪` in a task title; the console shows the refused Noto Color
-  Emoji and Noto Sans HK. Checked on 2026-12-21 with the 4.9.0 bundle.
+- R3, R4: `packaging/docker/check-image.cjs`, with the web version served on `localhost` and opened in a headless
+  Chromium: once `🎉 中文` is added to that title, Compose asks the font hosts through `window.fetch` (the check fails if
+  it asks nothing: the guard would no longer be what holds the fonts back), and no request leaves `localhost`, at start
+  or after; the page's own requests pass, since the application loads and saves the task. Run by `kmp-image.yml` at
+  each release and on every pull request that changes the web version, the image or the versions of the dependencies.
+  First checked by hand on 2026-12-21 with the 4.9.0 bundle.
 
 ### Out of scope / deferred
 
 - Bundling emoji or CJK fonts: several megabytes for a character that only the web lacks (#147, languages that the
   bundled font cannot display, not planned). An emoji font loaded on demand (#370) is looked at again with
-  Compose 1.13 (#371).
+  Compose 1.13 (#384).
 - Turning the automatic download off inside Compose: Compose 1.12 has no public setting for it (§ Decisions and pitfalls).
 
 ## 2. Technical solution
@@ -128,8 +132,8 @@ None.
 | Req. | Code | Tests |
 |------|------|-------|
 | R1 | `kmp/tools/make_web_fonts.py` (`FONTS`); `kmp/webApp/src/wasmJsMain/resources/fonts/` | `kmp/tools/test_web_fonts.py::WebFontsTest::test_interface_characters_are_covered` |
-| R2 | `WebFonts.kt::WebFonts`; `Main.kt::main`; `kmp/licenses/Noto-OFL.txt` | `test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`; manual in Chromium |
-| R3, R4 | `kmp/webApp/src/wasmJsMain/resources/kairos-web.js` (`FONT_HOSTS`, `window.fetch`) | `test_web_fonts.py::WebFontsTest::test_font_hosts_are_refused_before_the_application_starts` (R3); manual in Chromium |
+| R2 | `WebFonts.kt::WebFonts`; `Main.kt::main`; `kmp/licenses/Noto-OFL.txt` | `test_web_fonts.py::WebFontsTest::test_fallback_fonts_are_small`, `test_licence_ships_with_the_fonts`; `packaging/docker/check-image.cjs` |
+| R3, R4 | `kmp/webApp/src/wasmJsMain/resources/kairos-web.js` (`FONT_HOSTS`, `window.fetch`) | `test_web_fonts.py::WebFontsTest::test_font_hosts_are_refused_before_the_application_starts` (R3); `packaging/docker/check-image.cjs` |
 
 ### Decisions and pitfalls
 
@@ -142,6 +146,12 @@ None.
   has no setting for it in 1.12.1. Reaching it with suppressed visibility errors would break at the next update.
   Preloading our fonts is the public way to keep the interface's own characters out of the downloader. To check at
   each Compose update: if a public setting appears, use it and drop the guard.
+- **The check in Chromium is that recheck** (2026-12-24, #371). A pull request that changes
+  `kmp/gradle/libs.versions.toml` runs it on the web version built with the new Compose. It fails when a request leaves
+  the page (a new host that the guard does not know, such as one set by the `fontFallbackUrl` of Compose 1.13), and
+  also when Compose asks for no font at all after an emoji: either way someone reads the guard again. The check sees
+  what Compose asks by wrapping `window.fetch` when `kairos-web.js` sets its guard, not by reading Compose's console
+  lines, whose wording belongs to Compose.
 - **Fonts served next to the page, not in `composeResources` of `ui`** (2026-12-21): the Android and desktop packages do
   not need them, and the web bundle reads them like its other files.
 - **Show nothing before the fonts are loaded** (2026-12-21): a first frame drawn without them would report `→` to

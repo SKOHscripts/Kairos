@@ -1,0 +1,12 @@
+-- Schéma 20 -> 21 (docs/spec/caldav-task-mirror.md § Data model, issue #325) : additif. Ce que le miroir de tâches est seul à
+-- utiliser : le choix « Publier aussi les descriptions » et le nombre de tâches refusées au dernier passage, sur la ligne de la
+-- connexion ; l'état du miroir, c'est-à-dire l'empreinte de ce que Kairos a écrit sous chaque nom d'objet. Local à l'appareil :
+-- hors export et hors fichier lié. Une base d'avant garde ses connexions, avec les valeurs par défaut.
+ALTER TABLE task_connection ADD COLUMN with_descriptions INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE task_connection ADD COLUMN refused INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE task_mirror_item (
+    connection_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    PRIMARY KEY (connection_id, name)
+);

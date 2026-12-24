@@ -48,7 +48,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
 
 /**
- * Services de la version web (docs/spec/export-import.md § Version web).
+ * Services de la version web (docs/spec/export-import.md § Web version).
  *
  * La base SQLite vit **en mémoire** dans un worker (sql.js). La persistance
  * est un instantané JSON (le format d'export) écrit à chaque changement dans
@@ -64,8 +64,9 @@ object WebServices {
     private val BACKUPS = BackupStore { name, text -> KairosWeb.opfsBackup(name, text, 10).await<JsAny?>() }
 
     suspend fun open(): AppServices {
-        // Page sans stockage privé (HTTP simple hors localhost) : on le dit, on n'écrit rien (export-import.md R19).
-        val secure = KairosWeb.secureStorage()
+        // Page où le navigateur ne garde rien (HTTP simple hors localhost, fenêtre de navigation privée) : on le dit, on n'écrit
+        // rien (export-import.md R19, R20).
+        val nothingKept = LinkedFileState.ofPage(KairosWeb.storageState().await<JsString>().toString())
         runCatching { KairosWeb.persist().await<JsBoolean>() }
         val clock = Clock.System
         val storage = WebLinkedStorage(clock, DATA_FILE)
@@ -94,7 +95,7 @@ object WebServices {
             // Pays des fériés : la région de `navigator.language` (« fr-BE » → « BE » ; sans région, aucun ; docs/spec/jours-feries.md).
             else -> repository.replaceAll(ExampleData.snapshot(clock.todayIn(TimeZone.currentSystemDefault()), clock.now(), language, language.split('-', '_').getOrNull(1).orEmpty()))
         }
-        storage.start(link, restorePending, repository.snapshot.value, secure)
+        storage.start(link, restorePending, repository.snapshot.value, nothingKept)
 
         // Lien ICS (docs/spec/connexions-en-ligne.md § Web) : les connexions ne sont pas dans l'instantané ; elles reviennent de leur
         // propre fichier de l'OPFS, rattachées par le nom du calendrier, avant que leur réécriture ne commence.
@@ -191,10 +192,10 @@ private class WebLinkedStorage(private val clock: Clock, private val dataFile: S
         }
     }
 
-    suspend fun start(link: String, restorePending: Boolean, current: KairosSnapshot, secure: Boolean = true) {
-        if (!secure) {
+    suspend fun start(link: String, restorePending: Boolean, current: KairosSnapshot, nothingKept: LinkedFileState? = null) {
+        if (nothingKept != null) {
             // Rien ne serait gardé : ni écriture (persisting reste faux), ni relecture d'un fichier lié.
-            mutable.value = LinkedFileState.InsecurePage
+            mutable.value = nothingKept
             return
         }
         mutable.value = when {

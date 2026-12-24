@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Fichier lié d'Android (docs/spec/export-import.md § Fichier lié du bureau et d'Android) : sélecteurs du Storage Access
+ * Fichier lié d'Android (docs/spec/export-import.md § Linked file of the desktop and Android) : sélecteurs du Storage Access
  * Framework avec accès persistant (aucune permission dans le manifeste ; un dossier Syncthing comme un fournisseur de
  * documents Nextcloud), écriture en mode `"wt"`, lien gardé dans les préférences de l'application (propre à l'appareil).
  */

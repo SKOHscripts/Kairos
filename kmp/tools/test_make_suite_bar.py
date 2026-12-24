@@ -123,13 +123,16 @@ class SuiteBarTest(unittest.TestCase):
     @needs_docs
     def test_docs_index(self):
         """L'index de la racine ne porte que les pages utilisateur ; celui de docs/ est celui du générateur, sans
-        langue, que l'étape ne réécrit pas, moins de 1,5 Mo (le générateur coupe les textes) ; chaque adresse mène à une
-        page et une ancre du site des spécifications."""
+        langue, que l'étape ne réécrit pas ; il ne dépasse 1,5 Mo que coupé au plancher du générateur (2 000 caractères
+        par texte) ; chaque adresse mène à une page et une ancre du site des spécifications."""
         root = json.loads((self.out / "search-index.json").read_text(encoding="utf-8"))
         self.assertFalse([e["u"] for e in root if e["u"].startswith("docs/")])
         raw = (self.out / sb.DOCS / "search-index.json").read_text(encoding="utf-8")
-        self.assertLess(len(raw.encode()), 1_500_000)
         docs = json.loads(raw)
+        # Depuis wip 1.7.0, le générateur ne coupe plus un texte sous son plancher, quitte à dépasser le budget
+        # (R24 de docs-site.md de wip) : rien d'autre ne doit expliquer un index de docs/ au-dessus du budget.
+        if len(raw.encode()) > make_site.INDEX_BUDGET:
+            self.assertLessEqual(max(len(e["x"]) for e in docs), make_site.TEXT_FLOOR)
         built = json.loads(make_site.build(sb.ROOT, "0" * 40, "2026-12-18")[0]["search-index.json"])
         self.assertEqual(built, docs)
         for e in docs:

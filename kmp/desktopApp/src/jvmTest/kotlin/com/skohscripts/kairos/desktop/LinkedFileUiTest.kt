@@ -40,7 +40,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /**
- * Fichier lié du bureau (issue #137, docs/spec/export-import.md § Fichier lié du bureau et d'Android) : proposé dans la
+ * Fichier lié du bureau (issue #137, docs/spec/export-import.md § Linked file of the desktop and Android) : proposé dans la
  * carte Données seulement, « Créer un fichier », « Délier » ; un fichier écrit par un autre appareil met un bandeau dans la
  * vue Jour et se fusionne après confirmation (docs/spec/synchronisation.md § Premier rapprochement) ; ouvrir un fichier sur
  * un appareil qui a des données propose « Fusionner » ou « Remplacer ».

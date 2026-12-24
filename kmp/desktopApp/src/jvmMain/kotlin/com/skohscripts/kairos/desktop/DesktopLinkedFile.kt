@@ -13,7 +13,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Fichier lié du bureau (docs/spec/export-import.md § Fichier lié du bureau et d'Android) : boîtes de dialogue du système,
+ * Fichier lié du bureau (docs/spec/export-import.md § Linked file of the desktop and Android) : boîtes de dialogue du système,
  * écriture atomique (fichier temporaire du même dossier puis déplacement : un outil de synchronisation ne voit jamais un
  * fichier à moitié écrit), lien gardé dans `linked-file.json` du dossier des données (propre à cet ordinateur).
  */

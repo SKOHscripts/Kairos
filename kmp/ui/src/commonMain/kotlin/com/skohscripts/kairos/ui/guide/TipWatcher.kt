@@ -45,7 +45,7 @@ fun TipWatcher(services: AppServices, space: TipSpace, onHome: Boolean, quiet: B
     LaunchedEffect(onHome, quiet, space, dark) {
         if (shown || !onHome || !quiet) return@LaunchedEffect
         delay(TIP_DELAY_MILLIS)
-        val linked = services.linkedStorage?.state?.value.let { it != null && it != LinkedFileState.NotLinked && it != LinkedFileState.Unsupported && it != LinkedFileState.InsecurePage }
+        val linked = services.linkedStorage?.state?.value.let { it != null && it != LinkedFileState.NotLinked && it != LinkedFileState.Unsupported && !it.keepsNothing }
         val facts = TipFacts(platform, darkTheme = dark, linkedFile = linked, calendarImport = true, widgetPlaced = services.widgets?.placed())
         val snapshot = services.repository.snapshot.value
         val now = services.clock.now()

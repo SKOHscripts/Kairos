@@ -136,8 +136,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   (`kmp/tools/test_make_suite_bar.py`).
 - Le site des spécifications se construit sans erreur (`make_site.py --check` dans « Kairos checks ») ; chacune de ses
   pages porte la barre une fois et ne charge rien d'un autre site ; son index (`docs/search-index.json`) mène à des
-  pages et des ancres qui existent et pèse moins de 1,5 Mo, et l'index de la racine n'a aucune entrée sous `docs/`
-  (`kmp/tools/test_make_suite_bar.py`).
+  pages et des ancres qui existent et ne dépasse 1,5 Mo que coupé au plancher du générateur (2 000 caractères par
+  texte), et l'index de la racine n'a aucune entrée sous `docs/` (`kmp/tools/test_make_suite_bar.py`).
 
 ### Hors périmètre
 
@@ -555,7 +555,11 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   réécrit pas (depuis wip 1.3.0, #346) : le générateur le tient lui-même dans le budget de 1,5 Mo en coupant le `x` de
   chaque entrée à la même longueur, la plus grande qui tienne (R24 de `docs-site.md` de wip ; 1 659 caractères le
   2026-12-18, entier il pèse 2,1 Mo), et le dit par un avertissement ; un mot plus loin dans une longue section ne se
-  trouve pas (sa page reste trouvée par son titre, ses titres de section, ses exigences et ses fichiers). L'index de la
+  trouve pas (sa page reste trouvée par son titre, ses titres de section, ses exigences et ses fichiers). Depuis wip
+  1.7.0 (épingle du 2026-12-24, #379), le générateur ne coupe plus sous 2 000 caractères : l'index de `docs/` pèse
+  alors 1,72 Mo, au-dessus du budget, et l'avertissement dit de combien (choix de la suite, SKOHscripts/wip#62 : sous
+  2 000, la fin des sections ordinaires ne se cherchait plus ; à revoir si une première recherche devient trop lente).
+  Le test de Kairos n'exige donc plus 1,5 Mo de cet index, mais qu'un dépassement vienne de ce plancher. L'index de la
   racine pèse moins de 1,5 Mo, sinon l'étape échoue.
 - **Les deux index sont lus partout** (R14 et R15 de `suite-bar.md` de wip, depuis wip 1.3.0, #346) : `docs/` est le
   sous-site de Kairos. Les pages utilisateur, le portail et HERMES montrent les specs dans un groupe à part,
@@ -627,6 +631,8 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   pas tant qu'ils ne sont pas livrés. Chacun l'ajoute
   à son implémentation, avec la date « Last updated ». Le paragraphe « Corrected in 4.9.0 » (polices de repli de la
   version web, « Last updated » du 2026-12-21) est tracé dans `web-fonts.md` § Interfaces.
+  La boîte de réception de tâches CalDAV (4.11.0, « Last updated » du 2026-12-24) est tracée dans `taches-caldav.md`
+  § Interfaces, la publication des tâches (même version, même date) dans `caldav-task-mirror.md` § Interfaces.
 
 ### Aperçu des liens (`site/og/`, `make_app_icons.py`, `validate_og.py`)
 
