@@ -632,7 +632,7 @@ magasins (badges officiels : choix du propriétaire de dessiner les nôtres), bo
   à son implémentation, avec la date « Last updated ». Le paragraphe « Corrected in 4.9.0 » (polices de repli de la
   version web, « Last updated » du 2026-12-21) est tracé dans `web-fonts.md` § Interfaces.
   La boîte de réception de tâches CalDAV (4.11.0, « Last updated » du 2026-12-24) est tracée dans `taches-caldav.md`
-  § Interfaces.
+  § Interfaces, la publication des tâches (même version, même date) dans `caldav-task-mirror.md` § Interfaces.
 
 ### Aperçu des liens (`site/og/`, `make_app_icons.py`, `validate_og.py`)
 

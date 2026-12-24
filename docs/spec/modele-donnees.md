@@ -182,6 +182,9 @@ quotidien), une note, les réglages par défaut de la langue. Identifiants
   Aucun `FOREIGN KEY` en cascade : le remplacement transitoire des sources doit conserver les connexions locales.
 - `task_connection` et `task_inbox_seen` (schéma 20) : les connexions de tâches CalDAV et, par boîte de réception, les `UID` du
   serveur déjà vus (`taches-caldav.md` § Data model and migrations). Locales à l'appareil ; `replaceAll` les efface.
+- `task_mirror_item` et les colonnes `with_descriptions` et `refused` de `task_connection` (schéma 21) : par miroir de tâches, le
+  nom et l'empreinte de chaque objet publié (`caldav-task-mirror.md` § Data model and migrations). Locales à l'appareil ; `replaceAll`
+  et le retrait de la connexion les effacent.
 - Types stockés : dates `TEXT` « 2026-09-28 », heures locales `TEXT`
   « 2026-09-28T09:30 », instants `TEXT` ISO UTC (`Mappers.kt`).
 - Code **asynchrone** (`generateAsync`), exigé par le pilote web, utilisé
@@ -201,7 +204,7 @@ quotidien), une note, les réglages par défaut de la langue. Identifiants
    appliquées **dans une seule transaction**.
 3. `PRAGMA user_version` = version du schéma.
 
-`actualVersion` teste des marqueurs, du plus récent au plus ancien : table `task_connection` (20), `note_audio` (19), `note_image` (18),
+`actualVersion` teste des marqueurs, du plus récent au plus ancien : table `task_mirror_item` (21), `task_connection` (20), `note_audio` (19), `note_image` (18),
 colonne `task.habit_since` (17), table `interruption` (16), colonne `calendar_source.counts_as_holidays` (15), `calendar_connection` (14), `sync_state` (13),
 `migration_mark` (12), `calendar_source` (11), colonne `team_member.week_hours` (10), table `time_block_exception` (9), colonne
 `task.series_id` (8), `task.team_excluded` (7), `task.origin` (6), table `team_scenario` (5),
@@ -237,6 +240,9 @@ Schéma 18 : `17.sqm` ajoute la table vide `note_image` (images des notes, `note
 Schéma 19 : `18.sqm` ajoute la table vide `note_audio` (notes vocales, `notes-vocales.md` § Stockage, `NoteAudioRepositoryTest`).
 Schéma 20 : `19.sqm` ajoute les tables locales vides `task_connection` et `task_inbox_seen` (tâches CalDAV, `taches-caldav.md`
 § Data model and migrations, `TaskConnectionRepositoryTest`).
+Schéma 21 : `20.sqm` ajoute à `task_connection` les colonnes `with_descriptions` et `refused` (0 par défaut) et la table locale vide
+`task_mirror_item` (miroir de tâches CalDAV, `caldav-task-mirror.md` § Data model and migrations,
+`TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive`).
 Les fixtures d'ancien schéma construites depuis le schéma courant retirent aussi ces tables ; sinon leur marqueur saute les migrations.
 Les
 schémas de référence de chaque version

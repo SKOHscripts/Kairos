@@ -331,8 +331,14 @@ remonte dans l’ordre (chemin critique). Les cycles sont refusés.
   ouverte notée là, depuis ton téléphone ou une autre application, arrive une
   fois dans « À traiter » avec son titre, sa description, son échéance et sa
   priorité. Elle appartient ensuite à Kairos : la modifier sur le serveur ne
-  la change plus ici, et la supprimer ici ne la fait pas revenir. Kairos
-  n’écrit rien sur le serveur.
+  la change plus ici, et la supprimer ici ne la fait pas revenir ; une boîte
+  de réception n’écrit rien sur le serveur. Dans l’autre sens, « Publier mes
+  tâches (CalDAV) » envoie tes tâches Perso (titre, échéance, priorité, état,
+  et les descriptions si tu coches la case) dans une liste réservée à Kairos,
+  qu’il crée sur ton serveur, pour que ton agenda les affiche. Kairos écrit
+  cette liste et ne la relit jamais : une modification faite ailleurs est
+  remplacée dès que la tâche change dans Kairos. Publie depuis un seul
+  appareil : deux appareils écriraient deux fois les mêmes tâches.
 - **Deep work** : un créneau réservé à une seule tâche, la plus urgente ; les
   autres le contournent.
 - **Frise** de la journée : planifié, occupé, épinglé, deep work, conflits, et

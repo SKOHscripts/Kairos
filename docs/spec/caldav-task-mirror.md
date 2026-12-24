@@ -3,24 +3,27 @@
 _Role: publish the Personal tasks of Kairos on a CalDAV server (Radicale, Nextcloud, Baikal…), in a collection that
 Kairos alone writes and never reads back: step T2 of the CalDAV tasks, the **mirror**, after the inbox. The rules
 shared by the two steps (one writer per collection, off by default, team tasks excluded, schedule, connections kept on
-the device) are in `taches-caldav.md`, which this spec cites instead of repeating. Files covered (at implementation):
+the device) are in `taches-caldav.md`, which this spec cites instead of repeating. Files covered:
 `core/calendar/IcsWriter.kt`, `core/connections/VTodo.kt` (`write`, `icalPriority`), `core/connections/TaskMirror.kt`,
-`core/connections/CalDav.kt` (`VTODO` requests of the mirror), `data` (column `with_descriptions`, table
-`task_mirror_item`, migration `20.sqm`, `KairosRepository`, `KairosStore` (`MARKERS`)),
-`ui/app/{CalDavClient,TaskConnectionSync}.kt`, `ui/app/Http11.kt`, `ui/settings/OnlineConnectionsCard.kt`,
-`androidApp/AndroidHttp.kt`, `desktopApp/DesktopHttp.kt`, `FeatureCatalog` (card `caldav_tasks`). Tests: `IcsWriterTest`,
-`TaskMirrorTest`, `CalDavTaskClientTest`, `TaskConnectionRepositoryTest`, `TeamIsolationTest`, `ExportCodecTest`,
-`FeatureCatalogTest`._
+`core/connections/CalDav.kt` (the names of the objects of a list, the creation of a list),
+`core/connections/ConnectionModel.kt` (the role `MIRROR`, `withDescriptions`, `refused`), `data` (columns
+`with_descriptions` and `refused`, table `task_mirror_item`, migration `20.sqm`, `data/KairosRepository.kt`,
+`data/KairosStore.kt` (`MARKERS`)), `ui/app/OnlineGate.kt` (the write requests), `ui/app/CalDavClient.kt`,
+`ui/app/TaskConnectionSync.kt`, `ui/app/OnlineConnections.kt`, `ui/app/DefaultOnlineConnections.kt`,
+`ui/settings/OnlineConnectionsCard.kt`, `FeatureCatalog.kt` (card `caldav_tasks`). Tests: `IcsWriterTest.kt`,
+`TaskMirrorTest.kt`, `CalDavTest.kt`, `TaskConnectionRepositoryTest.kt`, `TeamIsolationTest.kt`,
+`TaskMirrorClientTest.kt`, `TaskMirrorUiTest.kt`, `FeatureCatalogTest.kt`._
 
-Status: not implemented, planned for 4.11.0 (the generator of the suite skips the citations of such a spec, `wip/docs/spec/code-map.md` R3).
+Status: the mirror (T2) implemented on 2026-12-24, for 4.11.0. Ticket: #325.
 
-Ticket: [#325](https://github.com/SKOHscripts/Kairos/issues/325). **Specified on 2026-12-12 in `taches-caldav.md`, not
-implemented.** Split out on 2026-12-24, one spec per step, without change of behaviour. The mirror comes after the
-inbox (owner's decision of 2026-12-12, `taches-caldav.md` § Decisions and pitfalls) and is the step that reopens
-principle 4 of `connexions-en-ligne.md` ("nothing leaves through a connection", « rien ne sort par une connexion »).
-What the split settled is dated 2026-12-24 in § Decisions and pitfalls.
+Ticket: [#325](https://github.com/SKOHscripts/Kairos/issues/325). Specified on 2026-12-12 in `taches-caldav.md`, split
+out on 2026-12-24, one spec per step, without change of behaviour, and implemented on the same day. The mirror comes
+after the inbox (owner's decision of 2026-12-12, `taches-caldav.md` § Decisions and pitfalls) and is the step that
+reopens principle 4 of `connexions-en-ligne.md` ("nothing leaves through a connection", « rien ne sort par une
+connexion »). What the split and the implementation settled is dated 2026-12-24 in § Decisions and pitfalls: defaults
+of the implementer, which the owner reviews with the pull request.
 
-- [ ] **T2**: mirror, Android and desktop, after T1.
+- [x] **T2**: mirror, Android and desktop, after T1.
 
 ## 1. Business need
 
@@ -62,15 +65,18 @@ Adding a mirror:
   anything until you add a connection. Calendars are read-only; only the publication of tasks, if you add it, writes
   to your server. Credentials stay on this device." (§ Decisions and pitfalls).
 - **R3.** When the user adds a mirror, Kairos asks for the account as for the inbox (`taches-caldav.md` R11), then
-  offers to **create a list "Kairos"** on the server (the default choice), or to choose an existing **empty** one.
+  offers to **create a list "Kairos"** on the server (the default choice), or to choose an existing **empty** one. An
+  account that has no task list yet is accepted, since Kairos can create its own.
 - **R4.** When the list chosen for the mirror holds objects that Kairos did not write, Kairos refuses it: "Choose an
   empty list: Kairos will replace everything in it." A list that holds only objects named as Kairos names them (a
   mirror already published, from this device or from another) is accepted and taken over: what is no longer to publish
   is deleted from it, the rest is written again.
-- **R5.** When the list chosen for the mirror is the list of the inbox, Kairos refuses it: "This list is already your
-  inbox."
+- **R5.** When the list chosen for the mirror is the list of an inbox of this device, Kairos refuses it, without
+  asking the server: "This list is already your inbox." A list where this device already publishes is shown as
+  "Name (already published)" and cannot be chosen, neither for another mirror nor for an inbox.
 - **R6.** The addition of a mirror has the box **"Also publish the descriptions"**, unchecked; when the user presses
-  "Add", Kairos creates the list if asked, then does the first publication and says "Tasks published.", or its error.
+  "Add", Kairos creates the list if asked, then does the first publication and says "Tasks published.", its error,
+  or how many tasks the server refused (R19).
 
 The mirror day to day:
 
@@ -87,8 +93,10 @@ The mirror day to day:
   reads it back.
 - **R11.** A mirror has the frequency and the buttons of a connected calendar ("On opening" by default, "Sync now",
   the switch, "Remove"), its kind ("Published tasks") and the switch "Also publish the descriptions", which can be
-  changed at any time. "Remove" offers "Also delete the list on the server", unchecked; when the server does not
-  delete the list, the connection stays and the error is shown.
+  changed at any time. "Remove" asks "Stop publishing to “Name”?" and offers "Also delete the list on the server",
+  unchecked; when the server does not delete the list, the connection stays and Kairos says "The server did not delete
+  the list. Untick the box to remove the connection only.", or the error of the calendars when the server did not
+  answer. The box works even when the synchronisation of the mirror is switched off.
 - **R12.** Kairos does not publish at each change: the mirror follows the frequency of its connection (at most every
   15 minutes on opening), which avoids bursts of writes when the schedule moves.
 - **R13.** When two devices have a mirror to the same list, they write the same thing (the same identity, the same
@@ -110,10 +118,14 @@ Errors:
   that follow.
 - **R18.** When the server refuses to create the list, Kairos says "The server did not create the list. Create it in
   your calendar application, then choose it."
-- **R19.** When the server refuses a task (403, 409, 412, 415; 409 and 412 after a second attempt), Kairos publishes
-  the others and says "The server refused N tasks." ("… 1 task."); the refused tasks are tried again at each pass.
-- **R20.** When the list of the mirror has disappeared (404, 410), Kairos says "The list “Name” no longer exists on
-  the server." with "Recreate it", which creates it again at the same address and publishes everything.
+- **R19.** When the server refuses a task (400, 403, 413, 415, 422, 423 on its write; 409 and 412 after a second
+  attempt), Kairos publishes the others and says "The server refused N tasks." ("… 1 task."), in the message of the
+  publication and on the line of the connection while no error stands there; the refused tasks are tried again at each
+  pass.
+- **R20.** When the list of the mirror has disappeared (404, 410, asked at the start of each pass), Kairos says "The
+  list “Name” no longer exists on the server." with "Recreate it", offered while the synchronisation of the mirror is
+  on, which creates it again at the same address and publishes everything; when the server refuses to create it and
+  the list is still missing, Kairos says the text of R18.
 
 ### Business rules and data
 
@@ -152,7 +164,9 @@ RFC 5545: 1 is the highest priority, 9 the lowest, 0 undefined.
 #### Interface texts
 
 English is the fallback language of the application and the reference for the six translations; the French column is
-the text of the specification of 2026-12-12. "On opening", "Sync now" and "Remove" are texts that Kairos already has
+the text of the specification of 2026-12-12 for the first rows, and of the implementation for the rows from "Title of
+the choice of the list" on. The keys are `online_mirror` and `online_mirror_…` in `strings.xml`; the catalogue card
+keeps `card_caldav_tasks_body`. "On opening", "Sync now" and "Remove" are texts that Kairos already has
 (`connexions-en-ligne.md`). The texts shared with the inbox (the card and its menu, the line and the buttons of a task
 connection, "Add", the catalogue card) are in `taches-caldav.md` § Interface texts.
 
@@ -167,8 +181,16 @@ connection, "Add", the catalogue card) are in `taches-caldav.md` § Interface te
 | Box of the addition (R6) | "Also publish the descriptions" | « Publier aussi les descriptions » |
 | Default frequency (R11) | "On opening" | « À l’ouverture » |
 | Box of "Remove" (R11) | "Also delete the list on the server" | « Effacer aussi la liste sur le serveur » |
+| Title of the choice of the list (R3) | "List to publish to" | « Liste où publier » |
+| Choice to create the list (R3) | "Create the list “Kairos”" | « Créer la liste « Kairos » » |
+| List where this device already publishes (R5) | "Name (already published)" | « Nom (déjà publiée) » |
+| Kind of the connection (R11) | "Published tasks" | « Tâches publiées » |
+| Message of a publication (R6) | "Tasks published." | « Tâches publiées. » |
+| Title of "Remove" (R11) | "Stop publishing to “Name”?" | « Arrêter de publier dans « Nom » ? » |
+| Text of "Remove" (R11) | "Your tasks stay in Kairos. The list and the tasks already published stay on the server, unless you tick the box." | « Vos tâches restent dans Kairos. La liste et les tâches déjà publiées restent sur le serveur, sauf si vous cochez la case. » |
+| The server does not delete the list (R11) | "The server did not delete the list. Untick the box to remove the connection only." | « Le serveur n’a pas effacé la liste. Décochez la case pour retirer seulement la connexion. » |
 | The server refuses to create the list (R18) | "The server did not create the list. Create it in your calendar application, then choose it." | « Le serveur n’a pas créé la liste. Créez-la dans votre agenda, puis choisissez-la. » |
-| The server refuses tasks (R19) | "The server refused N tasks." | « Le serveur a refusé N tâches. » |
+| The server refuses tasks (R19) | "The server refused N tasks.", "The server refused 1 task." | « Le serveur a refusé N tâches. », « Le serveur a refusé 1 tâche. » |
 | The list of the mirror has disappeared (R20) | "The list “Kairos” no longer exists on the server." with "Recreate it" | « La liste « Kairos » n’existe plus sur le serveur. » avec « La recréer » |
 
 ### Errors and edge cases
@@ -176,8 +198,11 @@ connection, "Add", the catalogue card) are in `taches-caldav.md` § Interface te
 - **Offline, or a publication that fails**: nothing changes, and it is replayed by the rules of the calendars; the
   texts are those of the CalDAV calendars (R17).
 - **A list that is not empty, or the list of the inbox,** chosen for a mirror: refused (R4, R5).
-- **The server refuses to create the list** (R18), **refuses a task** (403, 409, 415: the others are published, R19),
-  or **the list of the mirror has disappeared** (404, 410, R20): the three texts added to those of the calendars.
+- **The server refuses to create the list** (R18), **refuses a task** (the others are published, R19), or **the list
+  of the mirror has disappeared** (404, 410, R20): the three texts added to those of the calendars.
+- **An object that Kairos wants to delete and that is already gone** (404, 410): it counts as deleted.
+- **The synchronisation of the mirror switched off**: no pass and no write; only "Also delete the list on the server"
+  still writes, as an explicit gesture (R11).
 - **A task archived, deleted, of the team, or done more than 30 days ago**: it disappears from the mirror (R7).
 - **A sub-task whose parent is not published**: no link to the parent is written (§ Writing iCalendar).
 - **Two mirrors to the same list**: the same writes made twice, no conflict (R13).
@@ -201,40 +226,64 @@ connection, "Add", the catalogue card) are in `taches-caldav.md` § Interface te
 
 ### Success criteria
 
-The tests below are planned: none exists while the status says "not implemented". Their classes are those that the
-specification of 2026-12-12 announces; each is cited as its file and its test, the form that the generators of the
-suite read.
+Each test is cited as its file and its test, the form that the generators of the suite read. "Fake transport": a
+simulated CalDAV server that keeps what is written to it.
 
-- R3: the client creates the list (`CalDavTaskClientTest.kt::createsTheList`, fake transport).
-- R4: a non-empty list is refused (`CalDavTaskClientTest.kt::aNonEmptyListIsRefused`, fake transport).
-- R6: descriptions only if the box is checked (`TaskMirrorTest.kt::descriptionsAreWrittenOnlyWhenTheBoxIsChecked`);
-  the client writes (`CalDavTaskClientTest.kt::writesATask`, fake transport).
+- R1, R2: the entry, its text before activation and the opening sentence of the card, in the interface
+  (`TaskMirrorUiTest.kt::aMirrorIsAddedFromTheCardThenRemovedWithItsList`).
+- R3: the creation asks for a task list with its name (`CalDavTest.kt::theCreationAsksForATaskListWithItsName`); the
+  client creates the list, also for an account that has none (`TaskMirrorClientTest.kt::createsTheList`, fake transport).
+- R4: the names of the objects of a list are read (`CalDavTest.kt::readsTheNamesOfTheObjectsOfAList`); a non-empty
+  list is refused (`TaskMirrorClientTest.kt::aNonEmptyListIsRefused`, fake transport); a list that Kairos published is taken over
+  (`TaskConnectionRepositoryTest.kt::aListAlreadyPublishedIsTakenOver`, `TaskMirrorClientTest.kt::aListPublishedByKairosIsTakenOver`).
+- R5: the list of an inbox is refused, and the list of a mirror is not an inbox (`TaskMirrorClientTest.kt::theListOfAnInboxIsRefused`); in
+  the interface (`TaskMirrorUiTest.kt::aListOfOtherSoftwareOrOfTheInboxIsRefused`).
+- R6: descriptions only if the box is checked (`TaskMirrorTest.kt::descriptionsAreWrittenOnlyWhenTheBoxIsChecked`); the choice is kept
+  and rewrites what has a description (`TaskConnectionRepositoryTest.kt::theChoiceOfTheDescriptionsIsKeptAndRewritesWhatHasOne`); the client writes
+  (`TaskMirrorClientTest.kt::writesATask`, fake transport).
 - R7: the tasks kept are Personal, to do or done less than 30 days ago, with no team task
-  (`TaskMirrorTest.kt::theScopeKeepsPersonalTasksToDoOrDoneLessThanThirtyDaysAgo`,
-  `TaskMirrorTest.kt::theScopeHoldsNoTeamTask`, `TeamIsolationTest.kt::noTeamTaskIsPublished`); a task gone or out of
-  the scope gives one deletion (`TaskMirrorTest.kt::aTaskGoneOrOutOfTheScopeGivesOneDeletion`); the client deletes
-  (`CalDavTaskClientTest.kt::deletesAnObject`, fake transport).
-- R8: iCalendar writing: escaping (`IcsWriterTest.kt::escapesTexts`), folding at 75 octets
-  (`IcsWriterTest.kt::foldsLinesAtSeventyFiveOctets`), `CRLF` (`IcsWriterTest.kt::endsLinesWithCrlf`), read back
-  identically by `IcsParser` (`IcsWriterTest.kt::whatIsWrittenIsReadBackIdenticallyByIcsParser`).
-- R9: an unchanged task gives no write (`TaskMirrorTest.kt::anUnchangedTaskGivesNoWrite`); a changed one gives one
-  write (`TaskMirrorTest.kt::aChangedTaskGivesOneWrite`).
+  (`TaskMirrorTest.kt::theScopeKeepsPersonalTasksToDoOrDoneLessThanThirtyDaysAgo`, `TaskMirrorTest.kt::theScopeHoldsNoTeamTask`,
+  `TeamIsolationTest.kt::noTeamTaskIsPublished`); a task gone or out of the scope gives one deletion
+  (`TaskMirrorTest.kt::aTaskGoneOrOutOfTheScopeGivesOneDeletion`); the client deletes (`TaskMirrorClientTest.kt::deletesAnObject`, fake transport).
+- R8: the fields of a task (`TaskMirrorTest.kt::writesTheFieldsOfATask`, `TaskMirrorTest.kt::writesADoneTaskAsCompleted`, `TaskMirrorTest.kt::writesThePriorities`,
+  `TaskMirrorTest.kt::theParentIsWrittenOnlyWhenItIsPublished`), read back as the same task
+  (`TaskMirrorTest.kt::whatIsWrittenIsReadBackAsTheSameTask`); iCalendar writing: escaping (`IcsWriterTest.kt::escapesTexts`), folding at 75 octets
+  (`IcsWriterTest.kt::foldsLinesAtSeventyFiveOctets`), `CRLF` (`IcsWriterTest.kt::endsLinesWithCrlf`), read back identically by `IcsParser`
+  (`IcsWriterTest.kt::whatIsWrittenIsReadBackIdenticallyByIcsParser`).
+- R9: an unchanged task gives no write (`TaskMirrorTest.kt::anUnchangedTaskGivesNoWrite`); a changed one gives one write
+  (`TaskMirrorTest.kt::aChangedTaskGivesOneWrite`); a pass is recorded and not replayed (`TaskConnectionRepositoryTest.kt::aMirrorPassIsRecordedAndNotReplayed`,
+  `TaskMirrorClientTest.kt::anUnchangedTaskIsNotWrittenAgain`).
+- R10: only a mirror writes, on its host, while its synchronisation is on (`TaskMirrorClientTest.kt::onlyAnActiveMirrorWrites`); a write
+  carries no condition and the list is never read (`TaskMirrorClientTest.kt::writesATask`).
+- R11: the row, the switch of the descriptions and the removal with its box, in the interface
+  (`TaskMirrorUiTest.kt::aMirrorIsAddedFromTheCardThenRemovedWithItsList`); the list deleted, kept, or not deleted by the server
+  (`TaskMirrorClientTest.kt::removingAMirrorCanDeleteItsList`).
+- R12: a change in Kairos sends nothing before the next pass (`TaskMirrorClientTest.kt::anUnchangedTaskIsNotWrittenAgain`).
+- R13: the identity is the one of the linked file (`TaskMirrorTest.kt::theIdentityIsTheOneOfTheLinkedFile`,
+  `TaskConnectionRepositoryTest.kt::aMirrorPublishesTheIdentityOfTheLinkedFile`); two devices write the same objects
+  (`TaskMirrorClientTest.kt::twoDevicesWriteTheSameObjects`).
 - R14: the export is identical, byte for byte, without a mirror and with one
-  (`ExportCodecTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`); the migration is additive
-  (`TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive`).
-- R15: the state of a mirror is purged with its connection
-  (`TaskConnectionRepositoryTest.kt::removingAMirrorPurgesItsState`).
-- R16: texts in the six languages; the card, the bullet and the line of the Features pages of the site
-  (`FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`,
-  `FeatureCatalogTest.kt::readmeTableMatchesCatalog`, two tests that exist and that the card must still pass).
+  (`TaskConnectionRepositoryTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`); the migration is additive (`TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive`).
+- R15: the state of a mirror is purged with its connection (`TaskConnectionRepositoryTest.kt::removingAMirrorPurgesItsState`).
+- R16: texts in the six languages (`StringsParityTest.kt`); the card, the bullet and the line of the Features pages of
+  the site (`FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`,
+  `FeatureCatalogTest.kt::readmeTableMatchesCatalog`).
 - R17 to R20: the errors of § Errors and edge cases, with a fake transport
-  (`CalDavTaskClientTest.kt::writeErrorsReadLikeThoseOfCalDavCalendars`,
-  `CalDavTaskClientTest.kt::aRefusedListCreationIsReported`,
-  `CalDavTaskClientTest.kt::refusedTasksAreCountedAndTheOthersPublished`,
-  `CalDavTaskClientTest.kt::aMirrorListThatIsGoneIsReported`).
-- R3, R4, R6, R7 and R17 to R20: manual too, a real trial of the client against Radicale on the desktop.
-- R1, R2, R5 and R10 to R13: the specification of 2026-12-12 names no test for them, beyond the texts in the six
-  languages; the implementation names them here.
+  (`TaskMirrorClientTest.kt::writeErrorsReadLikeThoseOfCalDavCalendars`, `TaskMirrorClientTest.kt::aRefusedListCreationIsReported`,
+  `TaskMirrorClientTest.kt::refusedTasksAreCountedAndTheOthersPublished`, `TaskMirrorClientTest.kt::aMirrorListThatIsGoneIsReported`); R19 and R20 in the interface
+  (`TaskMirrorUiTest.kt::theRowReportsRefusedTasksAndRecreatesAListThatIsGone`).
+
+Real trial of 2026-12-24, by a temporary script that is not in the repository: the desktop transport and the whole
+service against a local Radicale 3.9.4 over TLS. A list of other software refused; the list "Kairos" created, five
+tasks published (escaped punctuation, a title folded at 75 octets, a deadline, a priority, a done task, a sub-task
+filed under its parent); a second pass without any write; one write for a renamed task, one deletion for a deleted
+one; the descriptions switched on rewrite the one task that has one; a title changed on the server stays until the
+task changes in Kairos; a mirror removed then added again on its list takes it over; the list deleted on the server is
+reported, then recreated and filled; a wrong stored password gives the error of the calendars; "Also delete the list
+on the server" leaves nothing there. All as specified, no fix needed.
+
+Manual, before the release: the mirror on Android (its transport is compiled by the continuous integration only), and
+another server than Radicale (Nextcloud or Baikal).
 
 ### Out of scope / deferred
 
@@ -253,45 +302,80 @@ suite read.
 
 #### Writing iCalendar (`core`, pure)
 
-- `IcsWriter` (new, `core/calendar`): a `VCALENDAR` (`VERSION:2.0`, `PRODID:-//Kairos//Kairos//EN`) with one `VTODO`;
-  RFC 5545 escaping (`\\`, `\;`, `\,`, `\n`), folding at 75 UTF-8 octets without cutting a character, `CRLF`.
-- `VTodo.write(task, parentUid, withDescription, now)`: `UID` = the synchronisation uid of the task, `DTSTAMP` = `now`,
-  `LAST-MODIFIED` = `updatedAt`, `SUMMARY`, `DUE;VALUE=DATE`, `PRIORITY`, `STATUS:NEEDS-ACTION` or `COMPLETED` with
-  `COMPLETED`, `RELATED-TO;RELTYPE=PARENT` (the uid of the parent if it is published), `DESCRIPTION` according to the
-  box. No `X-` property: nothing that Kairos would have to read back.
-- `VTodo.icalPriority(p: Int): Int` (0 → 1, 1 → 5, 2 → 9). `VTodo.parse` and `VTodo.priorityOf` are in
+- `IcsWriter` (`core/calendar/IcsWriter.kt`): `calendar(component, lines)` gives a `VCALENDAR` (`VERSION:2.0`,
+  `PRODID:-//Kairos//Kairos//EN`) with one component; `escape` (RFC 5545: `\\`, `\;`, `\,`, `\n`; a tab is kept, the
+  other control characters are removed); `fold` (physical lines of 75 UTF-8 octets at most, never cutting a character
+  or a surrogate pair, each ended by `CRLF`); `utc` and `date` write an instant and a day.
+- `VTodo.write(task, uid, parentUid, withDescription, stamp)`: `UID`; `DTSTAMP` = `stamp` and `LAST-MODIFIED` =
+  `updatedAt`, both left out when `stamp` is null (the text that is fingerprinted); `SUMMARY`; `DUE;VALUE=DATE`;
+  `PRIORITY` when the task has one; `STATUS:NEEDS-ACTION`, or `STATUS:COMPLETED` with `COMPLETED` (= `updatedAt`) and
+  `PERCENT-COMPLETE:100`; `RELATED-TO;RELTYPE=PARENT` when `parentUid` is given; `DESCRIPTION` when asked and not
+  blank. No `X-` property: nothing that Kairos would have to read back.
+- `VTodo.icalPriority(priority)` (0 → 1, 1 → 5, otherwise 9). `VTodo.parse` and `VTodo.priorityOf` are in
   `taches-caldav.md`.
-- `TaskMirror.scope(snapshot, today)`: the tasks `PERSONAL`, `TODO`, or `DONE` whose day of completion is less than 30
-  days ago; never `ARCHIVED`. `TaskMirror.plan(scope, items, texts)` → `MirrorPlan(put: List<Put>,
-  delete: List<String>)`, by fingerprint (FNV-1a 64 bits, like the field fingerprints of `core/sync`) of the text
-  written **without** `DTSTAMP` (otherwise everything would change at each pass).
+- `TaskMirror` (`core/connections/TaskMirror.kt`): `scope(snapshot, today, zone)` keeps the tasks `PERSONAL` that no
+  manager sent, `TODO`, or `DONE` whose day of completion (`SpentReview.doneOn`) is less than `DONE_DAYS` (30) days
+  before today, never `ARCHIVED`, sorted by id. `uid(task, uids)` is the identity of the linked file, otherwise
+  `SyncReconcile.legacyUid`. `name(uid)` is 16 hexadecimal digits (`SyncRecords.hash`, FNV-1a 64 bits) and `.ics`;
+  `isOwnName(name)` recognises such a name. `plan(tasks, uids, items, withDescriptions, stamp)` → `MirrorPlan(put,
+  delete)`: a task is put (`MirrorPut(name, text, hash)`) when the fingerprint of its text written without stamp
+  differs from `items[name]`; the names of `items` that no task wants are deleted; when two tasks have the same name,
+  the smaller id wins.
 
-#### CalDAV requests of the mirror (`core/connections/CalDav.kt`, `ui/app/CalDavClient.kt`)
+#### CalDAV requests of the mirror (`core/connections/CalDav.kt`, `ui/app/CalDavClient.kt`, `ui/app/OnlineGate.kt`)
 
-- **Choice of the list**: the discovery of the task lists is that of the inbox (`CalDav.taskLists`,
-  `taches-caldav.md`); T2 also reads the number of objects (`PROPFIND` depth 1, `getetag`) to refuse a non-empty list.
-- **Writes**: `MKCALENDAR` (name "Kairos", component `VTODO`) on `calendar-home-set/kairos-<8 hexadecimal digits>/`;
-  `PUT` `<list>/<fingerprint of the uid>.ics` with `Content-Type: text/calendar; charset=utf-8`, **without** `If-Match`
-  (Kairos is the authority, § Decisions and pitfalls); `DELETE` of the objects that left. 412 and 409 on a `PUT`: a
-  second attempt without condition, then the error.
-- **Transport of the writes**: desktop, `java.net.http` (every method); Android, `PUT` and `DELETE` through
-  `HttpURLConnection`, `MKCALENDAR` through `Http11` like `PROPFIND` and `REPORT`. Every request goes through
-  `OnlineGate.davTask` (`taches-caldav.md`).
+- **Choice of the list**: `CalDavClient.discover(account, tasks, allowEmpty)` is the discovery of the inbox
+  (`taches-caldav.md`); for a mirror it accepts an account without any task list, and `Discovery.Found.home` is the
+  folder whose collections were read, where the list is created. `CalDavClient.objectNames` asks the addresses of the
+  objects of a list (`PROPFIND` depth 1 with `CalDavQueries.RESOURCES`, the `resourcetype` only), read by
+  `CalDav.objectNames` (the last segment of each address that is not a collection); the objects are not read.
+- **Writes** (`CalDavClient`): `createList` (`MKCALENDAR` with `CalDavQueries.mkcalendar(name)`: the display name and
+  the component `VTODO`, on `<home>/kairos-<8 hexadecimal digits>/`); `checkList` (`PROPFIND` depth 0, at the start of
+  a pass); `putTask` (`PUT <list>/<name>` with `Content-Type: text/calendar; charset=utf-8`, **without** `If-Match`;
+  409 and 412: a second attempt); `deleteObject` (`DELETE`; 404 and 410 count as done); `recreateList` (`MKCALENDAR`
+  at the address that the connection holds); `deleteList` (`DELETE` of the collection; 404 and 410 count as done). A
+  write gives `Write.Done`, `Write.Refused(status)` (this object, R19), `Write.Failed` (the list, the account or the
+  server: the pass stops) or `Write.GateClosed`.
+- **Gate** (`OnlineGate`): `davTaskWrite` lets a write through only for a row whose role is `MIRROR`, to the host of
+  that connection, while its synchronisation is on or for an explicit gesture (`deleteList`); `davPreviewWrite` creates
+  the list at the explicit addition, before any row exists. A write succeeds on any 2xx, sends no `Depth`, and a
+  refusal carries its HTTP status (`Result.Failed.status`). The policy is that of the readings: `https` only,
+  credentials sent to the host of the connection only, redirects followed on the same host only.
+- **Transport**: unchanged. Desktop, `DesktopHttp.kt` (`java.net.http`) sends every method; Android, `PUT` and `DELETE` through
+  `HttpURLConnection`, `MKCALENDAR` through `Http11` like `PROPFIND` and `REPORT` (`AndroidRawHttp`).
 
 #### Synchronisation (`ui/app/TaskConnectionSync.kt`)
 
-- The schedule is that of the task connections (`taches-caldav.md` R7).
-- Mirror: read the Personal view, `TaskMirror.plan`, `PUT` and `DELETE` outside the lock of the database, then record
-  `task_mirror_item` (the fingerprint is set only after a `PUT` that succeeded: a failure is replayed at the next
-  pass).
+- The schedule is that of the task connections (`taches-caldav.md` R7); `run` reads an inbox or publishes a mirror,
+  by the role of the connection.
+- Mirror pass (`publish`): `checkList`, then `KairosRepository.mirrorPlan` (the Personal view, the identities of the
+  linked file and the state of the mirror, read under the lock of the database), then each `PUT` and each `DELETE`,
+  one request at a time, outside the lock, each with its own 60 seconds. `KairosRepository.recordMirrorPass` records
+  what the server accepted, by batches of 25, then the success with the number of refused tasks. A failure stops the
+  pass, keeps what is done and is recorded like a failure of the inbox; the rest is replayed at the next pass.
 - No publication at each change: the mirror follows the frequency of its connection (at most every 15 minutes on
   opening), which avoids bursts of writes when the schedule moves.
 
+#### Service (`ui/app/OnlineConnections.kt`, `ui/app/DefaultOnlineConnections.kt`)
+
+- `discoverMirrorLists(signIn)`; `addMirror(signIn, found, target, withDescriptions)`, whose `MirrorTarget` is
+  `Create` or `Existing(list)` and whose `MirrorResult` is `Done(id)`, `NotEmpty` (R4), `Inbox` (R5), `NotCreated`
+  (R18) or `Failed(error)`; `setMirrorDescriptions`; `recreateMirrorList` (R20); `removeMirror(id, deleteList)`, which
+  can answer `NotDeleted` (R11). `TaskListsResult.Found` gains `mirrors` (the lists where this device publishes) and
+  `home`.
+- Nothing is written, neither secret nor row, when the list is refused. The account and the address of the list are
+  the secrets of a task connection (`taches-caldav.md`); no backup is made.
+- The name of a created list and the 8 digits of its address are parameters of the service (`mirrorListName`,
+  `mirrorSlug`): the application gives its name and random digits, the tests fix them.
+
 #### Interface (`ui/settings/OnlineConnectionsCard.kt`)
 
-- The entry of addition "Publish my tasks (CalDAV)", its dialog (§ Requirements), the new opening sentence of the card
-  (R2), and, in the list of the task connections (`taches-caldav.md` R6), the box of "Remove" (R11).
-- Texts in the six languages (`i18n.md`).
+- The entry "Publish my tasks (CalDAV)" and its phases: `mirror-activation` (the text of R1, at each addition),
+  `mirror-login` (the dialog of the account of the inbox), `mirror-pick` (create or choose, the refusals of R4, R5 and
+  R18 under the choices, the box of R6).
+- The row of a mirror in `TaskConnectionRow`: its kind, the text of R20 in place of the error, the number of refused
+  tasks, the switch of the descriptions, "Recreate it". The dialog of "Remove" with its box and its error (R11).
+- The new opening sentence of the card (R2). Texts in the six languages (`i18n.md`).
 
 ### Data model and migrations
 
@@ -311,44 +395,50 @@ suite read.
   nothing in `SyncScope`, `ExportCodec` or the packages.
 - Secrets: those of a task connection (`taches-caldav.md` § Data model and migrations); the address of the list of the
   mirror is its `remote:task:<id>`.
-- `KairosRepository`: `removeTaskConnection(id)` deletes the row and its mirror state; `recordTaskConnection…` records
-  a success and a failure, as for the inbox; `replaceAll` deletes the task connections, mirrors included.
+- `KairosRepository` (`data/KairosRepository.kt`): `addTaskConnection(connection, seen, items, beforeCommit)` writes
+  `with_descriptions` and enters `items`, the names of a list taken over, with an empty fingerprint; `mirrorItems`,
+  `mirrorPlan` (null unless the row is a mirror) and `recordMirrorPass` (what was written and deleted, and, at the end
+  of a pass, its success and the number of refused tasks); `resetMirror` empties the state; `updateTaskConnection`
+  keeps `withDescriptions` and `refused`; `removeTaskConnection(id)` deletes the row and its mirror state;
+  `replaceAll` deletes the task connections, mirrors included. A failure is recorded as for the inbox
+  (`recordTaskSyncFailure`).
 
 ### Interfaces
 
 - **CalDAV server** (external): the requests of § CalDAV requests of the mirror (`PROPFIND`, `MKCALENDAR`, `PUT`,
-  `DELETE`), through `OnlineGate.davTask`.
+  `DELETE`), through `OnlineGate.davTask` for the readings and `OnlineGate.davTaskWrite` for the writes.
 - **iCalendar**: one `VCALENDAR` with one `VTODO` per published task, as `VTodo.write` and `IcsWriter` write it
   (§ Writing iCalendar).
 - **Choices of a mirror**: the column `with_descriptions` of `task_connection`, with `role`, `sync_enabled` and
   `interval` (`taches-caldav.md` § Data model and migrations).
-- **Interface texts**: § Interface texts. The specification of 2026-12-12 names no string key.
+- **Interface texts**: § Interface texts, keys `online_mirror` and `online_mirror_…`.
+- **Site and privacy policy**: the bullet of the feature on the Features pages (`site/pages/en/features.md`,
+  `site/pages/fr/features.md`) carries the advice of R13; the entry of the online connections of the privacy policy
+  (`site/en/privacy/index.html`, `publication.md`) says what a publication of tasks writes, and where.
 
 ### Traceability
 
-Planned code and planned tests: nothing below exists while the status says "not implemented".
-
 | Req. | Code | Tests |
 |------|------|-------|
-| R1, R2 | `ui/settings/OnlineConnectionsCard.kt` | none named |
-| R3 | `ui/app/CalDavClient.kt` (`MKCALENDAR`); `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::createsTheList`; manual against Radicale |
-| R4 | `ui/app/CalDavClient.kt` (number of objects); `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::aNonEmptyListIsRefused`; manual against Radicale |
-| R5 | `ui/settings/OnlineConnectionsCard.kt` | none named |
-| R6 | `data` (`with_descriptions`); `core/connections/VTodo.kt` (`write`); `ui/app/TaskConnectionSync.kt` | `TaskMirrorTest.kt::descriptionsAreWrittenOnlyWhenTheBoxIsChecked`, `CalDavTaskClientTest.kt::writesATask`; manual against Radicale |
-| R7 | `core/connections/TaskMirror.kt` (`scope`, `plan`); `ui/app/CalDavClient.kt` (`DELETE`) | `TaskMirrorTest.kt::theScopeKeepsPersonalTasksToDoOrDoneLessThanThirtyDaysAgo`, `TaskMirrorTest.kt::theScopeHoldsNoTeamTask`, `TeamIsolationTest.kt::noTeamTaskIsPublished`, `TaskMirrorTest.kt::aTaskGoneOrOutOfTheScopeGivesOneDeletion`, `CalDavTaskClientTest.kt::deletesAnObject`; manual against Radicale |
-| R8 | `core/connections/VTodo.kt` (`write`, `icalPriority`); `core/calendar/IcsWriter.kt` | `IcsWriterTest.kt::escapesTexts`, `IcsWriterTest.kt::foldsLinesAtSeventyFiveOctets`, `IcsWriterTest.kt::endsLinesWithCrlf`, `IcsWriterTest.kt::whatIsWrittenIsReadBackIdenticallyByIcsParser` |
-| R9 | `core/connections/TaskMirror.kt` (`plan`, fingerprint); `data` (`task_mirror_item`) | `TaskMirrorTest.kt::anUnchangedTaskGivesNoWrite`, `TaskMirrorTest.kt::aChangedTaskGivesOneWrite` |
-| R10 | `ui/app/CalDavClient.kt` (`PUT` without `If-Match`); `ui/app/TaskConnectionSync.kt` (the mirror is never read) | none named |
-| R11 | `ui/settings/OnlineConnectionsCard.kt`; `ui/app/TaskConnectionSync.kt` | none named |
-| R12 | `ui/app/TaskConnectionSync.kt` | none named |
-| R13 | `core/connections/VTodo.kt` (`write`: `UID`) | none named |
-| R14 | `data` (`20.sqm`; no `RecordKind`, nothing in `SyncScope`, `ExportCodec` or the packages) | `ExportCodecTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`, `TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive` |
-| R15 | `KairosRepository` (`removeTaskConnection`, `replaceAll`) | `TaskConnectionRepositoryTest.kt::removingAMirrorPurgesItsState` |
-| R16 | `FeatureCatalog` (card `caldav_tasks`); the Features pages of the site | `FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`, `FeatureCatalogTest.kt::readmeTableMatchesCatalog` |
-| R17 | `ui/app/CalDavClient.kt`; `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::writeErrorsReadLikeThoseOfCalDavCalendars`; manual against Radicale |
-| R18 | `ui/app/CalDavClient.kt` (`MKCALENDAR`); `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::aRefusedListCreationIsReported`; manual against Radicale |
-| R19 | `ui/app/CalDavClient.kt` (`PUT`); `ui/app/TaskConnectionSync.kt` | `CalDavTaskClientTest.kt::refusedTasksAreCountedAndTheOthersPublished`; manual against Radicale |
-| R20 | `ui/app/CalDavClient.kt`; `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::aMirrorListThatIsGoneIsReported`; manual against Radicale |
+| R1, R2 | `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorUiTest.kt::aMirrorIsAddedFromTheCardThenRemovedWithItsList` |
+| R3 | `core/connections/CalDav.kt` (`CalDavQueries.mkcalendar`); `ui/app/CalDavClient.kt` (`discover`, `createList`); `ui/app/DefaultOnlineConnections.kt` (`addMirror`); `ui/settings/OnlineConnectionsCard.kt` | `CalDavTest.kt::theCreationAsksForATaskListWithItsName`, `TaskMirrorClientTest.kt::createsTheList`; real trial against Radicale |
+| R4 | `core/connections/CalDav.kt` (`CalDav.objectNames`); `core/connections/TaskMirror.kt` (`isOwnName`); `ui/app/CalDavClient.kt` (`objectNames`); `ui/app/DefaultOnlineConnections.kt` (`addMirror`); `data/KairosRepository.kt` (`addTaskConnection`) | `CalDavTest.kt::readsTheNamesOfTheObjectsOfAList`, `TaskMirrorClientTest.kt::aNonEmptyListIsRefused`, `TaskMirrorClientTest.kt::aListPublishedByKairosIsTakenOver`, `TaskConnectionRepositoryTest.kt::aListAlreadyPublishedIsTakenOver`, `TaskMirrorUiTest.kt::aListOfOtherSoftwareOrOfTheInboxIsRefused`; real trial against Radicale |
+| R5 | `ui/app/DefaultOnlineConnections.kt` (`addMirror`, `addInbox`); `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorClientTest.kt::theListOfAnInboxIsRefused`, `TaskMirrorUiTest.kt::aListOfOtherSoftwareOrOfTheInboxIsRefused` |
+| R6 | `core/connections/VTodo.kt` (`write`); `data/KairosRepository.kt` (`with_descriptions`); `ui/app/TaskConnectionSync.kt` (`publish`); `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorTest.kt::descriptionsAreWrittenOnlyWhenTheBoxIsChecked`, `TaskConnectionRepositoryTest.kt::theChoiceOfTheDescriptionsIsKeptAndRewritesWhatHasOne`, `TaskMirrorClientTest.kt::writesATask`; real trial against Radicale |
+| R7 | `core/connections/TaskMirror.kt` (`scope`, `plan`); `ui/app/CalDavClient.kt` (`deleteObject`) | `TaskMirrorTest.kt::theScopeKeepsPersonalTasksToDoOrDoneLessThanThirtyDaysAgo`, `TaskMirrorTest.kt::theScopeHoldsNoTeamTask`, `TeamIsolationTest.kt::noTeamTaskIsPublished`, `TaskMirrorTest.kt::aTaskGoneOrOutOfTheScopeGivesOneDeletion`, `TaskMirrorClientTest.kt::deletesAnObject`; real trial against Radicale |
+| R8 | `core/connections/VTodo.kt` (`write`, `icalPriority`); `core/calendar/IcsWriter.kt` | `TaskMirrorTest.kt::writesTheFieldsOfATask`, `TaskMirrorTest.kt::writesADoneTaskAsCompleted`, `TaskMirrorTest.kt::writesThePriorities`, `TaskMirrorTest.kt::theParentIsWrittenOnlyWhenItIsPublished`, `TaskMirrorTest.kt::whatIsWrittenIsReadBackAsTheSameTask`, `IcsWriterTest.kt::escapesTexts`, `IcsWriterTest.kt::foldsLinesAtSeventyFiveOctets`, `IcsWriterTest.kt::endsLinesWithCrlf`, `IcsWriterTest.kt::whatIsWrittenIsReadBackIdenticallyByIcsParser` |
+| R9 | `core/connections/TaskMirror.kt` (`plan`, the fingerprint); `data/KairosRepository.kt` (`mirrorPlan`, `recordMirrorPass`) | `TaskMirrorTest.kt::anUnchangedTaskGivesNoWrite`, `TaskMirrorTest.kt::aChangedTaskGivesOneWrite`, `TaskConnectionRepositoryTest.kt::aMirrorPassIsRecordedAndNotReplayed`, `TaskMirrorClientTest.kt::anUnchangedTaskIsNotWrittenAgain` |
+| R10 | `ui/app/OnlineGate.kt` (`davTaskWrite`); `ui/app/CalDavClient.kt` (`putTask`, without `If-Match`); `ui/app/TaskConnectionSync.kt` (the mirror is never read) | `TaskMirrorClientTest.kt::onlyAnActiveMirrorWrites`, `TaskMirrorClientTest.kt::writesATask` |
+| R11 | `ui/settings/OnlineConnectionsCard.kt`; `ui/app/DefaultOnlineConnections.kt` (`setMirrorDescriptions`, `removeMirror`); `ui/app/CalDavClient.kt` (`deleteList`) | `TaskMirrorUiTest.kt::aMirrorIsAddedFromTheCardThenRemovedWithItsList`, `TaskMirrorClientTest.kt::removingAMirrorCanDeleteItsList` |
+| R12 | `ui/app/TaskConnectionSync.kt` | `TaskMirrorClientTest.kt::anUnchangedTaskIsNotWrittenAgain` |
+| R13 | `core/connections/TaskMirror.kt` (`uid`, `name`) | `TaskMirrorTest.kt::theIdentityIsTheOneOfTheLinkedFile`, `TaskConnectionRepositoryTest.kt::aMirrorPublishesTheIdentityOfTheLinkedFile`, `TaskMirrorClientTest.kt::twoDevicesWriteTheSameObjects` |
+| R14 | `data` (`20.sqm`; no `RecordKind`, nothing in `SyncScope`, `ExportCodec` or the packages); `data/KairosStore.kt` (`MARKERS`) | `TaskConnectionRepositoryTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`, `TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive` |
+| R15 | `data/KairosRepository.kt` (`removeTaskConnection`, `replaceAll`) | `TaskConnectionRepositoryTest.kt::removingAMirrorPurgesItsState` |
+| R16 | `FeatureCatalog.kt` (card `caldav_tasks`); the Features pages of the site | `FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`, `FeatureCatalogTest.kt::readmeTableMatchesCatalog` |
+| R17 | `ui/app/CalDavClient.kt`; `ui/app/TaskConnectionSync.kt`; `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorClientTest.kt::writeErrorsReadLikeThoseOfCalDavCalendars`; real trial against Radicale |
+| R18 | `ui/app/CalDavClient.kt` (`createList`); `ui/app/DefaultOnlineConnections.kt` (`addMirror`); `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorClientTest.kt::aRefusedListCreationIsReported` |
+| R19 | `ui/app/CalDavClient.kt` (`putTask`); `ui/app/TaskConnectionSync.kt` (`publish`); `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorClientTest.kt::refusedTasksAreCountedAndTheOthersPublished`, `TaskMirrorUiTest.kt::theRowReportsRefusedTasksAndRecreatesAListThatIsGone` |
+| R20 | `ui/app/CalDavClient.kt` (`checkList`, `recreateList`); `ui/app/DefaultOnlineConnections.kt` (`recreateMirrorList`); `ui/settings/OnlineConnectionsCard.kt` | `TaskMirrorClientTest.kt::aMirrorListThatIsGoneIsReported`, `TaskMirrorUiTest.kt::theRowReportsRefusedTasksAndRecreatesAListThatIsGone`; real trial against Radicale |
 
 ### Decisions and pitfalls
 
@@ -375,8 +465,8 @@ before the mirror.
   does not do, and the present sentence ("Kairos does not connect to anything until you add a connection. Each
   connection is read-only, and its credentials stay on this device.") stays true with an inbox. Rejected: changing the
   sentence with the inbox.
-- **The mirror brings its own migration** (2026-12-24): `20.sqm` adds what only the mirror uses, the column
-  `with_descriptions` and the table `task_mirror_item`; the specification of 2026-12-12 had one migration with the
+- **The mirror brings its own migration** (2026-12-24): `20.sqm` adds what only the mirror uses, the columns
+  `with_descriptions` and `refused` and the table `task_mirror_item`; the specification of 2026-12-12 had one migration with the
   three tables. The reason is in `taches-caldav.md` § Decisions and pitfalls.
 - **Settled before the code** (2026-12-24): the entries that follow answer what the specification of 2026-12-12 left
   open. They are defaults of the implementer, which the owner reviews with the pull request of the mirror.
@@ -401,7 +491,8 @@ before the mirror.
   the day a task was done is the day of its last change, as everywhere in Kairos (`SpentReview.doneOn`).
 - **No priority, no `PRIORITY`** (2026-12-24): a task without priority writes none, which iCalendar reads as undefined.
 - **Identity published** (2026-12-24): the identity of the synchronisation by linked file when it is active, otherwise
-  the identity that its activation would give (`legacy:task:<id>:<createdAt>`), so activating later renames nothing.
+  the identity that its activation would give (`legacy:task:<id>:<createdAt>`), so activating later renames nothing
+  but the intact example tasks (below).
   A task received from a manager is in the Personal space and outside the linked file: it is not published, it is the
   team's work (`taches-caldav.md` R4).
 - **412 and 409** (2026-12-24): a `PUT` carries no condition, yet a server may answer 412 or 409 (a lock, an identity
@@ -425,6 +516,53 @@ before the mirror.
   `replaceAll` deletes it with the connections.
 - **Version** (2026-12-24): the mirror ships in the version that carries it, 4.11.0 if it is merged before that
   release; the card keeps `since` 4.11.0 and its text gains one sentence.
+- **Settled with the code** (2026-12-24): the entries that follow were decided while implementing; like the previous
+  ones, they are defaults of the implementer for the owner's review.
+- **The fingerprint leaves out `DTSTAMP` and `LAST-MODIFIED`** (2026-12-24): both change without anything that the
+  mirror publishes changing (a timer started, time spent, a move in the schedule touch `updatedAt`). With them, R9
+  would not hold.
+- **A done task carries `PERCENT-COMPLETE:100`** (2026-12-24), with `STATUS:COMPLETED` and `COMPLETED`: some clients
+  read the percentage. `COMPLETED` is the instant of the last change of the task, as the day it was done is.
+- **Each pass first asks whether the list is there** (2026-12-24): one `PROPFIND` of depth 0, which reads no object. A
+  pass with nothing to write then still knows that the server answers and that the account is accepted, so "Sync now"
+  offline does not say "Tasks published."; and a missing list is known at once (R20), whereas servers answer a write
+  into a missing collection with 404 or 409, which reads like a refused task. Rejected: reading the list back.
+- **What counts as a refused task** (2026-12-24): on the write of an object, 400, 403, 413, 415, 422 and 423, and 409
+  and 412 after the second attempt, speak of that object (invalid data, an identity already taken, a lock, a size);
+  401 is the account and stops the pass, like every other failure. A list that refuses every write thus shows the
+  number of its refused tasks rather than a failed pass.
+- **The number of refused tasks is hidden under an error** (2026-12-24): it is that of the last pass that succeeded.
+- **The plan is computed in the repository** (2026-12-24): `mirrorPlan` reads the Personal view, the identities of the
+  linked file and the state of the mirror under one lock; `TaskMirror.plan` stays pure. The writes happen outside the
+  lock, and the state advances by batches of 25 accepted writes, so a pass cut short replays little.
+- **No overall time limit on a pass of a mirror** (2026-12-24): a first publication may count hundreds of writes; each
+  request has its own 60 seconds. The inbox keeps its 60 seconds for the whole reading.
+- **Writes go through their own door** (2026-12-24): `OnlineGate.davTaskWrite` accepts a mirror only, so no code path
+  lets an inbox or a calendar write. "Also delete the list on the server" is the one write allowed while the
+  synchronisation is off, because the user asks for it at that moment; "Recreate it" is offered only while it is on,
+  since it publishes.
+- **"Recreate it" when the server refuses the creation** (2026-12-24): the state is emptied and a pass runs all the
+  same, because the list may exist again (recreated from elsewhere); the text of R18 is shown only if it is still
+  missing.
+- **A list where this device publishes is never an inbox** (2026-12-24): R5 in the other direction; Kairos would
+  receive its own tasks. It is not offered for a second mirror either.
+- **An object already gone is deleted** (2026-12-24): 404 and 410 on a `DELETE`, of an object or of the list, count as
+  done.
+- **The export test lives with the connections** (2026-12-24): there is no `ExportCodecTest`; the byte-for-byte
+  comparison is `TaskConnectionRepositoryTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`. The client tests of
+  the mirror have their own file, `TaskMirrorClientTest.kt`, beside `CalDavTaskClientTest.kt` of the inbox.
+- **Activating the linked file later renames the intact examples** (2026-12-24): the example tasks of a new database
+  take the identity `example:<n>` at that activation, so their objects are deleted and written once under a new name;
+  every other task keeps its identity (§ Decisions, "Identity published").
+- **Texts added by the implementation** (2026-12-24): the title of the choice of the list, "Create the list “Kairos”",
+  "(already published)", the kind "Published tasks", "Tasks published.", the title and the text of "Remove", and "The
+  server did not delete the list…" (§ Interface texts).
+- **Older specs changed in place** (2026-12-24): `connexions-en-ligne.md`, `modele-donnees.md` and `publication.md`,
+  in the old format, only gain references to this spec, which carries the behaviour (decision 0004 of SKOHscripts/wip,
+  point 6); they are not rewritten.
+- **The transport of Android is unchanged** (2026-12-24): `MKCALENDAR` already takes the path of the WebDAV methods,
+  and `PUT` and `DELETE` are methods that `HttpURLConnection` sends. It is compiled by the continuous integration
+  only, and tried by hand before the release (§ Success criteria).
 
 ### Open questions
 
@@ -432,11 +570,16 @@ None is left open (§ Decisions and pitfalls, entries of 2026-12-24).
 
 ### Impacts on existing specs
 
-To report when this spec is implemented:
+Reported on 2026-12-24, with the implementation:
 
-- `connexions-en-ligne.md`: principle 4 ("in one direction only", « dans un seul sens », holds for the calendars;
-  reference to this spec), the opening sentence of the card, § Isolation, the list of files.
-- `modele-donnees.md`: the column `with_descriptions` of `task_connection` and the table `task_mirror_item`, schema 21.
+- `connexions-en-ligne.md`: principle 4 ("in one direction only", « dans un seul sens ») holds for the calendars, with
+  a reference to this spec; the opening sentence of the card; the write requests of `OnlineGate`.
+- `taches-caldav.md`: the status of the mirror, and the list of a mirror never offered as an inbox.
+- `modele-donnees.md`: the columns `with_descriptions` and `refused` of `task_connection` and the table
+  `task_mirror_item`, schema 21.
 - `export-import.md`: the state of the mirror outside the export.
-- `liste-fonctionnalites.md` and the Features pages of the site (FR, EN): the card "CalDAV tasks" gains the mirror.
+- The catalogue and the Features pages of the site (FR, EN): the card "CalDAV tasks" gains the mirror, without a new
+  card or line (`liste-fonctionnalites.md` names no card: nothing to change there).
+- `publication.md`: the entry of the privacy policy.
+- `docs/spec/README.md` and `docs/ROADMAP.md`: the mirror implemented.
 - `distribution.md` and the store listings: nothing (no permission, no anti-feature).

@@ -304,8 +304,14 @@ order (critical path). Cycles are refused.
   Baikal…): each new open task noted there, from your phone or another app,
   arrives once in “To process” with its title, description, due date and
   priority. It then belongs to Kairos: changing it on the server no longer
-  changes it here, and deleting it here does not bring it back. Kairos writes
-  nothing to the server.
+  changes it here, and deleting it here does not bring it back; an inbox
+  writes nothing to the server. The other way round, "Publish my tasks
+  (CalDAV)" sends your Personal tasks (title, deadline, priority, state, and
+  the descriptions if you tick the box) to a list reserved for Kairos, which
+  it creates on your server, so that your calendar application shows them.
+  Kairos writes that list and never reads it back: a change made elsewhere is
+  replaced the next time the task changes in Kairos. Publish from one device
+  only: two devices would write the same tasks twice.
 - **Deep work**: a slot reserved for a single task, the most urgent one; the
   others work around it.
 - **Timeline** of the day: scheduled, busy, pinned, deep work, conflicts, and a

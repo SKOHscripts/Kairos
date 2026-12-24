@@ -26,6 +26,7 @@ import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.SyncInterval
 import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
 import com.skohscripts.kairos.core.model.BlockSource
 import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.app.CalDavAccount
@@ -37,6 +38,8 @@ import com.skohscripts.kairos.ui.app.IcsConfirmation
 import com.skohscripts.kairos.ui.app.IcsPreviewResult
 import com.skohscripts.kairos.ui.app.InboxPreview
 import com.skohscripts.kairos.ui.app.LocalMessages
+import com.skohscripts.kairos.ui.app.MirrorResult
+import com.skohscripts.kairos.ui.app.MirrorTarget
 import com.skohscripts.kairos.ui.app.SavedCalDavAccount
 import com.skohscripts.kairos.ui.app.SecretLevel
 import com.skohscripts.kairos.ui.app.TaskListsResult
@@ -136,6 +139,12 @@ internal fun OnlineConnectionsCard(services: AppServices) {
     var removingTask by rememberSaveable { mutableStateOf<Long?>(null) }
     var passwordForTask by rememberSaveable { mutableStateOf<Long?>(null) }
     var failureInbox by rememberSaveable { mutableStateOf(false) }
+    // Miroir de tâches (docs/spec/caldav-task-mirror.md) : [taskList] nul, Kairos crée sa liste (le choix par défaut, R3).
+    // [mirrorRefusal] : pourquoi la liste choisie est refusée (R4, R5, R18) ; [removalError] : pourquoi le retrait n'a pas eu lieu.
+    var mirrorDescriptions by rememberSaveable { mutableStateOf(false) }
+    var mirrorRefusal by remember { mutableStateOf<String?>(null) }
+    var deleteList by rememberSaveable { mutableStateOf(false) }
+    var removalError by remember { mutableStateOf<String?>(null) }
     fun signIn(): CalDavSignIn = savedKey?.let { CalDavSignIn.Saved(it) } ?: CalDavSignIn.Typed(CalDavAccount(server.trim(), user.trim(), password))
     fun close() {
         phase = ""
@@ -155,6 +164,7 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         taskList = null
         inboxPreview = null
         passwordForTask = null
+        mirrorRefusal = null
     }
     fun action(block: suspend () -> Unit) {
         if (busy) return
@@ -205,6 +215,7 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         if (phase == "caldav-password" && passwordFor == null) phase = ""
         if ((phase == "inbox-pick" && taskLists == null) || (phase == "inbox-preview" && inboxPreview == null)) phase = "inbox-login"
         if (phase == "inbox-password" && passwordForTask == null) phase = ""
+        if (phase == "mirror-pick" && taskLists == null) phase = "mirror-login"
     }
     fun connectCalDav() = action {
         when (val result = online.discoverCalDav(CalDavAccount(server.trim(), user.trim(), password))) {
@@ -239,6 +250,36 @@ internal fun OnlineConnectionsCard(services: AppServices) {
             }
         }
     }
+    fun connectMirror() = action {
+        when (val result = online.discoverMirrorLists(signIn())) {
+            is TaskListsResult.Found -> {
+                taskLists = result
+                taskList = null
+                mirrorRefusal = null
+                phase = "mirror-pick"
+            }
+            is TaskListsResult.Failed -> {
+                failure = result.error.name
+                failureHost = result.host.orEmpty()
+                failureCaldav = true
+                failureInbox = false
+                failureDetail = result.detail
+            }
+        }
+    }
+    // Ce qu'une publication a donné, lu sur la ligne du miroir : son erreur, les tâches refusées (R19), ou « Tâches publiées. »
+    suspend fun mirrorOutcome(id: Long): String {
+        val row = online.taskConnections.value.firstOrNull { it.id == id }
+        val error = row?.lastError
+        return when {
+            row == null -> getString(Res.string.file_error)
+            error == ConnectionError.GONE -> getString(Res.string.online_mirror_gone, row.name)
+            error != null -> getString(connectionErrorText(error))
+            row.refused == 1 -> getString(Res.string.online_mirror_refused_one)
+            row.refused > 1 -> getString(Res.string.online_mirror_refused_many, row.refused)
+            else -> getString(Res.string.online_mirror_done)
+        }
+    }
     SettingsCard(spacing = KairosSpacing.m) {
         SettingsCardHeader(KairosIcons.Sync, stringResource(Res.string.online_title), stringResource(Res.string.online_body))
         // Hors du fil d'interface : le premier accès au magasin de secrets peut lancer un processus du système (bureau).
@@ -268,6 +309,13 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                     takeExisting = true
                     // À chaque ajout, pas seulement au premier : le texte dit ce que cette connexion-là lira (taches-caldav.md R2).
                     phase = "inbox-activation"
+                })
+                DropdownMenuItem(text = { Text(stringResource(Res.string.online_mirror)) }, onClick = {
+                    menu = false
+                    password = ""
+                    mirrorDescriptions = false
+                    // À chaque ajout : le texte dit ce qui quittera l'appareil, et vers où (caldav-task-mirror.md R1).
+                    phase = "mirror-activation"
                 })
             }
         }
@@ -341,15 +389,28 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                 onInterval = { action { online.setTaskInterval(connection.id, it) } },
                 onSync = { action {
                     online.syncTasksNow(connection.id)
+                    if (connection.role == TaskConnectionRole.MIRROR) return@action messages(mirrorOutcome(connection.id))
                     val error = online.taskConnections.value.firstOrNull { it.id == connection.id }?.lastError
                     messages(getString(error?.let { connectionErrorText(it) } ?: Res.string.online_inbox_sync_done))
+                } },
+                onDescriptions = { action { online.setMirrorDescriptions(connection.id, it) } },
+                onRecreate = { action {
+                    when (val result = online.recreateMirrorList(connection.id)) {
+                        is MirrorResult.Done -> messages(mirrorOutcome(connection.id))
+                        is MirrorResult.Failed -> messages(getString(connectionErrorText(result.error)))
+                        else -> messages(getString(Res.string.online_mirror_not_created))
+                    }
                 } },
                 onPassword = {
                     passwordForTask = connection.id
                     password = ""
                     phase = "inbox-password"
                 },
-                onRemove = { removingTask = connection.id },
+                onRemove = {
+                    deleteList = false
+                    removalError = null
+                    removingTask = connection.id
+                },
             )
         }
     }
@@ -518,9 +579,10 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         } }) { Text(stringResource(Res.string.online_activate)) } },
         dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
     )
-    if (phase == "inbox-login") AlertDialog(
+    // Le compte se choisit de la même façon pour une boîte de réception et pour un miroir (caldav-task-mirror.md R3).
+    if (phase == "inbox-login" || phase == "mirror-login") AlertDialog(
         onDismissRequest = { if (!busy) close() },
-        title = { Text(stringResource(Res.string.online_inbox)) },
+        title = { Text(stringResource(if (phase == "mirror-login") Res.string.online_mirror else Res.string.online_inbox)) },
         text = { Column(Modifier.verticalScrollWithThumb(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // Un compte CalDAV déjà sur cet appareil se choisit sans retaper son mot de passe (taches-caldav.md R11).
             if (savedAccounts.isNotEmpty()) Column(Modifier.selectableGroup()) {
@@ -534,7 +596,7 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                 Text(stringResource(Res.string.online_caldav_help), style = MaterialTheme.typography.bodyMedium)
             }
         } },
-        confirmButton = { KairosTextButton(enabled = !busy && (savedKey != null || (server.isNotBlank() && user.isNotBlank() && password.isNotEmpty())), onClick = { connectInbox() }) { Text(stringResource(Res.string.online_caldav_connect)) } },
+        confirmButton = { KairosTextButton(enabled = !busy && (savedKey != null || (server.isNotBlank() && user.isNotBlank() && password.isNotEmpty())), onClick = { if (phase == "mirror-login") connectMirror() else connectInbox() }) { Text(stringResource(Res.string.online_caldav_connect)) } },
         dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
     )
     if (phase == "inbox-pick") taskLists?.let { found -> AlertDialog(
@@ -547,7 +609,13 @@ internal fun OnlineConnectionsCard(services: AppServices) {
             Column(Modifier.selectableGroup()) {
                 found.lists.forEach { list ->
                     val used = list.url in found.used
-                    RadioRow(taskList == list.url, if (used) stringResource(Res.string.online_inbox_used, list.name) else list.name, !busy && !used) { taskList = list.url }
+                    // La liste où Kairos publie ne se relit pas non plus : il y recevrait ses propres tâches (caldav-task-mirror.md R5).
+                    val label = when {
+                        list.url in found.mirrors -> stringResource(Res.string.online_mirror_used, list.name)
+                        used -> stringResource(Res.string.online_inbox_used, list.name)
+                        else -> list.name
+                    }
+                    RadioRow(taskList == list.url, label, !busy && !used) { taskList = list.url }
                 }
             }
         } },
@@ -601,6 +669,74 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                 error != null -> connectionErrorText(error)
                 else -> Res.string.online_inbox_sync_done
             }))
+        } }) { Text(stringResource(Res.string.online_add)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    ) }
+    if (phase == "mirror-activation") AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_mirror)) },
+        text = { Text(stringResource(Res.string.online_mirror_activation)) },
+        confirmButton = { KairosTextButton(enabled = !busy, onClick = { action {
+            savedAccounts = online.savedCalDavAccounts()
+            savedKey = savedAccounts.firstOrNull()?.key
+            phase = "mirror-login"
+        } }) { Text(stringResource(Res.string.online_activate)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    )
+    if (phase == "mirror-pick") taskLists?.let { found -> AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_mirror_pick)) },
+        text = { Column(Modifier.verticalScrollWithThumb(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(found.host, style = MaterialTheme.typography.bodyMedium)
+            // Créer la liste « Kairos » est le choix par défaut (R3) ; sinon une liste du serveur, vide ou déjà publiée par Kairos.
+            Column(Modifier.selectableGroup()) {
+                RadioRow(taskList == null, stringResource(Res.string.online_mirror_create, stringResource(Res.string.app_name)), !busy) {
+                    taskList = null
+                    mirrorRefusal = null
+                }
+                found.lists.forEach { list ->
+                    val published = list.url in found.mirrors
+                    RadioRow(taskList == list.url, if (published) stringResource(Res.string.online_mirror_used, list.name) else list.name, !busy && !published) {
+                        taskList = list.url
+                        // La liste d'une boîte de réception de cet appareil se refuse sans rien demander au serveur (R5).
+                        mirrorRefusal = if (list.url in found.used) "INBOX" else null
+                    }
+                }
+            }
+            mirrorRefusal?.let { refusal ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(when (refusal) {
+                        "INBOX" -> Res.string.online_mirror_is_inbox
+                        "NOT_CREATED" -> Res.string.online_mirror_not_created
+                        else -> Res.string.online_mirror_not_empty
+                    }), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            LabeledCheckbox(mirrorDescriptions, { mirrorDescriptions = it }, stringResource(Res.string.online_mirror_descriptions), enabled = !busy)
+        } },
+        confirmButton = { KairosTextButton(enabled = !busy && mirrorRefusal != "INBOX", onClick = { action {
+            // Crée la liste si demandé, puis première publication (R6) : le message dit comment elle s'est passée.
+            val target = found.lists.firstOrNull { it.url == taskList }?.let { MirrorTarget.Existing(it) } ?: MirrorTarget.Create
+            when (val result = online.addMirror(signIn(), found, target, mirrorDescriptions)) {
+                is MirrorResult.Done -> {
+                    close()
+                    server = ""
+                    user = ""
+                    messages(mirrorOutcome(result.id))
+                }
+                MirrorResult.NotEmpty -> mirrorRefusal = "NOT_EMPTY"
+                MirrorResult.Inbox -> mirrorRefusal = "INBOX"
+                MirrorResult.NotCreated -> mirrorRefusal = "NOT_CREATED"
+                MirrorResult.NotDeleted -> Unit
+                is MirrorResult.Failed -> {
+                    failure = result.error.name
+                    failureHost = found.host
+                    failureCaldav = true
+                    failureInbox = false
+                    failureDetail = result.detail
+                }
+            }
         } }) { Text(stringResource(Res.string.online_add)) } },
         dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
     ) }
@@ -667,11 +803,34 @@ internal fun OnlineConnectionsCard(services: AppServices) {
     }
     removingTask?.let { id ->
         taskConnections.firstOrNull { it.id == id }?.let { connection ->
+            val mirror = connection.role == TaskConnectionRole.MIRROR
             AlertDialog(
                 onDismissRequest = { if (!busy) removingTask = null },
-                title = { Text(stringResource(Res.string.online_inbox_remove_title, connection.name)) },
-                text = { Text(stringResource(Res.string.online_inbox_remove_body)) },
-                confirmButton = { KairosTextButton(enabled = !busy, onClick = { action { online.removeTaskConnection(id); removingTask = null } }) { Text(stringResource(Res.string.calendars_remove), color = MaterialTheme.colorScheme.error) } },
+                title = { Text(stringResource(if (mirror) Res.string.online_mirror_remove_title else Res.string.online_inbox_remove_title, connection.name)) },
+                text = {
+                    if (!mirror) Text(stringResource(Res.string.online_inbox_remove_body)) else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(Res.string.online_mirror_remove_body))
+                        // « Effacer aussi la liste sur le serveur », décochée (caldav-task-mirror.md R11).
+                        LabeledCheckbox(deleteList, { deleteList = it; removalError = null }, stringResource(Res.string.online_mirror_delete_list), enabled = !busy)
+                        removalError?.let { error ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(if (error == "NOT_DELETED") Res.string.online_mirror_not_deleted else connectionErrorText(ConnectionError.valueOf(error))), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                },
+                confirmButton = { KairosTextButton(enabled = !busy, onClick = { action {
+                    if (!mirror) {
+                        online.removeTaskConnection(id)
+                        removingTask = null
+                    } else when (val result = online.removeMirror(id, deleteList)) {
+                        is MirrorResult.Done -> removingTask = null
+                        // La liste n'a pas été effacée : la connexion reste, et le dialogue dit pourquoi (R11).
+                        is MirrorResult.Failed -> removalError = result.error.name
+                        else -> removalError = "NOT_DELETED"
+                    }
+                } }) { Text(stringResource(Res.string.calendars_remove), color = MaterialTheme.colorScheme.error) } },
                 dismissButton = { KairosTextButton(enabled = !busy, onClick = { removingTask = null }) { Text(stringResource(Res.string.action_cancel)) } },
             )
         }
@@ -696,19 +855,24 @@ private fun RadioRow(selected: Boolean, label: String, enabled: Boolean, onSelec
 
 /**
  * Une connexion de tâches sous les calendriers connectés (docs/spec/taches-caldav.md R6) : son nom, son rôle, « hôte · synchronisé
- * le … », son erreur, l'interrupteur, la fréquence, « Synchroniser maintenant » et « Retirer ».
+ * le … », son erreur, l'interrupteur, la fréquence, « Synchroniser maintenant » et « Retirer ». Un miroir
+ * (docs/spec/caldav-task-mirror.md R11) y ajoute les tâches que le serveur a refusées (R19), l'interrupteur « Publier aussi les
+ * descriptions », et « La recréer » quand sa liste a disparu (R20).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskConnectionRow(
     connection: TaskConnection, busy: Boolean, language: String,
     onSyncEnabled: (Boolean) -> Unit, onInterval: (SyncInterval) -> Unit, onSync: () -> Unit, onPassword: () -> Unit, onRemove: () -> Unit,
+    onDescriptions: (Boolean) -> Unit, onRecreate: () -> Unit,
 ) {
+    val mirror = connection.role == TaskConnectionRole.MIRROR
+    val gone = mirror && connection.lastError == ConnectionError.GONE
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(connection.name, style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(KairosIcons.Inbox, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(Res.string.online_inbox_kind), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (mirror) KairosIcons.Upload else KairosIcons.Inbox, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (mirror) Res.string.online_mirror_kind else Res.string.online_inbox_kind), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val synced = connection.lastSyncAt?.toLocalDateTime(TimeZone.currentSystemDefault())
         Text(
@@ -719,10 +883,24 @@ private fun TaskConnectionRow(
         connection.lastError?.let { error ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(if (error == ConnectionError.UNSUPPORTED) Res.string.online_caldav_unsupported else connectionErrorText(error)), style = MaterialTheme.typography.bodyMedium)
+                Text(when {
+                    gone -> stringResource(Res.string.online_mirror_gone, connection.name)
+                    error == ConnectionError.UNSUPPORTED -> stringResource(Res.string.online_caldav_unsupported)
+                    else -> stringResource(connectionErrorText(error))
+                }, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        // Des tâches que le serveur a refusées : le passage a réussi pour les autres, celles-ci seront retentées (R19). Le compte
+        // est celui du dernier passage réussi : sous une erreur, il ne dit plus rien.
+        if (connection.refused > 0 && connection.lastError == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                if (connection.refused == 1) stringResource(Res.string.online_mirror_refused_one) else stringResource(Res.string.online_mirror_refused_many, connection.refused),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         SwitchRow(connection.syncEnabled, stringResource(Res.string.online_sync), onSyncEnabled)
+        if (mirror) SwitchRow(connection.withDescriptions, stringResource(Res.string.online_mirror_descriptions), onDescriptions)
         var frequencyMenu by remember(connection.id) { mutableStateOf(false) }
         Box {
             KairosTextButton(enabled = !busy, onClick = { frequencyMenu = true }) { Text(stringResource(intervalText(connection.interval))) }
@@ -737,6 +915,8 @@ private fun TaskConnectionRow(
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KairosTextButton(enabled = !busy, onClick = onSync) { Text(stringResource(Res.string.online_sync_now)) }
+            // Recréer la liste, c'est écrire sur le serveur : pas tant que la synchronisation du miroir est coupée.
+            if (gone && connection.syncEnabled) KairosTextButton(enabled = !busy, onClick = onRecreate) { Text(stringResource(Res.string.online_mirror_recreate)) }
             if (connection.lastError == ConnectionError.AUTH) {
                 KairosTextButton(enabled = !busy, onClick = onPassword) { Text(stringResource(Res.string.online_caldav_change_password)) }
             }

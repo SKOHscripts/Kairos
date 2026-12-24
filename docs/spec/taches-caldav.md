@@ -89,7 +89,7 @@ Inbox (T1):
   account"), without typing its password again.
 - **R12.** Kairos then lists the **task lists** of the account (the collections that accept tasks); **none is selected
   by default**; an inbox reads one list only, and a list that is already an inbox on this device is shown as such and
-  cannot be chosen again. An account without any task list says so (R20).
+  cannot be chosen again, nor a list where this device publishes (`caldav-task-mirror.md` R5). An account without any task list says so (R20).
 - **R13.** Kairos then shows a **preview**, "N open tasks in “Name”" ("No open task…", "1 open task…"), with the box
   **"Also take the tasks already there"**, checked, shown when the list has open tasks; when the box is unchecked,
   only the tasks created after the addition will arrive. A preview that fails shows its error and offers no addition.
@@ -350,7 +350,7 @@ client tests is a fake CalDAV server; the interface tests run the whole applicat
 - `DUE`: the day written, for a date, a time without a zone or a time of a named zone (the day its author meant); for a
   UTC time, the day it is then in `zone`.
 - `VTodo.priorityOf(ical: Int?): Int?` (1-4 → 0, 5 → 1, 6-9 → 2, otherwise null). `VTodo.icalPriority` and
-  `VTodo.write` come with the mirror.
+  `VTodo.write` are those of the mirror (`caldav-task-mirror.md`).
 - `TaskInbox.plan(remote, seen, existingUids, takeExisting)` → `InboxPlan(capture, markSeen, forget)`, on **every**
   task of the list, completed ones included, of a complete reading:
   - `markSeen` = the open tasks that are not seen yet, each identifier once;
@@ -440,8 +440,8 @@ client tests is a fake CalDAV server; the interface tests run the whole applicat
       PRIMARY KEY (connection_id, remote_uid))
   ```
 
-  The inbox writes `INBOX` in `role`; `MIRROR`, the column `with_descriptions` and the table `task_mirror_item` come
-  with the mirror, in its own migration `20.sqm` (`caldav-task-mirror.md` § Data model and migrations; § Decisions and
+  The inbox writes `INBOX` in `role`; `MIRROR`, the columns `with_descriptions` and `refused` and the table
+  `task_mirror_item` are those of the mirror, in its own migration `20.sqm` (`caldav-task-mirror.md` § Data model and migrations; § Decisions and
   pitfalls here). Marker `20L` (table `task_connection`) at the head of `KairosStore.MARKERS` (`KairosStore.kt`). No
   `RecordKind`, nothing in `SyncScope`, `ExportCodec` or the packages. A row whose role this version does not know is
   not loaded (`Mappers.kt`).
@@ -585,8 +585,8 @@ concern the mirror alone are in `caldav-task-mirror.md`.
 - **Pitfall: one Android job for both kinds** (2026-12-24): its period is that of the most frequent connection, a
   calendar or an inbox; `ConnectionScheduler` must receive both lists, or an inbox alone would never run in the
   background.
-- **Version** (2026-12-24): 4.11.0 carries the inbox; the card says `since` 4.11.0, and the mirror joins it in the
-  version that ships it.
+- **Version** (2026-12-24): 4.11.0 carries the inbox; the card says `since` 4.11.0, and the mirror joined it in the
+  same version.
 - **Tests** (2026-12-24): the classes that the specification of 2026-12-12 announced were adjusted to the code. No
   `ExportCodecTest`: the export is proved with the repository
   (`TaskConnectionRepositoryTest.kt::aTaskConnectionChangesNeitherTheExportNorNotifies`). `NetworkIsolationTest.kt` is
@@ -604,7 +604,7 @@ Reported on 2026-12-24, in place and in the language of each spec (decision 0004
 
 - `connexions-en-ligne.md`: § Hors périmètre ("tasks and contacts: no" → "contacts: no", « tâches et contacts : non » →
   « contacts : non »; reference to this spec), the list of files and the note on the privacy policy. Its principle 4
-  and the opening sentence of the card change with the mirror (`caldav-task-mirror.md`).
+  and the opening sentence of the card changed with the mirror (`caldav-task-mirror.md`).
 - `synchronisation.md` § Identité: the deterministic uid `vtodo:<UID>` of the received tasks.
 - `modele-donnees.md`: the tables `task_connection` and `task_inbox_seen`, schema 20.
 - `export-import.md`: the task connections outside the export; `replaceAll` deletes them.
