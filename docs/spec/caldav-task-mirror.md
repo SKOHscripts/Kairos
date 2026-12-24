@@ -63,31 +63,37 @@ Adding a mirror:
   to your server. Credentials stay on this device." (§ Decisions and pitfalls).
 - **R3.** When the user adds a mirror, Kairos asks for the account as for the inbox (`taches-caldav.md` R11), then
   offers to **create a list "Kairos"** on the server (the default choice), or to choose an existing **empty** one.
-- **R4.** When the list chosen for the mirror is not empty, Kairos refuses it: "Choose an empty list: Kairos will
-  replace everything in it."
+- **R4.** When the list chosen for the mirror holds objects that Kairos did not write, Kairos refuses it: "Choose an
+  empty list: Kairos will replace everything in it." A list that holds only objects named as Kairos names them (a
+  mirror already published, from this device or from another) is accepted and taken over: what is no longer to publish
+  is deleted from it, the rest is written again.
 - **R5.** When the list chosen for the mirror is the list of the inbox, Kairos refuses it: "This list is already your
   inbox."
 - **R6.** The addition of a mirror has the box **"Also publish the descriptions"**, unchecked; when the user presses
-  "Add", Kairos does the first publication.
+  "Add", Kairos creates the list if asked, then does the first publication and says "Tasks published.", or its error.
 
 The mirror day to day:
 
 - **R7.** Kairos publishes the Personal tasks **to do** and those **done less than 30 days ago** (so that a client
-  shows that they are completed); the archived tasks, the team tasks and the tasks done more than 30 days ago disappear
-  from the mirror, and so does a deleted task.
-- **R8.** For each task, Kairos publishes the title, the deadline, the priority (P0 → 1, P1 → 5, P2 → 9), the state
-  (to do, or completed with its date), the parent task (a sub-task stays filed under its parent in the clients that
-  show it), and the description if the box is checked.
+  shows that they are completed; a task done 30 days ago or more is not published); the archived tasks, the team
+  tasks, the tasks received from a manager and the tasks done longer ago disappear from the mirror, and so does a
+  deleted task.
+- **R8.** For each task, Kairos publishes the title, the deadline, the priority (P0 → 1, P1 → 5, P2 → 9, none when the
+  task has none), the state (to do, or completed with its date), the parent task when it is published too (a sub-task
+  stays filed under its parent in the clients that show it), and the description if the box is checked.
 - **R9.** Kairos republishes only what changed: an unchanged task is never rewritten.
 - **R10.** Kairos writes the mirror and the server displays it: a change made elsewhere on a task of the mirror is
-  overwritten at the next publication, and Kairos never reads it back.
+  overwritten the next time Kairos publishes that task, that is when the task changes in Kairos, and Kairos never
+  reads it back.
 - **R11.** A mirror has the frequency and the buttons of a connected calendar ("On opening" by default, "Sync now",
-  the switch, "Remove"); "Remove" offers "Also delete the list on the server", unchecked.
+  the switch, "Remove"), its kind ("Published tasks") and the switch "Also publish the descriptions", which can be
+  changed at any time. "Remove" offers "Also delete the list on the server", unchecked; when the server does not
+  delete the list, the connection stays and the error is shown.
 - **R12.** Kairos does not publish at each change: the mirror follows the frequency of its connection (at most every
   15 minutes on opening), which avoids bursts of writes when the schedule moves.
 - **R13.** When two devices have a mirror to the same list, they write the same thing (the same identity, the same
-  content once the linked file has passed): no conflict, only writes made twice. The help advises publishing from one
-  device only.
+  content once the linked file has passed): no conflict, only writes made twice. The second device chooses the list
+  that the first one created (R4). The Features page of the site advises publishing from one device only.
 
 On the device and in the catalogue:
 
@@ -96,7 +102,7 @@ On the device and in the catalogue:
 - **R15.** When a mirror is removed, Kairos deletes the state of the mirror with its connection; the replacement of the
   data (import "Replace", restoration) deletes the mirrors with the other task connections (`taches-caldav.md` R9).
 - **R16.** The catalogue card "CalDAV tasks" (`taches-caldav.md` R10) gains the mirror, with its texts in the six
-  languages (what the card says then is not given, § Open questions).
+  languages: its text gains the publication.
 
 Errors:
 
@@ -104,10 +110,10 @@ Errors:
   that follow.
 - **R18.** When the server refuses to create the list, Kairos says "The server did not create the list. Create it in
   your calendar application, then choose it."
-- **R19.** When the server refuses a task (403, 409, 415), Kairos publishes the others and says "The server refused N
-  tasks."
-- **R20.** When the list of the mirror has disappeared (404, 410), Kairos says "The list “Kairos” no longer exists on
-  the server." with "Recreate it".
+- **R19.** When the server refuses a task (403, 409, 412, 415; 409 and 412 after a second attempt), Kairos publishes
+  the others and says "The server refused N tasks." ("… 1 task."); the refused tasks are tried again at each pass.
+- **R20.** When the list of the mirror has disappeared (404, 410), Kairos says "The list “Name” no longer exists on
+  the server." with "Recreate it", which creates it again at the same address and publishes everything.
 
 ### Business rules and data
 
@@ -228,7 +234,7 @@ suite read.
   `CalDavTaskClientTest.kt::aMirrorListThatIsGoneIsReported`).
 - R3, R4, R6, R7 and R17 to R20: manual too, a real trial of the client against Radicale on the desktop.
 - R1, R2, R5 and R10 to R13: the specification of 2026-12-12 names no test for them, beyond the texts in the six
-  languages (§ Open questions).
+  languages; the implementation names them here.
 
 ### Out of scope / deferred
 
@@ -293,12 +299,15 @@ suite read.
   migrations). It adds the column `with_descriptions INTEGER NOT NULL DEFAULT 0` to `task_connection`, and creates:
 
   ```sql
-  task_mirror_item(connection_id INTEGER NOT NULL, task_uid TEXT NOT NULL, href TEXT NOT NULL, hash TEXT NOT NULL,
-      PRIMARY KEY (connection_id, task_uid))
+  task_mirror_item(connection_id INTEGER NOT NULL, name TEXT NOT NULL, hash TEXT NOT NULL,
+      PRIMARY KEY (connection_id, name))
   ```
 
+  It also adds `refused INTEGER NOT NULL DEFAULT 0` to `task_connection`: the number of tasks that the server refused
+  at the last pass (R19).
+
   A mirror writes `MIRROR` in the column `role` of `task_connection`. `KairosStore.MARKERS` takes one marker per
-  migration, so one for schema 21; which table or column it tests is not given (§ Open questions). No `RecordKind`,
+  migration, so one for schema 21: the table `task_mirror_item`. No `RecordKind`,
   nothing in `SyncScope`, `ExportCodec` or the packages.
 - Secrets: those of a task connection (`taches-caldav.md` § Data model and migrations); the address of the list of the
   mirror is its `remote:task:<id>`.
@@ -369,46 +378,57 @@ before the mirror.
 - **The mirror brings its own migration** (2026-12-24): `20.sqm` adds what only the mirror uses, the column
   `with_descriptions` and the table `task_mirror_item`; the specification of 2026-12-12 had one migration with the
   three tables. The reason is in `taches-caldav.md` § Decisions and pitfalls.
+- **Settled before the code** (2026-12-24): the entries that follow answer what the specification of 2026-12-12 left
+  open. They are defaults of the implementer, which the owner reviews with the pull request of the mirror.
+- **A change made elsewhere lasts until the task changes in Kairos** (2026-12-24): the mirror is never read, and an
+  unchanged task is never rewritten (R9), so R10 cannot mean "at the next pass". Rejected: rewriting everything at each
+  pass, against R9 and R12.
+- **Kairos deletes only what it wrote** (2026-12-24): the state of the mirror lists the objects it put, by name; an
+  object that other software adds to the list is neither read nor deleted. The text of R4 still warns that the list
+  belongs to Kairos.
+- **A list of Kairos is recognised by the names of its objects** (2026-12-24): an object of the mirror is named by 16
+  hexadecimal digits (the fingerprint of the identity of its task) and `.ics`. A list that holds only such names is
+  taken over: its names enter the state of the mirror with an empty fingerprint, so the first pass rewrites what is to
+  publish and deletes the rest. This is what makes R13 possible (a second device), and adding again a mirror that was
+  removed without deleting its list. Rejected: refusing every non-empty list (R13 could never happen, and a removed
+  mirror could never come back); a marker property on the collection (one more request to read and to write, and
+  servers that drop unknown properties).
+- **The address of a created list** (2026-12-24): `kairos-` and 8 random hexadecimal digits under the calendar home of
+  the account, drawn by the application. Its displayed name is "Kairos".
+- **The same collection** (2026-12-24): R5 covers the inboxes of this device; a list that is the inbox of another
+  device cannot be known (`taches-caldav.md` § Decisions and pitfalls).
+- **Exactly 30 days** (2026-12-24): a task is published while the day it was done is less than 30 days before today;
+  the day a task was done is the day of its last change, as everywhere in Kairos (`SpentReview.doneOn`).
+- **No priority, no `PRIORITY`** (2026-12-24): a task without priority writes none, which iCalendar reads as undefined.
+- **Identity published** (2026-12-24): the identity of the synchronisation by linked file when it is active, otherwise
+  the identity that its activation would give (`legacy:task:<id>:<createdAt>`), so activating later renames nothing.
+  A task received from a manager is in the Personal space and outside the linked file: it is not published, it is the
+  team's work (`taches-caldav.md` R4).
+- **412 and 409** (2026-12-24): a `PUT` carries no condition, yet a server may answer 412 or 409 (a lock, an identity
+  it already holds under another name). One second attempt, then the task counts as refused (R19).
+- **Refused tasks do not fail the pass** (2026-12-24): the pass succeeds, the connection keeps the number of refused
+  tasks and shows it; they are tried again at each pass, their fingerprint not being recorded.
+- **"Also delete the list on the server"** (2026-12-24): one `DELETE` of the collection before the connection is
+  removed. When it fails, nothing is removed and the error is shown: the user tries again or unticks the box.
+  Rejected: removing the connection anyway, which would leave a list that Kairos no longer knows.
+- **"Recreate it"** (2026-12-24): `MKCALENDAR` at the address the connection holds, the state of the mirror emptied,
+  then a publication. The text names the list as the connection does, since an existing list can be chosen.
+- **The descriptions can be switched afterwards** (2026-12-24): the fingerprint covers what is written, so the next
+  pass rewrites every task that has a description.
+- **No backup before adding a mirror** (2026-12-24): the mirror changes nothing in the data of Kairos; the inbox backs
+  up because it creates tasks.
+- **Where the advice of R13 is** (2026-12-24): on the Features page of the site, with the feature; the text before
+  activation is the one of the specification of 2026-12-12 and stays as short.
+- **State of the mirror by object name** (2026-12-24): `task_mirror_item(connection_id, name, hash)`. The
+  specification of 2026-12-12 keyed it by the identity of the task, with the address beside; the name is a function of
+  the identity, and it is the only thing known of an object that is taken over. Marker of schema 21: this table.
+  `replaceAll` deletes it with the connections.
+- **Version** (2026-12-24): the mirror ships in the version that carries it, 4.11.0 if it is merged before that
+  release; the card keeps `since` 4.11.0 and its text gains one sentence.
 
 ### Open questions
 
-What the specification of 2026-12-12 leaves ambiguous or does not say, for the mirror alone, and what the split of
-2026-12-24 leaves open. None is decided here.
-
-- **A change made elsewhere, and an unchanged task**: R10 says that a change made elsewhere is overwritten at the next
-  publication, and R9 that an unchanged task is never rewritten. The fingerprint covers the text that Kairos writes and
-  the mirror is never read, so a change made elsewhere would be overwritten only when the task next changes in Kairos.
-- **"Kairos will replace everything in it"** (R4): the objects that other software adds to the list are never deleted,
-  since only the objects that left the scope are.
-- **A second mirror to the same list**: R13 describes two devices that publish to the same list, yet R4 refuses a list
-  that is not empty, which the list is once the first device has published. Whether `kairos-<8 hexadecimal digits>` is
-  random or derived is not said.
-- **The same collection** (R5): the refusal covers the list of the inbox of this device; a list that is the inbox of
-  another device is not covered.
-- **Version, and what the card says**: the version of the mirror is not given (the status plans 4.11.0, and the card's
-  `since` is the version of T1), nor what the catalogue card says once the mirror exists (R16).
-- **Exactly 30 days** (R7): "less than 30 days ago" and "more than 30 days ago" leave open the task done exactly 30
-  days ago.
-- **A task with no priority** (R8): `VTodo.icalPriority(p: Int)` takes a priority; what `PRIORITY` is written, if any,
-  for a task that has none is not said.
-- **The synchronisation uid** (R13): a task has none before the synchronisation by linked file is activated, and the
-  tasks received from a manager are in the Personal space but outside its scope. The `UID` published for them, and
-  whether the latter are published at all, is not said.
-- **412 and 409**: the `PUT` carries no `If-Match`, yet a 412 or a 409 gets "a second attempt without condition". 409
-  is both retried and counted as a refused task (R19); 412 is not in the list of the refusals.
-- **"Also delete the list on the server"** (R11): no request and no handling of its failure are specified.
-  "Recreate it" (R20) has no path either, and the text of R20 names "Kairos" although an existing list with another
-  name can be chosen (R3).
-- **"Also publish the descriptions"** (R6): no way to change the choice after the addition is described.
-- **The help** (R13): the text that advises publishing from one device is not quoted, and its place is not said.
-- **`TaskMirror.plan(scope, items, texts)`**: `items`, `texts` and the type `Put` are not defined.
-- **Marker of schema 21**: `KairosStore.MARKERS` needs one for `20.sqm` (the column `with_descriptions` or the table
-  `task_mirror_item`); the split does not name it.
-- **`replaceAll`**: the specification says that it deletes the task connections, not what becomes of the rows of
-  `task_mirror_item`.
-- **Tests**: none is named for R1, R2, R5 and R10 to R13, nor for parts of R8 (the priority, the state and the parent
-  task written). `ExportCodecTest` is announced, and no such class exists today: the inbox proves its export with the
-  repository (`taches-caldav.md` § Decisions and pitfalls, "Tests").
+None is left open (§ Decisions and pitfalls, entries of 2026-12-24).
 
 ### Impacts on existing specs
 
