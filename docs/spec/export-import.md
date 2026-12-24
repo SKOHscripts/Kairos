@@ -10,7 +10,7 @@ every destination), `kmp/ui/.../guide/TipWatcher.kt` (`linkedFile`), `kmp/webApp
 the file and backup services of the desktop and Android (`DesktopServices.kt`, `AndroidServices.kt`, `MainActivity.kt`),
 `kmp/desktopApp/.../DesktopLinkedFile.kt`, `kmp/androidApp/.../AndroidLinkedFile.kt`. Tests: `KairosRepositoryTest`,
 `TeamIsolationTest`, `LearnedDurationsRepositoryTest`, `LinkedFileSyncTest`, `DesktopLinkedFileTest`, `LinkedFileUiTest`,
-`InsecurePageUiTest`, `StringsParityTest`._
+`ImportUiTest`, `InsecurePageUiTest`, `StringsParityTest`._
 
 Status: export and import implemented at milestone M1; linked file on the desktop and Android, "Unlink" and the guard
 against a change made elsewhere in 3.10.0 (#137, owner's choice of 2026-10-25), the guard replaced by the merge in 4.0.0
@@ -227,6 +227,7 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 ### Success criteria
 
 - R1: manual (the dialog of each platform); the date of the last export: `conseils.md`.
+- R2: `ImportUiTest::importingBacksUpThenReplacesEverything`, `ImportUiTest::withoutABackupNothingIsImported`.
 - R2, R18: `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst`.
 - R3: `equipe-echanges.md` and `connexions-externes.md` (their own tests).
 - R4: `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`,
@@ -372,7 +373,7 @@ None: the export format is described in § Business rules and data; the link is 
 | Req. | Code | Tests |
 |------|------|-------|
 | R1 | `SettingsScreen.kt` (Data card); `FileService` of each platform | manual |
-| R2, R18 | `Replace.kt::replaceWithBackup`; `SettingsScreen.kt`; `StorageBanner.kt` | `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst` |
+| R2, R18 | `Replace.kt::replaceWithBackup`; `SettingsScreen.kt`; `StorageBanner.kt` | `ImportUiTest::importingBacksUpThenReplacesEverything`, `ImportUiTest::withoutABackupNothingIsImported` (R2); `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst` |
 | R3 | `ExchangeDialogs.kt::readImportedFile`; `SettingsScreen.kt` | `equipe-echanges.md`, `connexions-externes.md` |
 | R4 | `ExportCodec.kt::decode` | `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`, `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`, `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport` |
 | R5 | `ExportCodec.kt` | `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`, `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`, `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`, `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone` |
