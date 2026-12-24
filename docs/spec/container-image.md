@@ -100,6 +100,10 @@ application must say so (#360, done in `export-import.md`).
   image of the latest final version, builds nothing and publishes nothing (R8).
 - **Publication fails** after a release: the release stays; the image is published again by starting "Kairos image" by
   hand with the version.
+- **The image of the latest final version cannot be read** at a republication (R8), for another reason than its absence
+  (the registry refuses or does not answer): the workflow fails and gives the registry's answer, instead of skipping the
+  republication. A package that is still private is read with the workflow's token, so it no longer passes for an
+  absent image. Only an answer "not found" or "manifest unknown" counts as an absent image.
 - **arm64 under QEMU is slow**: the start check waits up to 60 s for an answer.
 
 ### Non-functional requirements
@@ -126,7 +130,9 @@ application must say so (#360, done in `export-import.md`).
   page), on both platforms.
 - R7: manual: `compose.yaml` started on 2026-12-21 (read-only, no capability); `compose.https.yaml` is an example, read
   in review.
-- R8: manual: the `push` path of `kmp-image.yml`, at the first Dependabot update after `v4.9.0`.
+- R8: manual: the `push` path of `kmp-image.yml`, at the first Dependabot update after `v4.9.0`; its reading of the
+  registry with the workflow's token (2026-12-24, #371) runs for the first time at the merge of that change, which
+  touches `packaging/docker/`: Docker does not run in the development environment.
 - R9: the start checks of `kmp-image.yml` (`id -u` is 101 in both containers, started with `--read-only`,
   `--cap-drop ALL`, `no-new-privileges`).
 - R10: manual: `docker inspect` of the image built on 2026-12-21.
@@ -161,7 +167,10 @@ application must say so (#360, done in `export-import.md`).
   1. *Version and source*: on a pull request, `pr-<sha>`, built from the branch, not published; otherwise the given
      version or the latest final release, published unless a push to `main` (no version given: the release of a tag
      pushed by hand also arrives as a `push`, with its version) finds no image of that version yet, in which case
-     nothing is built or tried either; the tags of R6.
+     nothing is built or tried either. For that reading only, the step logs in to GHCR and out again: a private package
+     is seen, and a failure that is not "not found" stops the job. The tags of R6 come from
+     `kmp/tools/image_tags.py <image> <version>`, which reads the tags of the published releases on its standard input
+     (`gh api --paginate …/releases`, drafts left out).
   2. *Content*: `gh release download v<version> --pattern Kairos-web.zip`, or `:webApp:wasmJsBrowserDistribution` on a
      pull request; unzipped into `packaging/docker/web`.
   3. *Checks*: `docker buildx build --load` per platform; both containers started with the options of R9; HTTP checks

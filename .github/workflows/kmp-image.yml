@@ -78,10 +78,20 @@ jobs:
           publish=true; source=release
           # Appelé par la release d'un tag poussé à la main, l'événement est aussi `push` : la version reçue ($WANTED) distingue
           # cette release, qui publie toujours, du push sur main (base nouvelle), qui ne fait que republier.
-          if [ "$EVENT" = "push" ] && [ -z "$WANTED" ] && ! docker buildx imagetools inspect "$IMAGE:$version" > /dev/null 2>&1; then
-            # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0) : rien à
-            # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
-            echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
+          if [ "$EVENT" = "push" ] && [ -z "$WANTED" ]; then
+            # Connecté le temps de la lecture : un paquet encore privé ne se voit pas sans jeton, et passait pour une image
+            # absente. Déconnecté aussitôt : Gradle, npm et Chromium tournent sans jeton.
+            docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN" > /dev/null
+            seen=0; answer=$(docker buildx imagetools inspect "$IMAGE:$version" 2>&1) || seen=$?
+            docker logout ghcr.io > /dev/null
+            if [ "$seen" != 0 ] && grep -qiE 'not found|manifest unknown' <<< "$answer"; then
+              # Une base nouvelle ne publie pas d'elle-même une version qui n'a jamais eu d'image (avant la 4.9.0) : rien à
+              # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
+              echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
+            elif [ "$seen" != 0 ]; then
+              # Refus, registre injoignable… : on le dit et on échoue, plutôt que de sauter la republication sans raison.
+              echo "::error::Lecture de $IMAGE:$version impossible sur GHCR : $(tail -n 1 <<< "$answer")"; exit 1
+            fi
           fi
           # Les étiquettes mobiles (X.Y, latest) ne reviennent jamais sur une version plus ancienne (R6).
           released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
