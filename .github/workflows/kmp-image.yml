@@ -161,6 +161,9 @@ jobs:
           done
           [ "$(docker exec k-amd64 id -u)" = "101" ]
           [ "$(docker exec k-arm64 id -u)" = "101" ]
+          # Chaque image est bien de son architecture : sans cela, l'essai « arm64 » pourrait tourner sur une image amd64.
+          [ "$(docker exec k-amd64 uname -m)" = "x86_64" ]
+          [ "$(docker exec k-arm64 uname -m)" = "aarch64" ]
       - name: Essai dans Chromium
         if: steps.v.outputs.source != 'none'
         run: |

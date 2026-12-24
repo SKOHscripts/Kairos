@@ -121,7 +121,8 @@ application must say so (#360, done in `export-import.md`).
 ### Success criteria
 
 - R1, R6: `kmp-image.yml` downloads `Kairos-web.zip` of the release and pushes both platforms with the tags of R6
-  (manual: checked at the release of `v4.9.0`, two platforms in `docker buildx imagetools inspect`).
+  (manual: checked at the release of `v4.9.0`, two platforms in `docker buildx imagetools inspect`); each image tried
+  is of its architecture (`uname -m` in the start checks).
 - R6, the tags: `kmp/tools/test_image_tags.py::ImageTagsTest::test_the_newest_final_version_moves_every_tag`,
   `test_an_older_version_does_not_take_the_moving_tags_back`,
   `test_the_newest_patch_of_an_older_minor_keeps_its_minor_tag`, `test_a_beta_only_carries_its_own_tag`,
@@ -182,7 +183,9 @@ application must say so (#360, done in `export-import.md`).
   2. *Content*: `gh release download v<version> --pattern Kairos-web.zip`, or `:webApp:wasmJsBrowserDistribution` on a
      pull request; unzipped into `packaging/docker/web`.
   3. *Checks*: `docker buildx build --load` per platform; both containers started with the options of R9; HTTP checks
-     (page, `application/wasm`, `id -u` = 101); `check-image.cjs` in Chromium (Playwright 1.63.0) on amd64.
+     (page, `application/wasm`, the cache headers, `Content-Encoding: gzip` and `Vary` of the Wasm module asked with a
+     `Via` header, `id -u` = 101, `uname -m` = `x86_64` and `aarch64`); `check-image.cjs` in Chromium (Playwright
+     1.63.0) on amd64.
   4. *Publication*: `docker/login-action` to GHCR with the workflow token, then one `docker buildx build --platform
      linux/amd64,linux/arm64 --push` with every tag.
   Triggers: `workflow_call` (from the release), `workflow_dispatch`, `push` to `main` on `packaging/docker/**`,
@@ -214,7 +217,7 @@ None: the container stores nothing.
 
 | Req. | Code | Tests |
 |------|------|-------|
-| R1 | `.github/workflows/kmp-image.yml` (content from the release); `kmp-release.yml` (job `image`) | manual at `v4.9.0` |
+| R1 | `.github/workflows/kmp-image.yml` (content from the release); `kmp-release.yml` (job `image`) | manual at `v4.9.0`; start checks of `kmp-image.yml` (`uname -m` of each image) |
 | R2 | `packaging/docker/Dockerfile`; `packaging/docker/nginx.conf`; `packaging/docker/compose.yaml` | `packaging/docker/check-image.cjs`; start checks of `kmp-image.yml` |
 | R3 | `packaging/docker/compose.yaml` (`127.0.0.1`) | `packaging/docker/check-image.cjs` |
 | R4 | `web-fonts.md` (no remote font); `packaging/docker/nginx.conf` (only the bundle) | `packaging/docker/check-image.cjs` |
