@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.10.0](https://github.com/SKOHscripts/Kairos/compare/v4.9.0...v4.10.0) (2026-12-23)
+
+
+### Features
+
+* **notes:** bring an archived note back to the waiting notes [[#376](https://github.com/SKOHscripts/Kairos/issues/376)] ([0375888](https://github.com/SKOHscripts/Kairos/commit/0375888b88021069d2899fa8d131c3ac9af06645))
+* **site:** put the site on the suite theme: its colours, header, buttons, cards and tables, in light and dark [[#316](https://github.com/SKOHscripts/Kairos/issues/316)] ([9617a90](https://github.com/SKOHscripts/Kairos/commit/9617a90dd45172868a59636e5cc891356bc46a15))
+* **store:** show Cadran, the style of a new installation, on the store captures [[#316](https://github.com/SKOHscripts/Kairos/issues/316)] ([0be5d49](https://github.com/SKOHscripts/Kairos/commit/0be5d495d4da378a674e2ee5c5baf945f98a68ec))
+* **theme:** start a new installation in Cadran, the style of the suite [[#316](https://github.com/SKOHscripts/Kairos/issues/316)] ([0be5d49](https://github.com/SKOHscripts/Kairos/commit/0be5d495d4da378a674e2ee5c5baf945f98a68ec))
+
+
+### Specs and documentation
+
+* **roadmap:** give every open issue a version, without a backlog ([484c573](https://github.com/SKOHscripts/Kairos/commit/484c573cd82f171f6b6ebdb6b0e435ee00fd7874))
+* **spec:** describe a note unarchived while its message is shown [[#376](https://github.com/SKOHscripts/Kairos/issues/376)] ([124e55c](https://github.com/SKOHscripts/Kairos/commit/124e55c75304b5a8d3dd661f5ff03f66e42b1cbc))
+* **spec:** mark the closed calendar and font subjects as not planned ([ba5c8df](https://github.com/SKOHscripts/Kairos/commit/ba5c8dfd810310becadf98b9f4455db062691838))
+* **store:** write the 4.10.0 release notes [[#378](https://github.com/SKOHscripts/Kairos/issues/378)] ([0be5d49](https://github.com/SKOHscripts/Kairos/commit/0be5d495d4da378a674e2ee5c5baf945f98a68ec))
+
 ## [4.9.0](https://github.com/SKOHscripts/Kairos/compare/v4.8.0...v4.9.0) (2026-12-21)
 
 
