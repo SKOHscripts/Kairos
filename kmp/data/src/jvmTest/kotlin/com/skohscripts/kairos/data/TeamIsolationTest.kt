@@ -2,6 +2,9 @@ package com.skohscripts.kairos.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.ExampleData
+import com.skohscripts.kairos.core.connections.RemoteTask
+import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Settings
 import com.skohscripts.kairos.core.model.Task
@@ -161,6 +164,23 @@ class TeamIsolationTest {
         val id = repo.createTask("Nouvelle")!!
         assertEquals(TaskSpace.PERSONAL, repo.snapshot.value.tasks.single { it.id == id }.space)
         assertTrue(repo.personalSnapshot.value.tasks.any { it.id == id })
+    }
+
+    /** taches-caldav R4: a received task goes to the Personal space, and nothing of the team changes. */
+    @Test
+    fun noTeamTaskIsReceived() = runTest {
+        val repo = open()
+        repo.replaceAll(teamSnapshot())
+        val before = repo.snapshot.value
+        val id = repo.addTaskConnection(TaskConnection(0, TaskConnectionRole.INBOX, "To do", "dav.example", "caldav-1"))
+        assertEquals(1, repo.captureInboxTasks(id, listOf(RemoteTask("a", "Call the plumber", "", null, null, open = true)), "Untitled", now))
+        val after = repo.snapshot.value
+        val received = after.tasks.single { task -> before.tasks.none { it.id == task.id } }
+        assertEquals(TaskSpace.PERSONAL, received.space)
+        assertNull(received.assigneeId)
+        assertEquals(before.tasks.filter { it.space == TaskSpace.TEAM }, after.tasks.filter { it.space == TaskSpace.TEAM })
+        assertEquals(before.members, after.members)
+        assertEquals(before.settings.team, after.settings.team)
     }
 
     @Test

@@ -91,6 +91,9 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
   sans blocage.
 - `CalendarConnection` (`core/connections/`, O1 Android/bureau) : état local d'une source, sans adresse ni secret.
   Il reste hors de `KairosSnapshot`, des exports et du fichier lié ; `CalendarSource` ne change pas.
+- `TaskConnection` (`core/connections/`, 4.11.0, Android/bureau) : état local d'une connexion de tâches CalDAV (rôle, nom de la
+  liste, hôte, clé du compte, activation, fréquence, essais), sans adresse ni secret, hors de `KairosSnapshot`, des exports et du
+  fichier lié comme `CalendarConnection` (`taches-caldav.md` § Data model and migrations).
   Le modèle et ses valeurs par défaut figurent dans `connexions-en-ligne.md`.
 - `BlockException` (3.8.0, `recurrence.md` R18) : `id`, `blockId` (le modèle), `date`, `skipped`
   (faux par défaut), `title`, `start`, `end` (heures locales `LocalTime`, `null` = celles du modèle), `createdAt` ; au
@@ -177,6 +180,8 @@ quotidien), une note, les réglages par défaut de la langue. Identifiants
 - `calendar_connection` (schéma 14) : clé primaire `source_id`, type, fournisseur, hôte, compte opaque, activation, fréquence,
   dates d'essai/réussite, erreur, compteur d'échecs, prochaine tentative, ETag, jour du plan et confirmations HTTP/redirection.
   Aucun `FOREIGN KEY` en cascade : le remplacement transitoire des sources doit conserver les connexions locales.
+- `task_connection` et `task_inbox_seen` (schéma 20) : les connexions de tâches CalDAV et, par boîte de réception, les `UID` du
+  serveur déjà vus (`taches-caldav.md` § Data model and migrations). Locales à l'appareil ; `replaceAll` les efface.
 - Types stockés : dates `TEXT` « 2026-09-28 », heures locales `TEXT`
   « 2026-09-28T09:30 », instants `TEXT` ISO UTC (`Mappers.kt`).
 - Code **asynchrone** (`generateAsync`), exigé par le pilote web, utilisé
@@ -196,7 +201,8 @@ quotidien), une note, les réglages par défaut de la langue. Identifiants
    appliquées **dans une seule transaction**.
 3. `PRAGMA user_version` = version du schéma.
 
-`actualVersion` teste des marqueurs, du plus récent au plus ancien : table `interruption` (16), colonne `calendar_source.counts_as_holidays` (15), `calendar_connection` (14), `sync_state` (13),
+`actualVersion` teste des marqueurs, du plus récent au plus ancien : table `task_connection` (20), `note_audio` (19), `note_image` (18),
+colonne `task.habit_since` (17), table `interruption` (16), colonne `calendar_source.counts_as_holidays` (15), `calendar_connection` (14), `sync_state` (13),
 `migration_mark` (12), `calendar_source` (11), colonne `team_member.week_hours` (10), table `time_block_exception` (9), colonne
 `task.series_id` (8), `task.team_excluded` (7), `task.origin` (6), table `team_scenario` (5),
 `task.progress_percent` (4), table `member_absence` (3), `task.space` (2),
@@ -229,6 +235,8 @@ Schéma 15 : `14.sqm` ajoute `calendar_source.counts_as_holidays` (0 par défaut
 Schéma 16 : `15.sqm` ajoute la table vide `interruption` (dérangements, `derangements.md` § Stockage, `InterruptionRepositoryTest`).
 Schéma 18 : `17.sqm` ajoute la table vide `note_image` (images des notes, `notes-images.md` § Stockage, `NoteImageRepositoryTest`).
 Schéma 19 : `18.sqm` ajoute la table vide `note_audio` (notes vocales, `notes-vocales.md` § Stockage, `NoteAudioRepositoryTest`).
+Schéma 20 : `19.sqm` ajoute les tables locales vides `task_connection` et `task_inbox_seen` (tâches CalDAV, `taches-caldav.md`
+§ Data model and migrations, `TaskConnectionRepositoryTest`).
 Les fixtures d'ancien schéma construites depuis le schéma courant retirent aussi ces tables ; sinon leur marqueur saute les migrations.
 Les
 schémas de référence de chaque version

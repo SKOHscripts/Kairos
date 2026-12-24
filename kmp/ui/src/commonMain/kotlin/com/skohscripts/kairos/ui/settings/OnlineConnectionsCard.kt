@@ -1,6 +1,8 @@
 package com.skohscripts.kairos.ui.settings
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -8,11 +10,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -21,16 +25,21 @@ import com.skohscripts.kairos.core.calendar.SkipReason
 import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.SyncInterval
+import com.skohscripts.kairos.core.connections.TaskConnection
 import com.skohscripts.kairos.core.model.BlockSource
 import com.skohscripts.kairos.ui.app.AppServices
 import com.skohscripts.kairos.ui.app.CalDavAccount
 import com.skohscripts.kairos.ui.app.CalDavCalendar
 import com.skohscripts.kairos.ui.app.CalDavClient
 import com.skohscripts.kairos.ui.app.CalDavPreview
+import com.skohscripts.kairos.ui.app.CalDavSignIn
 import com.skohscripts.kairos.ui.app.IcsConfirmation
 import com.skohscripts.kairos.ui.app.IcsPreviewResult
+import com.skohscripts.kairos.ui.app.InboxPreview
 import com.skohscripts.kairos.ui.app.LocalMessages
+import com.skohscripts.kairos.ui.app.SavedCalDavAccount
 import com.skohscripts.kairos.ui.app.SecretLevel
+import com.skohscripts.kairos.ui.app.TaskListsResult
 import com.skohscripts.kairos.ui.app.offlineHelp
 import com.skohscripts.kairos.ui.app.uiLanguage
 import com.skohscripts.kairos.ui.day.Dates
@@ -81,6 +90,7 @@ private fun intervalText(interval: SyncInterval): StringResource = when (interva
 internal fun OnlineConnectionsCard(services: AppServices) {
     val online = services.online ?: return
     val connections by online.connections.collectAsState()
+    val taskConnections by online.taskConnections.collectAsState()
     val snapshot by services.repository.snapshot.collectAsState()
     val scope = rememberCoroutineScope()
     val messages = LocalMessages.current
@@ -115,6 +125,18 @@ internal fun OnlineConnectionsCard(services: AppServices) {
     var passwordFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var failureCaldav by rememberSaveable { mutableStateOf(false) }
     var failureDetail by rememberSaveable { mutableStateOf<String?>(null) }
+    // Boîte de réception de tâches (docs/spec/taches-caldav.md) : comme pour CalDAV, ni mot de passe ni adresse de liste dans l'état
+    // sauvegardé. [savedKey] : le compte déjà enregistré choisi ; nul, un autre compte, saisi.
+    var savedAccounts by remember { mutableStateOf<List<SavedCalDavAccount>>(emptyList()) }
+    var savedKey by remember { mutableStateOf<String?>(null) }
+    var taskLists by remember { mutableStateOf<TaskListsResult.Found?>(null) }
+    var taskList by remember { mutableStateOf<String?>(null) }
+    var inboxPreview by remember { mutableStateOf<InboxPreview?>(null) }
+    var takeExisting by rememberSaveable { mutableStateOf(true) }
+    var removingTask by rememberSaveable { mutableStateOf<Long?>(null) }
+    var passwordForTask by rememberSaveable { mutableStateOf<Long?>(null) }
+    var failureInbox by rememberSaveable { mutableStateOf(false) }
+    fun signIn(): CalDavSignIn = savedKey?.let { CalDavSignIn.Saved(it) } ?: CalDavSignIn.Typed(CalDavAccount(server.trim(), user.trim(), password))
     fun close() {
         phase = ""
         preview = null
@@ -127,6 +149,12 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         davPreviews = emptyList()
         davHolidays = emptySet()
         passwordFor = null
+        savedAccounts = emptyList()
+        savedKey = null
+        taskLists = null
+        taskList = null
+        inboxPreview = null
+        passwordForTask = null
     }
     fun action(block: suspend () -> Unit) {
         if (busy) return
@@ -175,6 +203,8 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         if (phase == "preview" && preview == null && !busy) readLink()
         if ((phase == "caldav-pick" && davCalendars.isEmpty()) || (phase == "caldav-preview" && davPreviews.isEmpty())) phase = "caldav-login"
         if (phase == "caldav-password" && passwordFor == null) phase = ""
+        if ((phase == "inbox-pick" && taskLists == null) || (phase == "inbox-preview" && inboxPreview == null)) phase = "inbox-login"
+        if (phase == "inbox-password" && passwordForTask == null) phase = ""
     }
     fun connectCalDav() = action {
         when (val result = online.discoverCalDav(CalDavAccount(server.trim(), user.trim(), password))) {
@@ -188,6 +218,23 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                 failure = result.error.name
                 failureHost = result.host.orEmpty()
                 failureCaldav = true
+                failureInbox = false
+                failureDetail = result.detail
+            }
+        }
+    }
+    fun connectInbox() = action {
+        when (val result = online.discoverTaskLists(signIn())) {
+            is TaskListsResult.Found -> {
+                taskLists = result
+                taskList = null
+                phase = "inbox-pick"
+            }
+            is TaskListsResult.Failed -> {
+                failure = result.error.name
+                failureHost = result.host.orEmpty()
+                failureCaldav = true
+                failureInbox = true
                 failureDetail = result.detail
             }
         }
@@ -214,6 +261,13 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                     menu = false
                     password = ""
                     phase = if (connections.isEmpty()) "caldav-activation" else "caldav-login"
+                })
+                DropdownMenuItem(text = { Text(stringResource(Res.string.online_inbox)) }, onClick = {
+                    menu = false
+                    password = ""
+                    takeExisting = true
+                    // À chaque ajout, pas seulement au premier : le texte dit ce que cette connexion-là lira (taches-caldav.md R2).
+                    phase = "inbox-activation"
                 })
             }
         }
@@ -279,6 +333,24 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                     KairosTextButton(enabled = !busy, onClick = { removing = source.id }) { Text(stringResource(Res.string.calendars_remove)) }
                 }
             }
+        }
+        taskConnections.forEach { connection ->
+            TaskConnectionRow(
+                connection, busy, language,
+                onSyncEnabled = { action { online.setTaskSyncEnabled(connection.id, it) } },
+                onInterval = { action { online.setTaskInterval(connection.id, it) } },
+                onSync = { action {
+                    online.syncTasksNow(connection.id)
+                    val error = online.taskConnections.value.firstOrNull { it.id == connection.id }?.lastError
+                    messages(getString(error?.let { connectionErrorText(it) } ?: Res.string.online_inbox_sync_done))
+                } },
+                onPassword = {
+                    passwordForTask = connection.id
+                    password = ""
+                    phase = "inbox-password"
+                },
+                onRemove = { removingTask = connection.id },
+            )
         }
     }
     if (phase == "activation") AlertDialog(
@@ -435,6 +507,116 @@ internal fun OnlineConnectionsCard(services: AppServices) {
         } }) { Text(stringResource(Res.string.online_add)) } },
         dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
     )
+    if (phase == "inbox-activation") AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_inbox)) },
+        text = { Text(stringResource(Res.string.online_inbox_activation)) },
+        confirmButton = { KairosTextButton(enabled = !busy, onClick = { action {
+            savedAccounts = online.savedCalDavAccounts()
+            savedKey = savedAccounts.firstOrNull()?.key
+            phase = "inbox-login"
+        } }) { Text(stringResource(Res.string.online_activate)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    )
+    if (phase == "inbox-login") AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_inbox)) },
+        text = { Column(Modifier.verticalScrollWithThumb(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Un compte CalDAV déjà sur cet appareil se choisit sans retaper son mot de passe (taches-caldav.md R11).
+            if (savedAccounts.isNotEmpty()) Column(Modifier.selectableGroup()) {
+                savedAccounts.forEach { account -> RadioRow(savedKey == account.key, "${account.user} · ${account.host}", !busy) { savedKey = account.key } }
+                RadioRow(savedKey == null, stringResource(Res.string.online_inbox_other_account), !busy) { savedKey = null }
+            }
+            if (savedKey == null) {
+                OutlinedTextField(server, { server = it }, label = { Text(stringResource(Res.string.online_caldav_server)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(user, { user = it }, label = { Text(stringResource(Res.string.online_caldav_user)) }, singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.online_caldav_password)) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(Res.string.online_caldav_help), style = MaterialTheme.typography.bodyMedium)
+            }
+        } },
+        confirmButton = { KairosTextButton(enabled = !busy && (savedKey != null || (server.isNotBlank() && user.isNotBlank() && password.isNotEmpty())), onClick = { connectInbox() }) { Text(stringResource(Res.string.online_caldav_connect)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    )
+    if (phase == "inbox-pick") taskLists?.let { found -> AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_inbox_pick)) },
+        text = { Column(Modifier.verticalScrollWithThumb(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(found.host, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(Res.string.online_inbox_pick_help), style = MaterialTheme.typography.bodyMedium)
+            // Une liste seulement, aucune choisie d'avance (R12) ; celle qui est déjà une boîte de réception ne se reprend pas.
+            Column(Modifier.selectableGroup()) {
+                found.lists.forEach { list ->
+                    val used = list.url in found.used
+                    RadioRow(taskList == list.url, if (used) stringResource(Res.string.online_inbox_used, list.name) else list.name, !busy && !used) { taskList = list.url }
+                }
+            }
+        } },
+        confirmButton = { KairosTextButton(enabled = !busy && taskList != null, onClick = { action {
+            found.lists.firstOrNull { it.url == taskList }?.let { list ->
+                inboxPreview = online.previewInbox(signIn(), found.host, list)
+                phase = "inbox-preview"
+            }
+        } }) { Text(stringResource(Res.string.online_preview)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    ) }
+    if (phase == "inbox-preview") inboxPreview?.let { item -> AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_preview)) },
+        text = { Column(Modifier.verticalScrollWithThumb(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(taskLists?.host.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+            val open = item.open
+            val error = item.error
+            when {
+                open != null -> {
+                    Text(when (open.size) {
+                        0 -> stringResource(Res.string.online_inbox_preview_none, item.list.name)
+                        1 -> stringResource(Res.string.online_inbox_preview_one, item.list.name)
+                        else -> stringResource(Res.string.online_inbox_preview_many, open.size, item.list.name)
+                    }, style = MaterialTheme.typography.bodyMedium)
+                    // Sans tâche ouverte, la case ne changerait rien.
+                    if (open.isNotEmpty()) LabeledCheckbox(takeExisting, { takeExisting = it }, stringResource(Res.string.online_inbox_take_existing), enabled = !busy)
+                }
+                error != null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        Text(stringResource(if (error == ConnectionError.UNSUPPORTED) Res.string.online_caldav_unsupported else connectionErrorText(error)), style = MaterialTheme.typography.bodyMedium)
+                        offlineHelp(error, services.networkAccess)?.let { help ->
+                            Text(stringResource(help), style = MaterialTheme.typography.bodyMedium)
+                            KairosTextButton(onClick = { services.networkAccess?.openSettings() }) { Text(stringResource(Res.string.online_network_settings)) }
+                        }
+                        item.detail?.let { Text(stringResource(Res.string.online_error_detail, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        } },
+        confirmButton = { KairosTextButton(enabled = !busy && item.open != null, onClick = { action {
+            // Sauvegarde automatique, puis première lecture (R14) : le message dit comment elle s'est passée.
+            val id = online.addInbox(signIn(), taskLists?.host.orEmpty(), item, takeExisting)
+            close()
+            server = ""
+            user = ""
+            val error = if (id == null) null else online.taskConnections.value.firstOrNull { it.id == id }?.lastError
+            messages(getString(when {
+                id == null -> Res.string.file_error
+                error != null -> connectionErrorText(error)
+                else -> Res.string.online_inbox_sync_done
+            }))
+        } }) { Text(stringResource(Res.string.online_add)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    ) }
+    if (phase == "inbox-password") passwordForTask?.let { id -> AlertDialog(
+        onDismissRequest = { if (!busy) close() },
+        title = { Text(stringResource(Res.string.online_caldav_change_password)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(taskConnections.firstOrNull { it.id == id }?.host.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(password, { password = it }, label = { Text(stringResource(Res.string.online_caldav_password)) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, enabled = !busy, modifier = Modifier.fillMaxWidth())
+        } },
+        confirmButton = { KairosTextButton(enabled = !busy && password.isNotEmpty(), onClick = { action {
+            online.changeTaskPassword(id, password)
+            close()
+        } }) { Text(stringResource(Res.string.action_save)) } },
+        dismissButton = { KairosTextButton(enabled = !busy, onClick = ::close) { Text(stringResource(Res.string.action_cancel)) } },
+    ) }
     if (phase == "caldav-password") passwordFor?.let { id -> AlertDialog(
         onDismissRequest = { if (!busy) close() },
         title = { Text(stringResource(Res.string.online_caldav_change_password)) },
@@ -452,16 +634,21 @@ internal fun OnlineConnectionsCard(services: AppServices) {
     // Réseau peut-être bloqué pour Kairos seul (Android) : l'aide et le bouton « Réglages de Kairos » (spec § Réseau bloqué).
     val help = remember(error) { offlineHelp(ConnectionError.valueOf(error), services.networkAccess) }
     AlertDialog(
-        onDismissRequest = { failure = null },
+        onDismissRequest = { failure = null; failureCaldav = false; failureInbox = false; failureDetail = null },
         title = { Text(stringResource(Res.string.online_title)) },
         text = { Column {
             Text(failureHost)
             val kind = ConnectionError.valueOf(error)
-            Text(stringResource(if (failureCaldav && kind == ConnectionError.UNSUPPORTED) Res.string.online_caldav_address else connectionErrorText(kind, online.browser)))
+            Text(stringResource(when {
+                failureCaldav && kind == ConnectionError.UNSUPPORTED -> Res.string.online_caldav_address
+                // Un compte qui a des calendriers mais aucune liste de tâches : le dire, plutôt que « pas un calendrier ».
+                failureInbox && kind == ConnectionError.NOT_CALENDAR -> Res.string.online_inbox_none
+                else -> connectionErrorText(kind, online.browser)
+            }))
             help?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
             failureDetail?.let { Text(stringResource(Res.string.online_error_detail, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } },
-        confirmButton = { KairosTextButton(onClick = { failure = null; failureCaldav = false; failureDetail = null }) { Text(stringResource(Res.string.calendar_close)) } },
+        confirmButton = { KairosTextButton(onClick = { failure = null; failureCaldav = false; failureInbox = false; failureDetail = null }) { Text(stringResource(Res.string.calendar_close)) } },
         dismissButton = if (help == null) null else {
             { KairosTextButton(onClick = { services.networkAccess?.openSettings() }) { Text(stringResource(Res.string.online_network_settings)) } }
         },
@@ -476,6 +663,84 @@ internal fun OnlineConnectionsCard(services: AppServices) {
                 confirmButton = { KairosTextButton(enabled = !busy, onClick = { action { online.remove(id); removing = null } }) { Text(stringResource(Res.string.calendars_remove), color = MaterialTheme.colorScheme.error) } },
                 dismissButton = { KairosTextButton(enabled = !busy, onClick = { removing = null }) { Text(stringResource(Res.string.action_cancel)) } },
             )
+        }
+    }
+    removingTask?.let { id ->
+        taskConnections.firstOrNull { it.id == id }?.let { connection ->
+            AlertDialog(
+                onDismissRequest = { if (!busy) removingTask = null },
+                title = { Text(stringResource(Res.string.online_inbox_remove_title, connection.name)) },
+                text = { Text(stringResource(Res.string.online_inbox_remove_body)) },
+                confirmButton = { KairosTextButton(enabled = !busy, onClick = { action { online.removeTaskConnection(id); removingTask = null } }) { Text(stringResource(Res.string.calendars_remove), color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { KairosTextButton(enabled = !busy, onClick = { removingTask = null }) { Text(stringResource(Res.string.action_cancel)) } },
+            )
+        }
+    }
+}
+
+/** Ligne à bouton radio d'un dialogue, cible de 48 dp : un compte, ou une liste de tâches. */
+@Composable
+private fun RadioRow(selected: Boolean, label: String, enabled: Boolean, onSelect: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .selectable(selected = selected, enabled = enabled, onClick = onSelect, role = Role.RadioButton),
+    ) {
+        RadioButton(selected = selected, onClick = null, enabled = enabled)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Une connexion de tâches sous les calendriers connectés (docs/spec/taches-caldav.md R6) : son nom, son rôle, « hôte · synchronisé
+ * le … », son erreur, l'interrupteur, la fréquence, « Synchroniser maintenant » et « Retirer ».
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TaskConnectionRow(
+    connection: TaskConnection, busy: Boolean, language: String,
+    onSyncEnabled: (Boolean) -> Unit, onInterval: (SyncInterval) -> Unit, onSync: () -> Unit, onPassword: () -> Unit, onRemove: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(connection.name, style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(KairosIcons.Inbox, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.online_inbox_kind), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val synced = connection.lastSyncAt?.toLocalDateTime(TimeZone.currentSystemDefault())
+        Text(
+            if (synced == null) stringResource(Res.string.online_never_synced, connection.host)
+            else stringResource(Res.string.online_synced, connection.host, Dates.short(synced.date, language), Dates.time(synced, language)),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        connection.lastError?.let { error ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(KairosIcons.Warning, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(if (error == ConnectionError.UNSUPPORTED) Res.string.online_caldav_unsupported else connectionErrorText(error)), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        SwitchRow(connection.syncEnabled, stringResource(Res.string.online_sync), onSyncEnabled)
+        var frequencyMenu by remember(connection.id) { mutableStateOf(false) }
+        Box {
+            KairosTextButton(enabled = !busy, onClick = { frequencyMenu = true }) { Text(stringResource(intervalText(connection.interval))) }
+            DropdownMenu(frequencyMenu, onDismissRequest = { frequencyMenu = false }) {
+                SyncInterval.entries.forEach { interval ->
+                    DropdownMenuItem(text = { Text(stringResource(intervalText(interval))) }, onClick = {
+                        frequencyMenu = false
+                        onInterval(interval)
+                    })
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KairosTextButton(enabled = !busy, onClick = onSync) { Text(stringResource(Res.string.online_sync_now)) }
+            if (connection.lastError == ConnectionError.AUTH) {
+                KairosTextButton(enabled = !busy, onClick = onPassword) { Text(stringResource(Res.string.online_caldav_change_password)) }
+            }
+            KairosTextButton(enabled = !busy, onClick = onRemove) { Text(stringResource(Res.string.calendars_remove)) }
         }
     }
 }

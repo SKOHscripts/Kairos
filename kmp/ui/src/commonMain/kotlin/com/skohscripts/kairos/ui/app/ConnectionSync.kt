@@ -25,8 +25,10 @@ class ConnectionSync(
     private val now: () -> Instant = { Clock.System.now() },
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
     private val caldav: CalDavClient = CalDavClient(gate),
+    /** Connexions de tâches (docs/spec/taches-caldav.md R7) : passées à la suite des calendriers, par le même `runDue`. */
+    private val tasks: TaskConnectionSync? = null,
+    private val mutex: Mutex = Mutex(),
 ) {
-    private val mutex = Mutex()
 
     /**
      * Les secrets dont la connexion a besoin sont sur cet appareil : `url:<id>` pour un lien ICS ; `remote:<id>` et un compte lisible
@@ -113,6 +115,7 @@ class ConnectionSync(
                 }
             }
         }
+        tasks?.runDue(now)
     }
 
     private suspend fun failed(connection: CalendarConnection, error: ConnectionError, retryAfter: Long?, instant: Instant) {

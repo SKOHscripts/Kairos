@@ -45,14 +45,25 @@ class OnlineGate(
         val connection = repository.connections.value.firstOrNull { it.sourceId == sourceId && it.syncEnabled }
             ?: return Result.GateClosed
         if (connection.kind != ConnectionKind.CALDAV || HttpPolicy.host(url) != connection.host) return Result.GateClosed
-        return davRequest(connection, method, url, depth, body, authorization) {
+        return davRequest(connection.host, method, url, depth, body, authorization) {
             repository.connections.value.any { it.sourceId == sourceId && it.syncEnabled }
         }
     }
 
+    /**
+     * Requête WebDAV d'une connexion de tâches existante et active (docs/spec/taches-caldav.md R1) : mêmes conditions que [dav],
+     * sur la ligne `task_connection`. Sans ligne, ou synchronisation coupée, rien ne part.
+     */
+    suspend fun davTask(connectionId: Long, method: String, url: String, depth: Int, body: String, authorization: String): Result {
+        fun open() = repository.taskConnections.value.firstOrNull { it.id == connectionId && it.syncEnabled }
+        val connection = open() ?: return Result.GateClosed
+        if (HttpPolicy.host(url) != connection.host) return Result.GateClosed
+        return davRequest(connection.host, method, url, depth, body, authorization) { open() != null }
+    }
+
     /** Requête WebDAV autorisée par l'ajout explicite d'un serveur CalDAV (découverte, aperçu), sans métadonnée persistée. */
     internal suspend fun davPreview(host: String, method: String, url: String, depth: Int, body: String, authorization: String): Result =
-        davRequest(CalendarConnection(0, ConnectionKind.CALDAV, host = host), method, url, depth, body, authorization) { true }
+        davRequest(host, method, url, depth, body, authorization) { true }
 
     /**
      * `PROPFIND` / `REPORT` : `https` seulement, redirections du même hôte seulement (`HttpPolicy.redirect` pour `CALDAV`),
@@ -60,10 +71,10 @@ class OnlineGate(
      * 400, 405, 415, 501 → `UNSUPPORTED` ; le reste → `UNAVAILABLE` (avec `Retry-After`).
      */
     private suspend fun davRequest(
-        connection: CalendarConnection, method: String, url: String, depth: Int, body: String, authorization: String, allowed: () -> Boolean,
+        host: String?, method: String, url: String, depth: Int, body: String, authorization: String, allowed: () -> Boolean,
     ): Result {
         val checked = HttpPolicy.check(url, ConnectionKind.CALDAV, withCredentials = true, confirmedInsecure = false)
-        if (checked !is HttpPolicy.Check.Ok || checked.host != connection.host) return Result.Failed(ConnectionError.UNSUPPORTED)
+        if (checked !is HttpPolicy.Check.Ok || checked.host != host) return Result.Failed(ConnectionError.UNSUPPORTED)
         var target = checked.url
         var followed = 0
         val payload = body.encodeToByteArray()
@@ -73,7 +84,7 @@ class OnlineGate(
                 "User-Agent" to "Kairos", "Accept-Encoding" to "gzip", "Depth" to depth.toString(),
                 "Content-Type" to "application/xml; charset=utf-8",
             )
-            if (HttpPolicy.host(target) == connection.host) headers["Authorization"] = authorization
+            if (HttpPolicy.host(target) == host) headers["Authorization"] = authorization
             val start = TimeSource.Monotonic.markNow()
             val response = try {
                 fetcher.fetch(HttpRequest(method, target, headers, payload))

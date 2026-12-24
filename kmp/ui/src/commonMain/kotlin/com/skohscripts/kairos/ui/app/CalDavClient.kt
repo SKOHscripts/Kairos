@@ -6,8 +6,11 @@ import com.skohscripts.kairos.core.connections.CalDavQueries
 import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.HttpPolicy
+import com.skohscripts.kairos.core.connections.RemoteTask
+import com.skohscripts.kairos.core.connections.VTodo
 import com.skohscripts.kairos.core.connections.XmlException
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -40,7 +43,10 @@ data class CalDavAccount(val server: String, val user: String, val password: Str
     }
 }
 
-/** Un calendrier trouvé sur le serveur : [url] absolue (un secret : elle contient souvent l'identifiant), [name] à afficher. */
+/**
+ * Un calendrier, ou une liste de tâches (docs/spec/taches-caldav.md R12), trouvé sur le serveur : [url] absolue (un secret : elle
+ * contient souvent l'identifiant), [name] à afficher.
+ */
 data class CalDavCalendar(val url: String, val name: String)
 
 /**
@@ -60,11 +66,20 @@ class CalDavClient(private val gate: OnlineGate) {
         data object GateClosed : Read
     }
 
+    /** Lecture d'une liste de tâches (docs/spec/taches-caldav.md R13) : toutes ses tâches, terminées comprises. */
+    sealed interface TaskRead {
+        data class Success(val tasks: List<RemoteTask>) : TaskRead
+        data class Failed(val error: ConnectionError, val retryAfterSeconds: Long? = null, val detail: String? = null) : TaskRead
+        data object GateClosed : TaskRead
+    }
+
     /**
      * Principal (`current-user-principal`, sur l'adresse puis sur `/.well-known/caldav`), dossier (`calendar-home-set`), puis
      * calendriers ; sans principal ni dossier, l'adresse saisie sert de dossier. Les adresses d'un autre hôte sont ignorées.
+     * [tasks] : les listes de tâches, c'est-à-dire les collections qui acceptent `VTODO`, à la place des calendriers
+     * (docs/spec/taches-caldav.md R12).
      */
-    suspend fun discover(account: CalDavAccount): Discovery {
+    suspend fun discover(account: CalDavAccount, tasks: Boolean = false): Discovery {
         val checked = HttpPolicy.check(account.server, ConnectionKind.CALDAV, withCredentials = true, confirmedInsecure = false)
         if (checked !is HttpPolicy.Check.Ok) return Discovery.Failed(ConnectionError.UNSUPPORTED, HttpPolicy.host(account.server))
         val host = checked.host
@@ -94,7 +109,7 @@ class CalDavClient(private val gate: OnlineGate) {
         }
         return when (val result = propfind(home ?: principal ?: checked.url, 1, CalDavQueries.CALENDARS)) {
             is OnlineGate.Result.Success -> {
-                val calendars = read(result.text) { CalDav.calendars(it) }.getOrElse { return failed(it) }
+                val calendars = read(result.text) { if (tasks) CalDav.taskLists(it) else CalDav.calendars(it) }.getOrElse { return failed(it) }
                     .mapNotNull { calendar -> sameHost(result.url, calendar.href)?.let { CalDavCalendar(it, calendar.name) } }
                     .distinctBy { it.url }
                 if (calendars.isEmpty()) failed(ConnectionError.NOT_CALENDAR) else Discovery.Found(host, calendars)
@@ -111,6 +126,23 @@ class CalDavClient(private val gate: OnlineGate) {
     /** Synchronisation d'une connexion existante et active. */
     suspend fun read(sourceId: Long, account: CalDavAccount, url: String, today: LocalDate): Read =
         report(gate.dav(sourceId, "REPORT", url, 1, CalDavQueries.calendarQuery(today), account.authorization))
+
+    /** Aperçu d'une liste de tâches à l'ajout d'une boîte de réception (autorisé par l'ajout explicite). */
+    suspend fun previewTasks(account: CalDavAccount, host: String, list: CalDavCalendar, zone: TimeZone): TaskRead =
+        tasks(gate.davPreview(host, "REPORT", list.url, 1, CalDavQueries.TASKS, account.authorization), zone)
+
+    /** Lecture de la liste d'une connexion de tâches existante et active. */
+    suspend fun readTasks(connectionId: Long, account: CalDavAccount, url: String, zone: TimeZone): TaskRead =
+        tasks(gate.davTask(connectionId, "REPORT", url, 1, CalDavQueries.TASKS, account.authorization), zone)
+
+    /** Chaque objet est lu seul par `VTodo` : pas de fusion en un calendrier, contrairement aux événements. */
+    private fun tasks(result: OnlineGate.Result, zone: TimeZone): TaskRead = when (result) {
+        OnlineGate.Result.GateClosed -> TaskRead.GateClosed
+        is OnlineGate.Result.Failed -> TaskRead.Failed(result.error, result.retryAfterSeconds, result.detail)
+        is OnlineGate.Result.Confirm -> TaskRead.Failed(ConnectionError.REDIRECT_HOST)
+        is OnlineGate.Result.Success -> read(result.text) { CalDav.calendarData(it) }
+            .fold({ objects -> TaskRead.Success(objects.flatMap { VTodo.read(it, zone) }) }, { TaskRead.Failed(it) })
+    }
 
     private fun report(result: OnlineGate.Result): Read = when (result) {
         OnlineGate.Result.GateClosed -> Read.GateClosed

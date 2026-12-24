@@ -218,6 +218,8 @@ Inactifs pendant une saisie et avec Ctrl, Cmd ou Alt. Le premier raccourci utili
 
 ### Critères de succès
 
+- Une tâche reçue d'une boîte de réception CalDAV arrive dans « À traiter » comme une tâche capturée : sans points, donc à
+  qualifier (`taches-caldav.md` R15, `TaskConnectionRepositoryTest.kt::aReceivedTaskArrivesToProcessInThePersonalSpace`).
 - Une tâche capturée apparaît aussitôt dans « À traiter », jamais dans le
   planning tant qu'il lui manque la priorité, les points ou le type (liste des types non vide) : priorité et points
   posés, la ligne dit « Manque : type » et la tâche reste ; le type choisi, elle entre dans l'agenda (`DayScreenUiTest`,

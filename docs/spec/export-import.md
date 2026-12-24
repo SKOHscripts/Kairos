@@ -163,6 +163,9 @@ Indented UTF-8 JSON:
   as team data; the export of a database without a calendar does not change. An older version ignores them (imported
   slots read as manual ones, no badge). On import: unique identifiers, non-empty name, a `sourceId` of a calendar of the
   file, whole days in order; otherwise "unreadable".
+- **Online connections are not in the export**: neither the connections of the calendars (`connexions-en-ligne.md`) nor
+  the task inboxes and their memory (`taches-caldav.md` R8). A received task is an ordinary task of the export. An
+  import "Replace" deletes the connections of the device with the rest (`taches-caldav.md` R9).
 - **Version 2** (Team space, `equipe.md` § Export): `members`, `absences` (milestone E2), `teamEvents` (log, E3),
   `teamScenarios` (E5) — an older reader of version 2 ignores the fields it does not know — and, on tasks,
   `progressPercent`, `startedOn`, `teamUid` (E3), `space` (`"team"`, written only for a team task), `assigneeId`,

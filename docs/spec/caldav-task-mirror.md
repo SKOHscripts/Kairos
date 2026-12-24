@@ -8,7 +8,7 @@ the device) are in `taches-caldav.md`, which this spec cites instead of repeatin
 `core/connections/CalDav.kt` (`VTODO` requests of the mirror), `data` (column `with_descriptions`, table
 `task_mirror_item`, migration `20.sqm`, `KairosRepository`, `KairosStore` (`MARKERS`)),
 `ui/app/{CalDavClient,TaskConnectionSync}.kt`, `ui/app/Http11.kt`, `ui/settings/OnlineConnectionsCard.kt`,
-`androidApp/AndroidHttp.kt`, `desktopApp/DesktopHttp.kt`, `FeatureCatalog` (card `caldavTasks`). Tests: `IcsWriterTest`,
+`androidApp/AndroidHttp.kt`, `desktopApp/DesktopHttp.kt`, `FeatureCatalog` (card `caldav_tasks`). Tests: `IcsWriterTest`,
 `TaskMirrorTest`, `CalDavTaskClientTest`, `TaskConnectionRepositoryTest`, `TeamIsolationTest`, `ExportCodecTest`,
 `FeatureCatalogTest`._
 
@@ -335,7 +335,7 @@ Planned code and planned tests: nothing below exists while the status says "not 
 | R13 | `core/connections/VTodo.kt` (`write`: `UID`) | none named |
 | R14 | `data` (`20.sqm`; no `RecordKind`, nothing in `SyncScope`, `ExportCodec` or the packages) | `ExportCodecTest.kt::theExportIsByteIdenticalWithoutAndWithAMirror`, `TaskConnectionRepositoryTest.kt::theMirrorMigrationIsAdditive` |
 | R15 | `KairosRepository` (`removeTaskConnection`, `replaceAll`) | `TaskConnectionRepositoryTest.kt::removingAMirrorPurgesItsState` |
-| R16 | `FeatureCatalog` (card `caldavTasks`); the Features pages of the site | `FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`, `FeatureCatalogTest.kt::readmeTableMatchesCatalog` |
+| R16 | `FeatureCatalog` (card `caldav_tasks`); the Features pages of the site | `FeatureCatalogTest.kt::oneCardPerReadmeFeatureAndOneReadmeFeaturePerCard`, `FeatureCatalogTest.kt::readmeTableMatchesCatalog` |
 | R17 | `ui/app/CalDavClient.kt`; `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::writeErrorsReadLikeThoseOfCalDavCalendars`; manual against Radicale |
 | R18 | `ui/app/CalDavClient.kt` (`MKCALENDAR`); `ui/settings/OnlineConnectionsCard.kt` | `CalDavTaskClientTest.kt::aRefusedListCreationIsReported`; manual against Radicale |
 | R19 | `ui/app/CalDavClient.kt` (`PUT`); `ui/app/TaskConnectionSync.kt` | `CalDavTaskClientTest.kt::refusedTasksAreCountedAndTheOthersPublished`; manual against Radicale |
@@ -407,7 +407,8 @@ What the specification of 2026-12-12 leaves ambiguous or does not say, for the m
 - **`replaceAll`**: the specification says that it deletes the task connections, not what becomes of the rows of
   `task_mirror_item`.
 - **Tests**: none is named for R1, R2, R5 and R10 to R13, nor for parts of R8 (the priority, the state and the parent
-  task written). `ExportCodecTest` is announced, and no such class exists today (`taches-caldav.md` § Open questions).
+  task written). `ExportCodecTest` is announced, and no such class exists today: the inbox proves its export with the
+  repository (`taches-caldav.md` § Decisions and pitfalls, "Tests").
 
 ### Impacts on existing specs
 

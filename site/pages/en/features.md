@@ -299,6 +299,13 @@ order (critical path). Cycles are refused.
   calendars, none ticked; you pick the ones to read, check the preview, then
   they sync read-only like a link. The password stays encrypted on this
   device; an app password is best.
+- **CalDAV tasks** (Android, desktop): Settings → Data → Add a connection →
+  Task inbox (CalDAV). Pick one task list of your server (Nextcloud, Radicale,
+  Baikal…): each new open task noted there, from your phone or another app,
+  arrives once in “To process” with its title, description, due date and
+  priority. It then belongs to Kairos: changing it on the server no longer
+  changes it here, and deleting it here does not bring it back. Kairos writes
+  nothing to the server.
 - **Deep work**: a slot reserved for a single task, the most urgent one; the
   others work around it.
 - **Timeline** of the day: scheduled, busy, pinned, deep work, conflicts, and a
@@ -424,7 +431,7 @@ order (critical path). Cycles are refused.
 
 - Everything stays on the device, with no account. The network is used only by
   the optional **online connections** (Settings → Data, off by default, one
-  consent per calendar), for which Android declares the `INTERNET` permission,
+  consent per calendar or task list), for which Android declares the `INTERNET` permission,
   and on the desktop by the update check (Settings → General → Updates). Details
   in the [privacy policy](https://skohscripts.github.io/Kairos/en/privacy/).
 - **Export and import** (JSON, Settings → Data); an automatic backup precedes
@@ -671,6 +678,7 @@ version that brought it and the platforms it exists on.
 | Organize | Phone calendars | 3.10.0 | Android |
 | Organize | Online connections | 4.2.0 | All |
 | Organize | CalDAV calendars | 4.4.0 | Android, Desktop |
+| Organize | CalDAV tasks | 4.11.0 | Android, Desktop |
 | Organize | Sync between your devices | 4.0.0 | All |
 | Team | Guided first team task | 3.8.0 | All |
 | Team | The members | 3.1.0 | All |

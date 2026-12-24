@@ -7,8 +7,12 @@ import com.skohscripts.kairos.core.connections.CalendarConnection
 import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.HttpPolicy
 import com.skohscripts.kairos.core.connections.SyncInterval
+import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
 import com.skohscripts.kairos.data.ExportCodec
 import com.skohscripts.kairos.data.KairosRepository
+import com.skohscripts.kairos.ui.generated.resources.Res
+import com.skohscripts.kairos.ui.generated.resources.task_untitled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -19,6 +23,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.jetbrains.compose.resources.getString
 
 class DefaultOnlineConnections(
     private val repository: KairosRepository,
@@ -28,12 +33,18 @@ class DefaultOnlineConnections(
     scope: CoroutineScope,
     private val now: () -> Instant = { Clock.System.now() },
     override val browser: Boolean = false,
+    /** Titre d'une tâche reçue sans titre (docs/spec/taches-caldav.md R16), dans la langue de l'application. */
+    untitled: suspend () -> String = { getString(Res.string.task_untitled) },
 ) : OnlineConnections {
     private val gate = OnlineGate(http, repository)
     private val caldav = CalDavClient(gate)
     private val mutations = Mutex()
-    val sync = ConnectionSync(repository, gate, secrets, now, caldav = caldav)
+    // Un seul transport à la fois, calendriers et tâches confondus.
+    private val syncLock = Mutex()
+    private val taskSync = TaskConnectionSync(repository, secrets, caldav, untitled, now, mutex = syncLock)
+    val sync = ConnectionSync(repository, gate, secrets, now, caldav = caldav, tasks = taskSync, mutex = syncLock)
     override val connections = repository.connections
+    override val taskConnections = repository.taskConnections
     override val secretLevel get() = secrets.level
 
     override suspend fun previewIcs(link: String, confirmedInsecure: Boolean, acceptedRedirectHost: String?): IcsPreviewResult {
@@ -146,8 +157,8 @@ class DefaultOnlineConnections(
         val instant = now()
         val today = instant.toLocalDateTime(TimeZone.currentSystemDefault()).date
         backups.save("avant-import-${instant.toEpochMilliseconds()}.json", ExportCodec.encode(repository.snapshot.value, KairosBuild.VERSION_NAME, instant))
-        // Un compte par ajout, partagé par les calendriers cochés ensemble ; jamais réutilisé d'un ajout à l'autre.
-        val key = "caldav-" + kotlin.random.Random.nextBytes(8).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+        // Un compte par ajout, partagé par les calendriers cochés ensemble ; jamais réutilisé d'un ajout de calendriers à l'autre.
+        val key = newAccountKey()
         secrets.put("account:$key", account.toJson())
         val added = mutableListOf<Long>()
         try {
@@ -171,16 +182,28 @@ class DefaultOnlineConnections(
     }
 
     override suspend fun changeCalDavPassword(sourceId: Long, password: String) {
-        val accountKey = mutations.withLock {
-            val key = connections.value.firstOrNull { it.sourceId == sourceId && it.kind == ConnectionKind.CALDAV }?.account ?: return
+        val key = connections.value.firstOrNull { it.sourceId == sourceId && it.kind == ConnectionKind.CALDAV }?.account ?: return
+        changePassword(key, password)
+    }
+
+    override suspend fun changeTaskPassword(connectionId: Long, password: String) {
+        changePassword(taskConnections.value.firstOrNull { it.id == connectionId }?.account ?: return, password)
+    }
+
+    /** Le compte est partagé : ses calendriers et ses connexions de tâches oublient leur erreur, puis repartent. */
+    private suspend fun changePassword(key: String, password: String) {
+        mutations.withLock {
             val account = CalDavAccount.fromJson(secrets.get("account:$key")) ?: return
             secrets.put("account:$key", account.copy(password = password).toJson())
             for (connection in connections.value.filter { it.account == key }) {
                 repository.updateConnection(connection.sourceId) { it.copy(lastError = null, failures = 0, nextAttemptAt = null) }
             }
-            key
+            for (connection in taskConnections.value.filter { it.account == key }) {
+                repository.updateTaskConnection(connection.id) { it.copy(lastError = null, failures = 0, nextAttemptAt = null) }
+            }
         }
-        for (connection in connections.value.filter { it.account == accountKey }) syncNow(connection.sourceId)
+        for (connection in connections.value.filter { it.account == key }) syncNow(connection.sourceId)
+        for (connection in taskConnections.value.filter { it.account == key }) syncTasksNow(connection.id)
     }
 
     override suspend fun disconnect(sourceId: Long) {
@@ -195,17 +218,122 @@ class DefaultOnlineConnections(
         val connection = connections.value.firstOrNull { it.sourceId == sourceId }
         secrets.delete("url:$sourceId")
         secrets.delete("remote:$sourceId")
-        connection?.account?.takeIf { account -> connections.value.none { it.sourceId != sourceId && it.account == account } }
-            ?.let { secrets.delete("account:$it") }
+        connection?.account?.takeIf { accountUnused(it, exceptSource = sourceId) }?.let { secrets.delete("account:$it") }
+    }
+
+    /** Un compte reste tant qu'un calendrier ou une connexion de tâches s'en sert (docs/spec/taches-caldav.md § Data model). */
+    private fun accountUnused(key: String, exceptSource: Long? = null, exceptTask: Long? = null): Boolean =
+        connections.value.none { it.sourceId != exceptSource && it.account == key } &&
+            taskConnections.value.none { it.id != exceptTask && it.account == key }
+
+    private fun newAccountKey(): String =
+        "caldav-" + kotlin.random.Random.nextBytes(8).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    private fun resolve(signIn: CalDavSignIn): CalDavAccount? = when (signIn) {
+        is CalDavSignIn.Typed -> signIn.account
+        is CalDavSignIn.Saved -> CalDavAccount.fromJson(secrets.get("account:${signIn.key}"))
+    }
+
+    /** Adresses des listes déjà reliées à une boîte de réception de cet appareil. */
+    private fun usedTaskLists(): Set<String> = taskConnections.value.mapNotNullTo(HashSet()) { secrets.get(TaskConnectionSync.urlKey(it.id)) }
+
+    override suspend fun savedCalDavAccounts(): List<SavedCalDavAccount> = mutations.withLock {
+        val seen = HashSet<Pair<String, String>>()
+        (connections.value.mapNotNull { it.account } + taskConnections.value.map { it.account }).distinct().mapNotNull { key ->
+            val account = CalDavAccount.fromJson(secrets.get("account:$key")) ?: return@mapNotNull null
+            // Chaque ajout de calendriers crée son compte : le même serveur et le même identifiant ne sont proposés qu'une fois.
+            if (!seen.add(account.server to account.user)) return@mapNotNull null
+            SavedCalDavAccount(key, account.user, HttpPolicy.host(account.server).orEmpty())
+        }
+    }
+
+    override suspend fun discoverTaskLists(signIn: CalDavSignIn): TaskListsResult {
+        val account = resolve(signIn) ?: return TaskListsResult.Failed(com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET, null)
+        return try {
+            when (val found = withTimeout(120_000) { caldav.discover(account, tasks = true) }) {
+                is CalDavClient.Discovery.Found -> TaskListsResult.Found(found.host, found.calendars, usedTaskLists())
+                is CalDavClient.Discovery.Failed -> TaskListsResult.Failed(found.error, found.host, found.detail)
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            TaskListsResult.Failed(com.skohscripts.kairos.core.connections.ConnectionError.OFFLINE, HttpPolicy.host(account.server))
+        }
+    }
+
+    override suspend fun previewInbox(signIn: CalDavSignIn, host: String, list: CalDavCalendar): InboxPreview {
+        val account = resolve(signIn) ?: return InboxPreview(list, null, com.skohscripts.kairos.core.connections.ConnectionError.NO_SECRET)
+        return try {
+            withTimeout(60_000) {
+                when (val read = caldav.previewTasks(account, host, list, TimeZone.currentSystemDefault())) {
+                    is CalDavClient.TaskRead.Success -> InboxPreview(list, read.tasks.filter { it.open }.map { it.uid }.distinct(), null)
+                    is CalDavClient.TaskRead.Failed -> InboxPreview(list, null, read.error, read.detail)
+                    CalDavClient.TaskRead.GateClosed -> InboxPreview(list, null, com.skohscripts.kairos.core.connections.ConnectionError.UNSUPPORTED)
+                }
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            InboxPreview(list, null, com.skohscripts.kairos.core.connections.ConnectionError.OFFLINE)
+        }
+    }
+
+    override suspend fun addInbox(signIn: CalDavSignIn, host: String, preview: InboxPreview, takeExisting: Boolean): Long? {
+        val id = mutations.withLock {
+            val open = preview.open ?: return null
+            // Une liste, une boîte de réception : une seconde lirait les mêmes tâches et les créerait en double.
+            if (preview.list.url in usedTaskLists()) return null
+            val account = resolve(signIn) ?: return null
+            val instant = now()
+            backups.save("avant-import-${instant.toEpochMilliseconds()}.json", ExportCodec.encode(repository.snapshot.value, KairosBuild.VERSION_NAME, instant))
+            val saved = (signIn as? CalDavSignIn.Saved)?.key
+            val key = saved ?: newAccountKey()
+            if (saved == null) secrets.put("account:$key", account.toJson())
+            var secretId: Long? = null
+            try {
+                repository.addTaskConnection(
+                    TaskConnection(0, TaskConnectionRole.INBOX, preview.list.name.ifBlank { host }, host, key),
+                    seen = if (takeExisting) emptySet() else open.toSet(),
+                    beforeCommit = { id -> secretId = id; secrets.put(TaskConnectionSync.urlKey(id), preview.list.url) },
+                )
+            } catch (e: Throwable) {
+                secretId?.let { secrets.delete(TaskConnectionSync.urlKey(it)) }
+                if (saved == null) secrets.delete("account:$key")
+                throw e
+            }
+        }
+        // Première lecture (R14) : avec « Prendre aussi les tâches déjà présentes », elle prend celles de l'aperçu.
+        taskSync.run(id, force = true)
+        return id
+    }
+
+    override suspend fun syncTasksNow(connectionId: Long) = taskSync.run(connectionId, force = true)
+
+    override suspend fun setTaskSyncEnabled(connectionId: Long, enabled: Boolean) {
+        mutations.withLock { repository.updateTaskConnection(connectionId) { it.copy(syncEnabled = enabled) } }
+    }
+
+    override suspend fun setTaskInterval(connectionId: Long, interval: SyncInterval) {
+        mutations.withLock { repository.updateTaskConnection(connectionId) { it.copy(interval = interval) } }
+    }
+
+    override suspend fun removeTaskConnection(connectionId: Long) {
+        mutations.withLock {
+            val connection = taskConnections.value.firstOrNull { it.id == connectionId }
+            secrets.delete(TaskConnectionSync.urlKey(connectionId))
+            connection?.account?.takeIf { accountUnused(it, exceptTask = connectionId) }?.let { secrets.delete("account:$it") }
+            repository.removeTaskConnection(connectionId)
+        }
     }
 
     /** Sous le verrou des écritures : une purge lancée en arrière-plan ne supprime pas le secret d'un ajout en cours (écrit avant la ligne). */
     suspend fun purgeOrphans() = mutations.withLock {
         val rows = connections.value
+        val tasks = taskConnections.value
         for (key in secrets.keys()) {
             when {
+                // Avant `remote:` : la suite de `remote:task:<id>` n'est pas un nombre, la branche suivante l'effacerait.
+                key.startsWith("remote:task:") -> if (tasks.none { it.id == key.substringAfterLast(':').toLongOrNull() }) secrets.delete(key)
                 key.startsWith("url:") || key.startsWith("remote:") -> if (rows.none { it.sourceId == key.substringAfter(':').toLongOrNull() }) secrets.delete(key)
-                key.startsWith("account:") -> if (rows.none { it.account == key.substringAfter(':') }) secrets.delete(key)
+                key.startsWith("account:") -> key.substringAfter(':').let { account ->
+                    if (rows.none { it.account == account } && tasks.none { it.account == account }) secrets.delete(key)
+                }
             }
         }
     }

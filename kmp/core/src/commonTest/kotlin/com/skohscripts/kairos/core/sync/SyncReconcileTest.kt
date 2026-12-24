@@ -71,6 +71,23 @@ class SyncReconcileTest {
         assertFalse(SyncReconcile.reconcile(s, d, s, now + 10, Uids()).changed)
     }
 
+    /** taches-caldav R19: a task born with a preset identity takes it, unless that identity is already taken. */
+    @Test
+    fun aTaskBornWithAPresetIdentityTakesItUnlessItIsTaken() {
+        val before = rich()
+        val d = active(before)
+        val after = before.copy(tasks = before.tasks + task(90, "Call the plumber", 5) + task(91, "Buy bread", 5) + task(92, "Book the train", 5))
+        val taken = d.uidOf(RecordKind.TASK, 1)!!
+        val r = SyncReconcile.reconcile(after, d, before, now + 10, Uids(), born = mapOf(90L to "vtodo:a", 91L to taken))
+        assertEquals("vtodo:a", r.data.uidOf(RecordKind.TASK, 90))
+        // Une identité déjà portée par une autre tâche n'est jamais donnée deux fois : la tâche prend une identité ordinaire.
+        assertEquals("u1", r.data.uidOf(RecordKind.TASK, 91))
+        assertEquals("u2", r.data.uidOf(RecordKind.TASK, 92))
+        assertEquals(taken, r.data.uidOf(RecordKind.TASK, 1))
+        // Sans identité prévue, rien ne change pour les autres écritures.
+        assertEquals(SyncReconcile.reconcile(after, d, before, now + 10, Uids()).data.uidOf(RecordKind.TASK, 92), "u3")
+    }
+
     @Test
     fun aChangedFieldGetsOneFreshStampAndOnlyThatField() {
         val before = rich()

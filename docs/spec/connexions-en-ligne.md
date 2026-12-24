@@ -14,6 +14,8 @@ Modèle et calendrier des essais (O1) : `core/connections/ConnectionModel.kt`, `
 Fichiers O1 web (#260) : `ui/app/BrowserConnections.kt` (`BrowserSecrets`, `BrowserConnections`), `HttpFetcher.httpsOnly`,
 `OnlineGate`, `OnlineConnections.browser`, `ConnectionWatcher` (`active`), `KairosRepository.restoreConnections`,
 `webApp/{WebHttp,WebServices,WebInterop}.kt`, `webApp/.../resources/kairos-web.js` (`fetchText`).
+Tâches CalDAV (4.11.0, `taches-caldav.md`) : la boîte de réception réutilise la carte, la porte (`OnlineGate.davTask`), le client CalDAV,
+le calendrier des essais (`Scheduled`) et le secret du compte ; `ConnectionSync.runDue` enchaîne ses connexions (`TaskConnectionSync`).
 Les fichiers OAuth décrits plus bas restent prévus, non écrits.
 Tests O1 et O2 : voir § Critères de succès._
 
@@ -259,7 +261,9 @@ Tests à écrire à l'implémentation des jalons restants :
 - **Garder une connexion d'un appareil à l'autre** (export, sauvegarde, dossier de données synchronisé) : une base copiée ailleurs
   retrouve ses calendriers mais pas leurs connexions, à refaire.
 - **Identifiant d'application OAuth personnalisé** (organisation qui exige sa propre inscription) : piste, non retenue pour l'instant.
-- **Autres fournisseurs OAuth** (Yahoo, Zoho, iCloud…), **CardDAV**, tâches et contacts : non.
+- **Autres fournisseurs OAuth** (Yahoo, Zoho, iCloud…), **CardDAV** et contacts : non. Les **tâches**, écartées ici le 2026-11-21, ont été
+  rouvertes par le propriétaire le 2026-12-12 (#325) : la boîte de réception CalDAV (4.11.0) est spécifiée dans `taches-caldav.md`, le
+  miroir dans `caldav-task-mirror.md`, qui rouvrira le principe 4.
 - **Certificats d'autorité ajoutés par l'utilisateur ou l'entreprise** (inspection TLS), épinglage de certificat, option « ignorer
   l'erreur de certificat » : non (§ Décisions). Un serveur à autorité privée se rejoint par un lien ICS publié ou un fichier.
 - **Version web de CalDAV, Microsoft et Google** (§ Décisions).
@@ -719,7 +723,8 @@ Les champs de `Settings`, dont `textZoom` et `subtaskChain`, gardent leur classe
   n'écrit que les tables de calendrier Perso et `calendar_connection`. Elle ne lit ni n'écrit aucune table `team_*`, ne passe par aucun filtre d'équipe et
   ne voit pas `teamView`. Aucune adresse, aucun hôte, aucun nom de calendrier connecté, aucun secret n'entre dans un paquet, un rapport ou une
   sauvegarde d'équipe (`equipe-echanges.md`) ; la charge de « moi » compte les créneaux synchronisés comme les créneaux importés
-  (`connexions-externes.md`). Aucun collègue ne reçoit rien.
+  (`connexions-externes.md`). Aucun collègue ne reçoit rien. Une tâche reçue d'une boîte de réception CalDAV naît dans l'espace Perso
+  (`taches-caldav.md` R4, `TeamIsolationTest.kt::noTeamTaskIsReceived`).
 
 ### F-Droid, distribution et publication
 
@@ -890,7 +895,8 @@ Les éléments ci-dessous restent à reporter au jalon ou à la publication conc
   `accessibilite.md` : cibles et libellés de la carte.
   `visite-guidee.md` : carte `online_connections` (les services de démonstration sont déjà documentés).
 - `site/en/privacy/index.html` (politique de confidentialité, `publication.md`) : O3 et O4 y ajoutent Microsoft et Google
-  (portée en lecture seule, jetons sur l'appareil), avec la date « Last updated ».
+  (portée en lecture seule, jetons sur l'appareil), avec la date « Last updated ». La boîte de réception de tâches y figure
+  depuis le 2026-12-24 (`taches-caldav.md` § Interfaces).
 - `docs/plan-v3-kotlin.md` : conserver l'historique M0, ajouter seulement un renvoi vers cette décision lors de l'implémentation.
 - `fdroid/com.skohscripts.kairos.yml` : `NonFreeNet` à l'embarquement de Microsoft ou Google seulement.
   `fastlane/metadata/android/*/full_description.txt` et `site/` : l'absence de réseau est remplacée par les connexions facultatives (fait avec O1, PR #242). Reste la note finale `40200.txt` dans les six langues, au cycle de publication.
