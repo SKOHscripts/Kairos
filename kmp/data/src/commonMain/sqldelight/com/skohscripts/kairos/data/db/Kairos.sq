@@ -209,7 +209,9 @@ CREATE TABLE note_audio (
 CREATE INDEX note_audio_note ON note_audio(note_id);
 
 -- Connexions de tâches CalDAV (docs/spec/taches-caldav.md § Data model), locales à l'appareil : hors export, hors fichier lié.
--- Ni l'adresse de la liste ni le compte ne sont ici (magasin de secrets). `role` : INBOX. Même définition que 19.sqm.
+-- Ni l'adresse de la liste ni le compte ne sont ici (magasin de secrets). `role` : INBOX, ou MIRROR
+-- (docs/spec/caldav-task-mirror.md). Même définition que 19.sqm, puis les deux colonnes du miroir de 20.sqm, à la fin comme
+-- `ALTER TABLE` les pose : `with_descriptions` (« Publier aussi les descriptions »), `refused` (tâches refusées au dernier passage).
 CREATE TABLE task_connection (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     role TEXT NOT NULL,
@@ -223,7 +225,9 @@ CREATE TABLE task_connection (
     last_error TEXT,
     failures INTEGER NOT NULL DEFAULT 0,
     next_attempt_at TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    with_descriptions INTEGER NOT NULL DEFAULT 0,
+    refused INTEGER NOT NULL DEFAULT 0
 );
 
 -- Mémoire d'une boîte de réception : les `UID` des tâches déjà vues sur le serveur, pour ne les prendre qu'une fois. Référence
@@ -232,6 +236,15 @@ CREATE TABLE task_inbox_seen (
     connection_id INTEGER NOT NULL,
     remote_uid TEXT NOT NULL,
     PRIMARY KEY (connection_id, remote_uid)
+);
+
+-- État d'un miroir (docs/spec/caldav-task-mirror.md § Data model) : l'empreinte de ce que Kairos a écrit sous chaque nom d'objet
+-- de la liste ; vide pour un objet repris d'une liste déjà publiée. Référence molle vers la connexion, comme la mémoire.
+CREATE TABLE task_mirror_item (
+    connection_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    hash TEXT NOT NULL,
+    PRIMARY KEY (connection_id, name)
 );
 
 -- Membres de l'équipe (espace Équipe, docs/spec/equipe.md) : vide tant que l'espace n'a pas servi.
@@ -615,11 +628,12 @@ allTaskConnections:
 SELECT * FROM task_connection ORDER BY id;
 
 insertTaskConnection:
-INSERT INTO task_connection (role, name, host, account, sync_enabled, interval, created_at) VALUES (?, ?, ?, ?, ?, ?, ?);
+INSERT INTO task_connection (role, name, host, account, sync_enabled, interval, created_at, with_descriptions) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
 
 updateTaskConnection:
 UPDATE task_connection
-SET sync_enabled = ?, interval = ?, last_attempt_at = ?, last_sync_at = ?, last_error = ?, failures = ?, next_attempt_at = ?
+SET sync_enabled = ?, interval = ?, last_attempt_at = ?, last_sync_at = ?, last_error = ?, failures = ?, next_attempt_at = ?,
+    with_descriptions = ?, refused = ?
 WHERE id = ?;
 
 deleteTaskConnection:
@@ -642,6 +656,21 @@ DELETE FROM task_inbox_seen WHERE connection_id = ?;
 
 deleteAllInboxSeen:
 DELETE FROM task_inbox_seen;
+
+mirrorItems:
+SELECT name, hash FROM task_mirror_item WHERE connection_id = ? ORDER BY name;
+
+upsertMirrorItem:
+INSERT OR REPLACE INTO task_mirror_item VALUES (?, ?, ?);
+
+deleteMirrorItem:
+DELETE FROM task_mirror_item WHERE connection_id = ? AND name = ?;
+
+deleteMirrorItemsOf:
+DELETE FROM task_mirror_item WHERE connection_id = ?;
+
+deleteAllMirrorItems:
+DELETE FROM task_mirror_item;
 
 -- Dérangements ------------------------------------------------------------------
 

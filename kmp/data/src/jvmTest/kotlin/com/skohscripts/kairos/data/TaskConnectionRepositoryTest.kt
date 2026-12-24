@@ -6,23 +6,33 @@ import com.skohscripts.kairos.core.connections.RemoteTask
 import com.skohscripts.kairos.core.connections.SyncInterval
 import com.skohscripts.kairos.core.connections.TaskConnection
 import com.skohscripts.kairos.core.connections.TaskConnectionRole
+import com.skohscripts.kairos.core.connections.TaskMirror
+import com.skohscripts.kairos.core.calendar.IcsParser
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.core.sync.RecordKind
 import com.skohscripts.kairos.data.db.KairosDatabase
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
-/** Connexions de tâches CalDAV et boîte de réception, côté dépôt (docs/spec/taches-caldav.md). Données inventées. */
+/**
+ * Connexions de tâches CalDAV côté dépôt : la boîte de réception (docs/spec/taches-caldav.md) et le miroir
+ * (docs/spec/caldav-task-mirror.md). Données inventées.
+ */
 class TaskConnectionRepositoryTest {
     private val f = ConnectionFixture()
     private val inbox = TaskConnection(0, TaskConnectionRole.INBOX, "To do", "dav.example", "caldav-1")
+    private val mirror = TaskConnection(0, TaskConnectionRole.MIRROR, "Kairos", "dav.example", "caldav-1")
+
+    private suspend fun KairosRepository.plan(id: Long) = assertNotNull(mirrorPlan(id, f.today, TimeZone.UTC, f.now))
 
     private fun remote(uid: String, title: String = "Task $uid", open: Boolean = true) =
         RemoteTask(uid, title, "", due = null, priority = null, open = open)
@@ -194,11 +204,169 @@ class TaskConnectionRepositoryTest {
         assertTrue(repo.inboxSeen(id).isEmpty())
     }
 
+    /** caldav-task-mirror R9: the plan of a mirror is what changed since what a pass recorded, and nothing after it. */
+    @Test
+    fun aMirrorPassIsRecordedAndNotReplayed() = runTest {
+        val repo = f.open()
+        val first = repo.createTask("First")!!
+        repo.createTask("Second")
+        val id = repo.addTaskConnection(mirror)
+        val plan = repo.plan(id)
+        assertEquals(listOf("First", "Second"), plan.put.map { IcsParser.parse(it.text).children("VTODO").single().first("SUMMARY")!!.value })
+        assertTrue(plan.delete.isEmpty())
+        // Un passage interrompu après la première écriture : l'état avance, la ligne ne note pas de succès.
+        repo.recordMirrorPass(id, mapOf(plan.put[0].name to plan.put[0].hash), emptyList(), refused = null, now = f.now)
+        assertNull(repo.taskConnections.value.single().lastSyncAt)
+        assertEquals(listOf(plan.put[1].name), repo.plan(id).put.map { it.name })
+        // Le passage complet, une tâche refusée : elle reste à écrire, et la ligne la compte.
+        repo.recordMirrorPass(id, emptyMap(), emptyList(), refused = 1, now = f.now + 1.hours)
+        assertEquals(mirror.copy(id = id, lastAttemptAt = f.now + 1.hours, lastSyncAt = f.now + 1.hours, refused = 1), repo.taskConnections.value.single())
+        repo.recordMirrorPass(id, mapOf(plan.put[1].name to plan.put[1].hash), emptyList(), refused = 0, now = f.now + 2.hours)
+        assertEquals(0, repo.taskConnections.value.single().refused)
+        assertTrue(repo.plan(id).let { it.put.isEmpty() && it.delete.isEmpty() })
+        // Une tâche supprimée quitte le miroir ; son nom s'efface de l'état une fois effacé du serveur.
+        repo.deleteTask(first)
+        assertEquals(listOf(plan.put[0].name), repo.plan(id).delete)
+        repo.recordMirrorPass(id, emptyMap(), listOf(plan.put[0].name), refused = 0, now = f.now + 3.hours)
+        assertEquals(setOf(plan.put[1].name), repo.mirrorItems(id).keys)
+        // Le plan d'une boîte de réception, ou d'une connexion disparue, n'existe pas.
+        assertNull(repo.mirrorPlan(repo.addTaskConnection(inbox), f.today, TimeZone.UTC, f.now))
+        assertNull(repo.mirrorPlan(99, f.today, TimeZone.UTC, f.now))
+        repo.recordMirrorPass(99, mapOf("0000000000000000.ics" to "x"), emptyList(), refused = 0, now = f.now)
+        assertTrue(repo.mirrorItems(99).isEmpty())
+    }
+
+    /** caldav-task-mirror R6: the choice of the descriptions is kept on the connection, and switching it rewrites the tasks that have one. */
+    @Test
+    fun theChoiceOfTheDescriptionsIsKeptAndRewritesWhatHasOne() = runTest {
+        val repo = f.open()
+        val described = repo.createTask("With a note")!!
+        repo.updateTask(described, TaskEdit(title = "With a note", description = "Door code 4521", pinDay = f.today))
+        repo.createTask("Plain")
+        val id = repo.addTaskConnection(mirror)
+        val plain = repo.plan(id)
+        assertTrue(plain.put.none { "DESCRIPTION" in it.text })
+        repo.recordMirrorPass(id, plain.put.associate { it.name to it.hash }, emptyList(), refused = 0, now = f.now)
+        repo.updateTaskConnection(id) { it.copy(withDescriptions = true) }
+        repo.load()
+        assertTrue(repo.taskConnections.value.single().withDescriptions)
+        val after = repo.plan(id)
+        assertEquals(listOf(TaskMirror.name(TaskMirror.uid(repo.snapshot.value.tasks.single { it.id == described }, emptyMap()))), after.put.map { it.name })
+        assertTrue("DESCRIPTION:Door code 4521" in after.put.single().text)
+        // Un miroir ajouté avec la case cochée la garde.
+        val checked = repo.addTaskConnection(mirror.copy(name = "Other", withDescriptions = true))
+        assertTrue(repo.taskConnections.value.single { it.id == checked }.withDescriptions)
+    }
+
+    /** caldav-task-mirror R13: the published identity is the one of the linked file once it is active. */
+    @Test
+    fun aMirrorPublishesTheIdentityOfTheLinkedFile() = runTest {
+        val repo = f.open()
+        val task = repo.createTask("Mine")!!
+        val id = repo.addTaskConnection(mirror)
+        val before = repo.plan(id).put.single()
+        assertTrue("UID:legacy:task:$task:" in before.text, before.text)
+        repo.enableSync("Desktop")
+        val uid = repo.sync.value!!.uids.getValue(RecordKind.TASK).getValue(task)
+        // Activer le fichier lié ne renomme rien : l'identité de migration est celle que le miroir publiait déjà.
+        assertEquals(before.name, repo.plan(id).put.single().name)
+        assertTrue("UID:$uid" in repo.plan(id).put.single().text)
+        // Une tâche née ensuite porte l'identité que la synchronisation lui donne.
+        val later = repo.createTask("Later")!!
+        val born = repo.sync.value!!.uids.getValue(RecordKind.TASK).getValue(later)
+        assertTrue(repo.plan(id).put.any { it.name == TaskMirror.name(born) && "UID:$born" in it.text })
+    }
+
+    /** caldav-task-mirror R4: a list already published is taken over: its objects enter the state, to rewrite or to delete. */
+    @Test
+    fun aListAlreadyPublishedIsTakenOver() = runTest {
+        val repo = f.open()
+        val task = repo.createTask("Mine")!!
+        val name = TaskMirror.name(TaskMirror.uid(repo.snapshot.value.tasks.single { it.id == task }, emptyMap()))
+        val id = repo.addTaskConnection(mirror, items = setOf(name, "00000000000000aa.ics"))
+        assertEquals(mapOf("00000000000000aa.ics" to "", name to ""), repo.mirrorItems(id))
+        val plan = repo.plan(id)
+        assertEquals(listOf(name), plan.put.map { it.name })
+        assertEquals(listOf("00000000000000aa.ics"), plan.delete)
+    }
+
+    /** caldav-task-mirror R14: the state of a mirror stays on the device: the export is the same, byte for byte, without and with one. */
+    @Test
+    fun theExportIsByteIdenticalWithoutAndWithAMirror() = runTest {
+        var notifications = 0
+        val repo = f.open { notifications++ }
+        repo.createTask("Mine")
+        repo.enableSync("Desktop")
+        val before = ExportCodec.encode(repo.snapshot.value, "4.11.0", f.now, repo.sync.value)
+        val sync = repo.sync.value
+        notifications = 0
+        val id = repo.addTaskConnection(mirror.copy(withDescriptions = true), items = setOf("00000000000000aa.ics"))
+        val plan = repo.plan(id)
+        repo.recordMirrorPass(id, plan.put.associate { it.name to it.hash }, plan.delete, refused = 2, now = f.now + 1.hours)
+        repo.resetMirror(id)
+        repo.recordMirrorPass(id, plan.put.associate { it.name to it.hash }, emptyList(), refused = null, now = f.now + 2.hours)
+        repo.load()
+        assertEquals(before, ExportCodec.encode(repo.snapshot.value, "4.11.0", f.now, repo.sync.value))
+        assertEquals(sync, repo.sync.value)
+        assertEquals(0, notifications)
+    }
+
+    /** caldav-task-mirror R15: removing a mirror deletes its state with its row, and replacing the data deletes every mirror. */
+    @Test
+    fun removingAMirrorPurgesItsState() = runTest {
+        val repo = f.open()
+        repo.createTask("Mine")
+        val first = repo.addTaskConnection(mirror)
+        val second = repo.addTaskConnection(mirror.copy(name = "Other"))
+        for (id in listOf(first, second)) repo.plan(id).let { repo.recordMirrorPass(id, it.put.associate { put -> put.name to put.hash }, emptyList(), 0, f.now) }
+        repo.removeTaskConnection(first)
+        assertEquals(listOf("Other"), repo.taskConnections.value.map { it.name })
+        assertTrue(repo.mirrorItems(first).isEmpty())
+        assertEquals(1, repo.mirrorItems(second).size)
+        assertEquals(1, repo.snapshot.value.tasks.size)
+        repo.replaceAll(repo.snapshot.value)
+        assertTrue(repo.taskConnections.value.isEmpty())
+        assertTrue(repo.mirrorItems(second).isEmpty())
+        // « La recréer » : l'état repart vide, tout est à publier de nouveau.
+        val third = repo.addTaskConnection(mirror)
+        repo.plan(third).let { repo.recordMirrorPass(third, it.put.associate { put -> put.name to put.hash }, emptyList(), 0, f.now) }
+        assertTrue(repo.plan(third).put.isEmpty())
+        repo.resetMirror(third)
+        assertEquals(1, repo.plan(third).put.size)
+    }
+
+    /** caldav-task-mirror R14: a database of the schema of the inbox keeps its connections and gains the state of the mirror. */
+    @Test
+    fun theMirrorMigrationIsAdditive() = runTest {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        KairosRepository(KairosStore.open(driver).database).apply { load() }.createTask("Kept")
+        // La base telle que la version de la boîte de réception la laisse : `task_connection` de 19.sqm, sans table d'état.
+        driver.execute(null, "DROP TABLE task_mirror_item", 0).await()
+        driver.execute(null, "DROP TABLE task_connection", 0).await()
+        driver.execute(null, "CREATE TABLE task_connection (id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT NOT NULL, name TEXT NOT NULL, host TEXT NOT NULL, " +
+            "account TEXT NOT NULL, sync_enabled INTEGER NOT NULL DEFAULT 1, interval TEXT NOT NULL DEFAULT 'ON_OPEN', last_attempt_at TEXT, last_sync_at TEXT, " +
+            "last_error TEXT, failures INTEGER NOT NULL DEFAULT 0, next_attempt_at TEXT, created_at TEXT NOT NULL)", 0).await()
+        driver.execute(null, "INSERT INTO task_connection (role, name, host, account, interval, created_at) VALUES ('INBOX', 'To do', 'dav.example', 'caldav-1', 'DAILY', '2026-12-24T08:00:00Z')", 0).await()
+        driver.execute(null, "INSERT INTO task_inbox_seen VALUES (1, 'a')", 0).await()
+        assertEquals(20L, KairosStore.actualVersion(driver))
+        val opened = KairosStore.open(driver)
+        assertEquals(21L, KairosStore.actualVersion(driver))
+        assertEquals(KairosDatabase.Schema.version, KairosStore.actualVersion(driver))
+        val repo = KairosRepository(opened.database)
+        repo.load()
+        assertEquals(listOf(inbox.copy(id = 1, interval = SyncInterval.DAILY)), repo.taskConnections.value)
+        assertEquals(setOf("a"), repo.inboxSeen(1))
+        assertEquals("Kept", repo.snapshot.value.tasks.single().title)
+        val id = repo.addTaskConnection(mirror.copy(withDescriptions = true))
+        assertEquals(1, repo.plan(id).put.size)
+    }
+
     /** taches-caldav R8: a database of the previous schema gains two empty tables and keeps its tasks. */
     @Test
     fun theMigrationIsAdditive() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KairosRepository(KairosStore.open(driver).database).apply { load() }.createTask("Kept")
+        driver.execute(null, "DROP TABLE task_mirror_item", 0).await()
         driver.execute(null, "DROP TABLE task_inbox_seen", 0).await()
         driver.execute(null, "DROP TABLE task_connection", 0).await()
         assertEquals(19L, KairosStore.actualVersion(driver))

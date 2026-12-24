@@ -153,6 +153,30 @@ END:VCALENDAR
         assertEquals("calendar-query", CalDavXml.parse(body).name)
     }
 
+    /** caldav-task-mirror R4: the names of the objects of a list are read without the list itself nor a sub-collection. */
+    @Test
+    fun readsTheNamesOfTheObjectsOfAList() {
+        val xml = """<?xml version="1.0"?><multistatus xmlns="DAV:">
+            <response><href>/u/kairos-1a2b3c4d/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/0123456789abcdef.ics</href><propstat><prop><resourcetype/></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/Courses%20du%20samedi.ics</href><propstat><prop><resourcetype/></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            <response><href>/u/kairos-1a2b3c4d/sub/</href><propstat><prop><resourcetype><collection/></resourcetype></prop><status>HTTP/1.1 200 OK</status></propstat></response>
+            </multistatus>"""
+        assertEquals(listOf("0123456789abcdef.ics", "Courses du samedi.ics"), CalDav.objectNames(xml))
+        assertEquals(emptyList(), CalDav.objectNames("<multistatus xmlns=\"DAV:\"><response><href>/u/empty/</href></response></multistatus>"))
+    }
+
+    /** caldav-task-mirror R3: the list is created for tasks only, and its name is written as XML text. */
+    @Test
+    fun theCreationAsksForATaskListWithItsName() {
+        val body = CalDavXml.parse(CalDavQueries.mkcalendar("Kairos & <moi>"))
+        assertEquals("mkcalendar", body.name)
+        val prop = body.child(CalDav.DAV, "set")!!.child(CalDav.DAV, "prop")!!
+        assertEquals("Kairos & <moi>", prop.child(CalDav.DAV, "displayname")!!.text)
+        assertEquals(listOf("VTODO"), prop.child(CalDav.CALDAV, "supported-calendar-component-set")!!.children(CalDav.CALDAV, "comp").map { it.attributes["name"] })
+        assertEquals("propfind", CalDavXml.parse(CalDavQueries.RESOURCES).name)
+    }
+
     @Test
     fun theQueryCoversYesterdayToSixMonths() {
         val body = CalDavQueries.calendarQuery(LocalDate(2026, 11, 21))

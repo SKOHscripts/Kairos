@@ -75,8 +75,11 @@ data class CalendarConnection(
     }
 }
 
-/** Ce qu'une connexion de tâches fait d'une liste du serveur (docs/spec/taches-caldav.md) : [INBOX], Kairos la lit. */
-enum class TaskConnectionRole { INBOX }
+/**
+ * Ce qu'une connexion de tâches fait d'une liste du serveur : [INBOX], Kairos la lit (docs/spec/taches-caldav.md) ; [MIRROR],
+ * Kairos y publie ses tâches Perso et ne la relit jamais (docs/spec/caldav-task-mirror.md). Jamais la même liste pour les deux.
+ */
+enum class TaskConnectionRole { INBOX, MIRROR }
 
 /**
  * Une ligne de `task_connection` (docs/spec/taches-caldav.md § Data model) : l'état d'une connexion de tâches, local à l'appareil,
@@ -98,4 +101,8 @@ data class TaskConnection(
     val lastError: ConnectionError? = null,
     override val failures: Int = 0,
     override val nextAttemptAt: Instant? = null,
+    /** Miroir : « Publier aussi les descriptions » (docs/spec/caldav-task-mirror.md R6). Sans effet sur une boîte de réception. */
+    val withDescriptions: Boolean = false,
+    /** Miroir : nombre de tâches que le serveur a refusées au dernier passage réussi (R19) ; elles sont retentées à chaque passage. */
+    val refused: Int = 0,
 ) : Scheduled

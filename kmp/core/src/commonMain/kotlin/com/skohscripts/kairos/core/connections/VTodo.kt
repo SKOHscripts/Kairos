@@ -4,9 +4,13 @@ import com.skohscripts.kairos.core.calendar.CalendarImport
 import com.skohscripts.kairos.core.calendar.IcsComponent
 import com.skohscripts.kairos.core.calendar.IcsParser
 import com.skohscripts.kairos.core.calendar.IcsTime
+import com.skohscripts.kairos.core.calendar.IcsWriter
+import com.skohscripts.kairos.core.model.Task
+import com.skohscripts.kairos.core.model.TaskStatus
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 /**
  * Une tâche lue sur un serveur CalDAV (docs/spec/taches-caldav.md § Reading iCalendar) : ce que Kairos en reprend, rien de plus.
@@ -21,7 +25,10 @@ data class RemoteTask(
     val open: Boolean,
 )
 
-/** Lecture des `VTODO` iCalendar (RFC 5545), pure. Répétitions, sous-tâches, catégories et alarmes ne sont pas lues. */
+/**
+ * Lecture et écriture des `VTODO` iCalendar (RFC 5545), pures. Lecture (boîte de réception) : répétitions, sous-tâches,
+ * catégories et alarmes ne sont pas lues. Écriture (miroir, docs/spec/caldav-task-mirror.md) : [write].
+ */
 object VTodo {
     /**
      * Les tâches d'un objet du serveur (un `VCALENDAR`), dans l'ordre du texte ; un texte qui n'est pas un calendrier n'en donne
@@ -57,6 +64,43 @@ object VTodo {
         5 -> 1
         in 6..9 -> 2
         else -> null
+    }
+
+    /** Priorité de Kairos vers iCalendar, les trois valeurs que les clients courants montrent : P0 → 1, P1 → 5, P2 → 9. */
+    fun icalPriority(priority: Int): Int = when (priority) {
+        0 -> 1
+        1 -> 5
+        else -> 9
+    }
+
+    /**
+     * Le `VCALENDAR` d'une tâche publiée par le miroir (docs/spec/caldav-task-mirror.md R8) : `UID` = [uid], le titre, l'échéance
+     * en date, la priorité si elle est renseignée, l'état (à faire, ou terminée à l'heure de son dernier changement), le parent
+     * [parentUid] s'il est publié, la description si [withDescription] et qu'elle n'est pas vide. Aucune propriété `X-` : rien
+     * que Kairos aurait à relire. [stamp] : l'heure du passage, qui écrit `DTSTAMP` et `LAST-MODIFIED` ; `null` pour le texte
+     * dont `TaskMirror` prend l'empreinte, où ni l'un ni l'autre ne doit entrer.
+     */
+    fun write(task: Task, uid: String, parentUid: String?, withDescription: Boolean, stamp: Instant?): String {
+        val lines = ArrayList<String>(12)
+        lines += "UID:" + IcsWriter.escape(uid)
+        if (stamp != null) {
+            lines += "DTSTAMP:" + IcsWriter.utc(stamp)
+            lines += "LAST-MODIFIED:" + IcsWriter.utc(task.updatedAt)
+        }
+        lines += "SUMMARY:" + IcsWriter.escape(task.title)
+        task.deadline?.let { lines += "DUE;VALUE=DATE:" + IcsWriter.date(it) }
+        task.priority?.takeIf { it in 0..2 }?.let { lines += "PRIORITY:" + icalPriority(it) }
+        if (task.status == TaskStatus.DONE) {
+            lines += "STATUS:COMPLETED"
+            lines += "COMPLETED:" + IcsWriter.utc(task.updatedAt)
+            // Certains clients ne cochent une tâche que sur son avancement.
+            lines += "PERCENT-COMPLETE:100"
+        } else {
+            lines += "STATUS:NEEDS-ACTION"
+        }
+        parentUid?.let { lines += "RELATED-TO;RELTYPE=PARENT:" + IcsWriter.escape(it) }
+        if (withDescription && task.description.isNotBlank()) lines += "DESCRIPTION:" + IcsWriter.escape(task.description.trim())
+        return IcsWriter.calendar("VTODO", lines)
     }
 
     /**

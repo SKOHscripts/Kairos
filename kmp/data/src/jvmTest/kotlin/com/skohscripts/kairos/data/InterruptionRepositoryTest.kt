@@ -92,6 +92,7 @@ class InterruptionRepositoryTest {
     fun aSchemaFifteenDatabaseGainsAnEmptyTable() = runTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         KairosRepository(KairosStore.open(driver).database).also { it.load() }.createTask("Rapport")
+        driver.execute(null, "DROP TABLE task_mirror_item", 0).await()
         driver.execute(null, "DROP TABLE task_inbox_seen", 0).await()
         driver.execute(null, "DROP TABLE task_connection", 0).await()
         driver.execute(null, "DROP TABLE note_audio", 0).await()

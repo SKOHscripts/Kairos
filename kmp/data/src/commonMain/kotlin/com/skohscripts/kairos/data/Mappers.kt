@@ -213,6 +213,8 @@ internal fun TaskConnectionRow.toModel(): TaskConnection? {
         lastError = last_error?.let { e -> ConnectionError.entries.firstOrNull { it.name == e } },
         failures = failures.toInt(),
         nextAttemptAt = next_attempt_at?.instant(),
+        withDescriptions = with_descriptions != 0L,
+        refused = refused.toInt(),
     )
 }
 

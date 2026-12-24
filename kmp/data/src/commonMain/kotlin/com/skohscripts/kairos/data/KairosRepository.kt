@@ -3,7 +3,10 @@ package com.skohscripts.kairos.data
 import com.skohscripts.kairos.core.connections.CalendarConnection
 import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.connections.RemoteTask
+import com.skohscripts.kairos.core.connections.MirrorPlan
 import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
+import com.skohscripts.kairos.core.connections.TaskMirror
 import com.skohscripts.kairos.core.connections.TaskInbox
 import com.skohscripts.kairos.core.team.exchange.ProposalState
 import com.skohscripts.kairos.core.team.exchange.ProposalDecision
@@ -907,15 +910,20 @@ class KairosRepository(
      * sans « Prendre aussi les tâches déjà présentes »). [beforeCommit] écrit les secrets de la ligne dans la transaction : s'il
      * échoue, rien n'est écrit. Métadonnée locale : ni l'export ni le fichier lié ne changent.
      */
-    suspend fun addTaskConnection(connection: TaskConnection, seen: Set<String> = emptySet(), beforeCommit: ((Long) -> Unit)? = null): Long {
+    suspend fun addTaskConnection(
+        connection: TaskConnection, seen: Set<String> = emptySet(), items: Set<String> = emptySet(), beforeCommit: ((Long) -> Unit)? = null,
+    ): Long {
         var id = 0L
         write(notifyOnlyIfChanged = true) {
             queries.insertTaskConnection(
                 connection.role.name, connection.name, connection.host, connection.account,
-                if (connection.syncEnabled) 1L else 0L, connection.interval.name, now(),
+                if (connection.syncEnabled) 1L else 0L, connection.interval.name, now(), if (connection.withDescriptions) 1L else 0L,
             )
             id = queries.lastInsertedId().awaitAsOneOrNull() ?: error("task connection")
             for (uid in seen) queries.insertInboxSeen(id, uid)
+            // Miroir d'une liste déjà publiée (docs/spec/caldav-task-mirror.md R4) : ses objets entrent dans l'état sans
+            // empreinte, le premier passage réécrit ceux qui sont à publier et efface les autres.
+            for (name in items) queries.upsertMirrorItem(id, name, "")
             beforeCommit?.invoke(id)
         }
         return id
@@ -959,21 +967,65 @@ class KairosRepository(
         }
     }
 
-    /** [change] s'applique à la ligne lue sous le verrou d'écriture ; le rôle, le nom, l'hôte et le compte ne changent pas. */
+    /**
+     * [change] s'applique à la ligne lue sous le verrou d'écriture ; le rôle, le nom, l'hôte et le compte ne changent pas. Le
+     * choix des descriptions d'un miroir se change ici : l'empreinte couvre ce qui est écrit, le passage suivant réécrit donc
+     * les tâches qui ont une description.
+     */
     suspend fun updateTaskConnection(connectionId: Long, change: (TaskConnection) -> TaskConnection) = write(notifyOnlyIfChanged = true) {
         taskConnections.value.firstOrNull { it.id == connectionId }?.let { saveTaskConnection(change(it).copy(id = connectionId)) }
     }
 
-    /** « Retirer » : la ligne et sa mémoire ; les tâches déjà reçues restent des tâches de Kairos. */
+    /** « Retirer » : la ligne, sa mémoire et son état de miroir ; les tâches déjà reçues restent des tâches de Kairos. */
     suspend fun removeTaskConnection(connectionId: Long) = write(notifyOnlyIfChanged = true) {
         queries.deleteInboxSeenOf(connectionId)
+        queries.deleteMirrorItemsOf(connectionId)
         queries.deleteTaskConnection(connectionId)
     }
+
+    // --- Miroir de tâches (docs/spec/caldav-task-mirror.md) ----------------------------------------------------------
+
+    /** L'état du miroir [connectionId] : l'empreinte de ce que Kairos a écrit sous chaque nom d'objet de sa liste. */
+    suspend fun mirrorItems(connectionId: Long): Map<String, String> =
+        mutex.withLock { queries.mirrorItems(connectionId).awaitAsList().associate { it.name to it.hash } }
+
+    /**
+     * Ce que le miroir [connectionId] doit écrire et effacer (`TaskMirror.plan`), calculé ici pour que la portée soit lue là où
+     * l'isolation de l'équipe se décide : la vue Perso, dont `TaskMirror.scope` ne garde que l'espace Perso. Les identités sont
+     * celles du fichier lié quand il est actif. `null` si la connexion n'est pas un miroir. Rien n'est écrit : l'état n'avance
+     * qu'avec [recordMirrorPass], après les écritures du serveur.
+     */
+    suspend fun mirrorPlan(connectionId: Long, today: LocalDate, zone: TimeZone, stamp: Instant): MirrorPlan? = mutex.withLock {
+        val connection = taskConnections.value.firstOrNull { it.id == connectionId && it.role == TaskConnectionRole.MIRROR }
+            ?: return@withLock null
+        val items = queries.mirrorItems(connectionId).awaitAsList().associate { it.name to it.hash }
+        val uids = syncState.value?.uids?.get(RecordKind.TASK).orEmpty()
+        TaskMirror.plan(TaskMirror.scope(personal.value, today, zone), uids, items, connection.withDescriptions, stamp)
+    }
+
+    /**
+     * Note ce qu'un passage du miroir a fait sur le serveur : [written] (nom → empreinte), les objets écrits ; [deleted], les
+     * noms effacés. [refused] non nul : le passage est allé au bout, la ligne note le succès et le nombre de tâches que le
+     * serveur a refusées ; nul : le passage s'est arrêté en route, seul l'état avance (l'échec se note par
+     * [recordTaskSyncFailure]) et ce qui reste sera rejoué. Sans effet si la connexion a disparu entre-temps.
+     */
+    suspend fun recordMirrorPass(connectionId: Long, written: Map<String, String>, deleted: Collection<String>, refused: Int?, now: Instant) =
+        write(notifyOnlyIfChanged = true) {
+            val connection = taskConnections.value.firstOrNull { it.id == connectionId } ?: return@write
+            for ((name, hash) in written) queries.upsertMirrorItem(connectionId, name, hash)
+            for (name in deleted) queries.deleteMirrorItem(connectionId, name)
+            if (refused != null) {
+                saveTaskConnection(connection.copy(lastAttemptAt = now, lastSyncAt = now, lastError = null, failures = 0, nextAttemptAt = null, refused = refused))
+            }
+        }
+
+    /** « La recréer » : la liste repart vide sur le serveur, l'état du miroir aussi ; le passage suivant publie tout. */
+    suspend fun resetMirror(connectionId: Long) = write(notifyOnlyIfChanged = true) { queries.deleteMirrorItemsOf(connectionId) }
 
     private suspend fun saveTaskConnection(c: TaskConnection) {
         queries.updateTaskConnection(
             if (c.syncEnabled) 1L else 0L, c.interval.name, c.lastAttemptAt?.store(), c.lastSyncAt?.store(), c.lastError?.name,
-            c.failures.toLong(), c.nextAttemptAt?.store(), c.id,
+            c.failures.toLong(), c.nextAttemptAt?.store(), if (c.withDescriptions) 1L else 0L, c.refused.toLong(), c.id,
         )
     }
 
@@ -2129,6 +2181,7 @@ class KairosRepository(
             // orphelins sont purgés au lancement.
             queries.deleteAllTaskConnections()
             queries.deleteAllInboxSeen()
+            queries.deleteAllMirrorItems()
             replaceRows(snapshot)
         }
 

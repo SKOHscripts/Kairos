@@ -2,6 +2,7 @@ package com.skohscripts.kairos.data
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.ExampleData
+import com.skohscripts.kairos.core.calendar.IcsParser
 import com.skohscripts.kairos.core.connections.RemoteTask
 import com.skohscripts.kairos.core.connections.TaskConnection
 import com.skohscripts.kairos.core.connections.TaskConnectionRole
@@ -181,6 +182,20 @@ class TeamIsolationTest {
         assertEquals(before.tasks.filter { it.space == TaskSpace.TEAM }, after.tasks.filter { it.space == TaskSpace.TEAM })
         assertEquals(before.members, after.members)
         assertEquals(before.settings.team, after.settings.team)
+    }
+
+    /** caldav-task-mirror R7: no team task is published, not even one assigned to "me", nor a task received from a manager. */
+    @Test
+    fun noTeamTaskIsPublished() = runTest {
+        val repo = open()
+        repo.replaceAll(teamSnapshot().let { it.copy(tasks = it.tasks + task(5).copy(title = "Received", origin = "team-origin")) })
+        // La vue Perso montre la tâche d'équipe assignée à « moi » : le miroir ne la prend pas pour autant.
+        assertTrue(repo.personalSnapshot.value.tasks.any { it.space == TaskSpace.TEAM })
+        val id = repo.addTaskConnection(TaskConnection(0, TaskConnectionRole.MIRROR, "Kairos", "dav.example", "caldav-1", withDescriptions = true))
+        val plan = repo.mirrorPlan(id, LocalDate(2026, 9, 28), TimeZone.UTC, now)!!
+        assertEquals(listOf("T1"), plan.put.map { IcsParser.parse(it.text).children("VTODO").single().first("SUMMARY")!!.value })
+        val published = plan.put.joinToString("") { it.text }
+        assertTrue(listOf("T2", "T3", "T4", "Received", "Plateforme", "Claire", "Moi", "Autre").none { it in published }, published)
     }
 
     @Test

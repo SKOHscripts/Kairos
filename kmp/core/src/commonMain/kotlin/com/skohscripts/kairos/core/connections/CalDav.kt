@@ -70,6 +70,15 @@ object CalDav {
      */
     fun taskLists(xml: String): List<RemoteCalendar> = collections(xml, "VTODO")
 
+    /**
+     * Noms des objets d'une collection, d'un `PROPFIND` profondeur 1 (docs/spec/caldav-task-mirror.md R4) : le dernier segment,
+     * décodé, de chaque adresse qui n'est pas une collection (la liste elle-même, un sous-dossier). Les objets ne sont pas lus.
+     */
+    fun objectNames(xml: String): List<String> = parseMultistatus(xml).mapNotNull { response ->
+        if (response.prop(DAV, "resourcetype")?.has(DAV, "collection") == true || response.href.endsWith('/')) return@mapNotNull null
+        percentDecode(response.href.substringAfterLast('/')).takeIf { it.isNotEmpty() }
+    }
+
     /** Les `calendar-data` d'un `REPORT` ; une réponse en échec (état global hors 2xx) est ignorée. */
     fun calendarData(xml: String): List<String> = parseMultistatus(xml).mapNotNull { response ->
         if (response.status != null && response.status !in 200..299) return@mapNotNull null
@@ -126,6 +135,28 @@ object CalDavQueries {
     const val TASKS = "$HEAD<C:calendar-query xmlns:D=\"DAV:\" xmlns:C=\"urn:ietf:params:xml:ns:caldav\">" +
         "<D:prop><C:calendar-data/></D:prop><C:filter><C:comp-filter name=\"VCALENDAR\"><C:comp-filter name=\"VTODO\"/>" +
         "</C:comp-filter></C:filter></C:calendar-query>"
+
+    /**
+     * `PROPFIND` du type de ressource seul (docs/spec/caldav-task-mirror.md § CalDAV requests of the mirror) : en profondeur 0,
+     * dit que la liste existe ; en profondeur 1, donne les adresses de ses objets, sans les lire.
+     */
+    const val RESOURCES = "$HEAD<D:propfind xmlns:D=\"DAV:\"><D:prop><D:resourcetype/></D:prop></D:propfind>"
+
+    /** Corps de `MKCALENDAR` : une liste nommée [name], qui n'accepte que des tâches (`VTODO`). */
+    fun mkcalendar(name: String): String = "$HEAD<C:mkcalendar xmlns:D=\"DAV:\" xmlns:C=\"urn:ietf:params:xml:ns:caldav\"><D:set><D:prop>" +
+        "<D:displayname>${xml(name)}</D:displayname><C:supported-calendar-component-set><C:comp name=\"VTODO\"/>" +
+        "</C:supported-calendar-component-set></D:prop></D:set></C:mkcalendar>"
+
+    private fun xml(text: String): String = buildString {
+        for (c in text) when {
+            c == '&' -> append("&amp;")
+            c == '<' -> append("&lt;")
+            c == '>' -> append("&gt;")
+            // Caractères de commande : interdits en XML 1.0, hors tabulation et fins de ligne.
+            c < ' ' && c != '\t' && c != '\n' && c != '\r' -> Unit
+            else -> append(c)
+        }
+    }
 
     /** `2026-11-20` → `20261120T000000Z` (forme ISO de `LocalDate`, sans tirets). */
     private fun stamp(date: LocalDate): String = date.toString().replace("-", "") + "T000000Z"
