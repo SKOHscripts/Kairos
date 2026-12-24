@@ -11,8 +11,9 @@ version they run and update it like their other services, without depending on G
 `packaging/docker/check-image.cjs` (run by `kmp-image.yml`), the start checks of `kmp-image.yml`,
 `kmp/tools/test_image_tags.py`, `FeatureCatalogTest`, `StringsParityTest`._
 
-Status: implemented on 2026-12-21, for 4.9.0; the first image is published by the release of `v4.9.0`. Tickets: #360
-(work), #341 (a user's request).
+Status: implemented on 2026-12-21, for 4.9.0; the first image is published by the release of `v4.9.0`. The follow-ups
+of its review (moving tags, a package that cannot be read, compression behind a proxy, R13) on 2026-12-24, for 4.11.0.
+Tickets: #360 (work), #341 (a user's request), #371 (follow-ups).
 
 ## 1. Business need
 
@@ -72,6 +73,8 @@ application must say so (#360, done in `export-import.md`).
   (Docker)", Settings chapter, web only, `since` 4.9.0), they find the commands, why HTTPS or `localhost` is needed, how to
   choose and update the version, where the data lives and how to bring over the tasks entered on another address
   (export, then import).
+- **R13.** When the image is served behind a reverse proxy, the Wasm modules, the scripts and the other texts are still
+  sent compressed, and the answer says that it depends on what the browser accepts (`Vary: Accept-Encoding`).
 
 ### Business rules and data
 
@@ -137,6 +140,10 @@ application must say so (#360, done in `export-import.md`).
   `--cap-drop ALL`, `no-new-privileges`).
 - R10: manual: `docker inspect` of the image built on 2026-12-21.
 - R11: `kmp-image.yml` on this pull request.
+- R13: the start checks of `kmp-image.yml`, on both platforms (the Wasm module asked with `Accept-Encoding: gzip` and a
+  `Via` header comes back with `Content-Encoding: gzip` and `Vary: Accept-Encoding`); checked on 2026-12-24 with
+  `nginx.conf` in an nginx 1.24 outside a container: the two Wasm modules of 4.11.0 leave as 7.2 MB instead of 20.4 MB,
+  where the former configuration sent them whole to a proxy.
 - R12: `FeatureCatalogTest` (card, bullet and table line), `StringsParityTest` (strings in six languages),
   `make_site_pages.py --check` (pages and their links).
 
@@ -159,7 +166,8 @@ application must say so (#360, done in `export-import.md`).
 - **Server** (`packaging/docker/nginx.conf`): one `server` on 8080; `location /` (`try_files`, `no-cache`), a regex
   location for the hashed Wasm modules (`immutable`), `location /fonts/` (adds the `font/ttf` type that nginx's
   `mime.types` lacks). Each location repeats the security headers, because an `add_header` in a location drops the ones
-  of the server.
+  of the server. `gzip_proxied any` and `gzip_vary on` (R13): by default nginx compresses nothing for a request that
+  came through a proxy (it carries a `Via` header).
 - **Compose**: `compose.yaml` (one service, `127.0.0.1:8080:8080`, `read_only`, `tmpfs: /tmp` for nginx's PID and
   temporary files, `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`); `compose.https.yaml` adds Caddy
   (`caddy reverse-proxy --from kairos.example.org --to kairos:8080`, ports 80 and 443, volume for its certificates).
@@ -218,6 +226,7 @@ None: the container stores nothing.
 | R10 | `packaging/docker/Dockerfile` (`LABEL`) | manual `docker inspect` |
 | R11 | `.github/workflows/kmp-image.yml` (`pull_request`) | `kmp-image.yml` on the pull request |
 | R12 | `FeatureCatalog.kt` (card `self_hosted`); `site/pages/en/install.md`, `site/pages/fr/install.md`; `site/pages/en/features.md`, `site/pages/fr/features.md` | `FeatureCatalogTest`; `StringsParityTest` |
+| R13 | `packaging/docker/nginx.conf` (`gzip_proxied`, `gzip_vary`) | start checks of `kmp-image.yml` (the Wasm module asked with a `Via` header) |
 
 ### Decisions and pitfalls
 
@@ -242,6 +251,8 @@ None: the container stores nothing.
 - **The moving tags follow the published releases, not the order of the publications** (2026-12-24, #371): written at
   every publication, `4.9` and `latest` went back to an older version republished by hand. The rule is a small tool
   with its tests rather than lines of shell in the workflow. A beta never counts as newer.
+- **`Vary` with `gzip_proxied any`** (2026-12-24, #371): a proxy that keeps answers would otherwise give the compressed
+  one to a client that did not ask for it.
 
 ### Open questions
 

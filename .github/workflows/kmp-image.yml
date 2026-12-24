@@ -153,6 +153,11 @@ jobs:
             grep -qi '^cache-control: .*immutable' <<< "$headers"
             headers=$(curl -fsSI "http://127.0.0.1:$port/")
             grep -qi '^cache-control: no-cache' <<< "$headers"
+            # Derrière un proxy inverse (en-tête Via), le module Wasm reste compressé, et le proxy sait que la réponse
+            # dépend de Accept-Encoding. Un GET, comme le ferait le navigateur.
+            headers=$(curl -fsS -o /dev/null -D - -H 'Accept-Encoding: gzip' -H 'Via: 1.1 proxy' "http://127.0.0.1:$port/$wasm")
+            grep -qi '^content-encoding: gzip' <<< "$headers"
+            grep -qi '^vary: accept-encoding' <<< "$headers"
           done
           [ "$(docker exec k-amd64 id -u)" = "101" ]
           [ "$(docker exec k-arm64 id -u)" = "101" ]
