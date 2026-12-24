@@ -1,0 +1,23 @@
+-- Schéma 19 -> 20 (docs/spec/taches-caldav.md § Data model, issue #325) : additif. Les connexions de tâches CalDAV et la mémoire
+-- des boîtes de réception, locales à l'appareil : hors export et hors fichier lié. Ni l'adresse de la liste ni le compte ne sont
+-- ici (magasin de secrets). Une base d'avant gagne deux tables vides.
+CREATE TABLE task_connection (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    role TEXT NOT NULL,
+    name TEXT NOT NULL,
+    host TEXT NOT NULL,
+    account TEXT NOT NULL,
+    sync_enabled INTEGER NOT NULL DEFAULT 1,
+    interval TEXT NOT NULL DEFAULT 'ON_OPEN',
+    last_attempt_at TEXT,
+    last_sync_at TEXT,
+    last_error TEXT,
+    failures INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE task_inbox_seen (
+    connection_id INTEGER NOT NULL,
+    remote_uid TEXT NOT NULL,
+    PRIMARY KEY (connection_id, remote_uid)
+);

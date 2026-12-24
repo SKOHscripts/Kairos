@@ -45,6 +45,7 @@ object KairosStore {
      * `KairosStoreTest.everyMigrationHasAMarker` échoue.
      */
     private val MARKERS: List<Pair<Long, String>> = listOf(
+        20L to "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'task_connection'",
         19L to "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'note_audio'",
         18L to "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'note_image'",
         17L to "SELECT count(*) FROM pragma_table_info('task') WHERE name = 'habit_since'",

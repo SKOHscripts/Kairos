@@ -52,15 +52,23 @@ object CalDav {
      * Calendriers d'un `PROPFIND` profondeur 1 : `resourcetype` contient `calendar` et `supported-calendar-component-set` est absent,
      * vide ou contient `VEVENT`. Nom : `displayname`, sinon le dernier segment du chemin, décodé.
      */
-    fun calendars(xml: String): List<RemoteCalendar> = parseMultistatus(xml).mapNotNull { response ->
+    fun calendars(xml: String): List<RemoteCalendar> = collections(xml, "VEVENT")
+
+    private fun collections(xml: String, component: String): List<RemoteCalendar> = parseMultistatus(xml).mapNotNull { response ->
         val isCalendar = response.prop(DAV, "resourcetype")?.has(CALDAV, "calendar") == true
         val components = response.prop(CALDAV, "supported-calendar-component-set")?.children(CALDAV, "comp")
             ?.mapNotNull { it.attributes["name"]?.uppercase() }.orEmpty()
-        if (!isCalendar || response.href.isEmpty() || (components.isNotEmpty() && "VEVENT" !in components)) return@mapNotNull null
+        if (!isCalendar || response.href.isEmpty() || (components.isNotEmpty() && component !in components)) return@mapNotNull null
         val name = response.prop(DAV, "displayname")?.text?.trim()?.takeIf { it.isNotEmpty() }
             ?: percentDecode(response.href.trimEnd('/').substringAfterLast('/')).ifEmpty { response.href }
         RemoteCalendar(response.href, name)
     }
+
+    /**
+     * Listes de tâches d'un `PROPFIND` profondeur 1 (docs/spec/taches-caldav.md § CalDAV requests) : comme [calendars], avec
+     * `VTODO` à la place de `VEVENT`. Une collection qui ne dit pas ses composants est proposée (elle peut tenir des tâches).
+     */
+    fun taskLists(xml: String): List<RemoteCalendar> = collections(xml, "VTODO")
 
     /** Les `calendar-data` d'un `REPORT` ; une réponse en échec (état global hors 2xx) est ignorée. */
     fun calendarData(xml: String): List<String> = parseMultistatus(xml).mapNotNull { response ->
@@ -108,6 +116,16 @@ object CalDavQueries {
             "<D:prop><C:calendar-data/></D:prop><C:filter><C:comp-filter name=\"VCALENDAR\"><C:comp-filter name=\"VEVENT\">" +
             "<C:time-range start=\"$start\" end=\"$end\"/></C:comp-filter></C:comp-filter></C:filter></C:calendar-query>"
     }
+
+    /**
+     * `calendar-query` de **tous** les `VTODO` d'une liste (docs/spec/taches-caldav.md § CalDAV requests) : sans `time-range`
+     * (une tâche n'a souvent pas de date) et sans filtre d'état. Les tâches terminées sont écartées à la lecture (`VTodo`) : un
+     * filtre `STATUS` côté serveur écarterait, selon les serveurs, les tâches ouvertes écrites sans `STATUS`, et une tâche
+     * terminée passerait pour disparue.
+     */
+    const val TASKS = "$HEAD<C:calendar-query xmlns:D=\"DAV:\" xmlns:C=\"urn:ietf:params:xml:ns:caldav\">" +
+        "<D:prop><C:calendar-data/></D:prop><C:filter><C:comp-filter name=\"VCALENDAR\"><C:comp-filter name=\"VTODO\"/>" +
+        "</C:comp-filter></C:filter></C:calendar-query>"
 
     /** `2026-11-20` → `20261120T000000Z` (forme ISO de `LocalDate`, sans tirets). */
     private fun stamp(date: LocalDate): String = date.toString().replace("-", "") + "T000000Z"

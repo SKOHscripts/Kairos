@@ -6,6 +6,8 @@ import com.skohscripts.kairos.core.connections.ConnectionKind
 import com.skohscripts.kairos.core.connections.ConnectionError
 import com.skohscripts.kairos.core.connections.OAuthProvider
 import com.skohscripts.kairos.core.connections.SyncInterval
+import com.skohscripts.kairos.core.connections.TaskConnection
+import com.skohscripts.kairos.core.connections.TaskConnectionRole
 import com.skohscripts.kairos.data.db.Calendar_connection as ConnectionRow
 import com.skohscripts.kairos.core.model.ExchangeNote
 import com.skohscripts.kairos.core.model.BlockException
@@ -45,6 +47,7 @@ import com.skohscripts.kairos.data.db.Note_image as NoteImageRow
 import com.skohscripts.kairos.data.db.Note_audio as NoteAudioRow
 import com.skohscripts.kairos.data.db.Interruption as InterruptionRow
 import com.skohscripts.kairos.data.db.Task as TaskRow
+import com.skohscripts.kairos.data.db.Task_connection as TaskConnectionRow
 import com.skohscripts.kairos.data.db.Team_event as EventRow
 import com.skohscripts.kairos.data.db.Team_member as MemberRow
 import com.skohscripts.kairos.data.db.Team_scenario as ScenarioRow
@@ -193,6 +196,25 @@ internal fun ConnectionRow.toModel() = CalendarConnection(
     insecureConfirmed = insecure_confirmed != 0L,
     redirectHost = redirect_host,
 )
+
+/** Une ligne dont le rôle n'est pas connu de cette version (écrite par une version plus récente) est ignorée, jamais une erreur. */
+internal fun TaskConnectionRow.toModel(): TaskConnection? {
+    val known = TaskConnectionRole.entries.firstOrNull { it.name == role } ?: return null
+    return TaskConnection(
+        id = id,
+        role = known,
+        name = name,
+        host = host,
+        account = account,
+        syncEnabled = sync_enabled != 0L,
+        interval = SyncInterval.entries.firstOrNull { it.name == interval } ?: SyncInterval.ON_OPEN,
+        lastAttemptAt = last_attempt_at?.instant(),
+        lastSyncAt = last_sync_at?.instant(),
+        lastError = last_error?.let { e -> ConnectionError.entries.firstOrNull { it.name == e } },
+        failures = failures.toInt(),
+        nextAttemptAt = next_attempt_at?.instant(),
+    )
+}
 
 /** Heure locale stockée « 09:30 » (heures d'une exception de créneau). */
 internal fun LocalTime.hm(): String = "${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}"

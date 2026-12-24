@@ -120,10 +120,16 @@ object SyncReconcile {
      * [previous] (l'état publié avant l'écriture) limite le hachage à ce qui a changé ; sans lui (ouverture), tout est vérifié,
      * ce qui rattrape un arrêt entre la transaction et la réconciliation. Il sert aussi à reconnaître l'occurrence suivante
      * d'une récurrente terminée dans la même écriture (`next:<uid>`).
+     *
+     * [born] : l'`uid` déterministe de tâches nées dans cette écriture, que seul l'appelant connaît (une tâche reçue d'une boîte
+     * de réception CalDAV, `vtodo:<UID>`, docs/spec/taches-caldav.md) ; un `uid` déjà pris retombe sur l'aléatoire.
      */
-    fun reconcile(snapshot: KairosSnapshot, data: SyncData, previous: KairosSnapshot?, nowMillis: Long, newUid: () -> String): Result {
+    fun reconcile(
+        snapshot: KairosSnapshot, data: SyncData, previous: KairosSnapshot?, nowMillis: Long, newUid: () -> String,
+        born: Map<Long, String> = emptyMap(),
+    ): Result {
         val scoped = SyncScope.of(snapshot, data)
-        val uids = assignUids(scoped, data, previous, newUid)
+        val uids = assignUids(scoped, data, previous, newUid, born)
         val prevScoped = previous?.let { SyncScope.of(it, data) }
         var stamp: Stamp? = null
         fun tick(): Stamp = stamp ?: Stamp(Hlc.tick(data.clock, nowMillis), data.device).also { stamp = it }
@@ -221,7 +227,9 @@ object SyncReconcile {
      * déjà pris par un autre enregistrement retombe sur l'aléatoire. Ordre des genres : un genre ne référence que des genres
      * traités avant lui. Les nouveaux sont traités par identifiant croissant (tirages reproductibles).
      */
-    private fun assignUids(scoped: SyncScope.Scoped, data: SyncData, previous: KairosSnapshot?, newUid: () -> String): Map<RecordKind, Map<Long, String>> {
+    private fun assignUids(
+        scoped: SyncScope.Scoped, data: SyncData, previous: KairosSnapshot?, newUid: () -> String, born: Map<Long, String>,
+    ): Map<RecordKind, Map<Long, String>> {
         val out = HashMap<RecordKind, Map<Long, String>>()
         fun uid(kind: RecordKind, id: Long?): String? = id?.let { out[kind]?.get(it) }
         for (kind in RecordKind.entries) {
@@ -243,7 +251,7 @@ object SyncReconcile {
                 val noteUids = data.uids[RecordKind.NOTE].orEmpty()
                 val convertedFrom = scoped.notes.mapNotNull { n -> n.convertedTaskId?.let { t -> noteUids[n.id]?.let { t to it } } }.toMap()
                 val derived = fresh.filter { it in convertedFrom || byId.getValue(it).let(::mayDerive) }
-                for (id in fresh - derived.toSet()) m[id] = newUid().also { taken += it }
+                for (id in fresh - derived.toSet()) m[id] = (born[id]?.takeIf { it !in taken } ?: newUid()).also { taken += it }
                 out[kind] = m
                 for (id in derived) {
                     val candidate = convertedFrom[id]?.let { bounded("conv:$it") }

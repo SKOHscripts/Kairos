@@ -8,7 +8,7 @@ import kotlin.time.Instant
 object SyncSchedule {
     data class Failure(val failures: Int, val nextAttemptAt: Instant)
 
-    fun due(connection: CalendarConnection, now: Instant, force: Boolean, hasSecret: Boolean): Boolean {
+    fun due(connection: Scheduled, now: Instant, force: Boolean, hasSecret: Boolean): Boolean {
         if (!connection.syncEnabled || !hasSecret) return false
         if (force) return true
         if (connection.interval == SyncInterval.MANUAL) return false
@@ -19,7 +19,7 @@ object SyncSchedule {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    fun afterFailure(connection: CalendarConnection, error: ConnectionError, retryAfterSeconds: Long?, now: Instant): Failure {
+    fun afterFailure(connection: Scheduled, error: ConnectionError, retryAfterSeconds: Long?, now: Instant): Failure {
         val failures = connection.failures + 1
         // Délai = max(15 min, 6 h dès le 5e échec, Retry-After borné à 0..24 h), quelle que soit l’erreur.
         val minimum = if (failures >= 5) 6.hours else 15.minutes
