@@ -1,5 +1,43 @@
 # Changelog
 
+## [4.11.0](https://github.com/SKOHscripts/Kairos/compare/v4.10.0...v4.11.0) (2026-12-24)
+
+
+### Features
+
+* CalDAV tasks (inbox and publication), softer black for Cadran, web follow-ups ([7af301f](https://github.com/SKOHscripts/Kairos/commit/7af301fe05d7b6d0c1182bef31a3d3092aa57511))
+* **connections:** publish your tasks to a CalDAV list [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([59caa83](https://github.com/SKOHscripts/Kairos/commit/59caa838c8c5758926f7bcc6af8dadfe42676193))
+* **connections:** read and store the tasks of a CalDAV inbox [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([22c9e00](https://github.com/SKOHscripts/Kairos/commit/22c9e000e235ceca50e5808496eaf0caf4c75452))
+* **connections:** receive tasks from a CalDAV task inbox [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([e4cfe92](https://github.com/SKOHscripts/Kairos/commit/e4cfe920f78059dbaf44d23f6e6d817297c1ae2f))
+* **connections:** send the tasks of a mirror to its CalDAV list [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([4f6465b](https://github.com/SKOHscripts/Kairos/commit/4f6465b790295e1616a00d92b52720ce61182d88))
+* **connections:** write and plan the tasks of a CalDAV mirror [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([f193833](https://github.com/SKOHscripts/Kairos/commit/f193833c89a5c946c4dc5005eb258dfc67f7422b))
+* **ui:** soften the black of the Cadran style in dark [[#379](https://github.com/SKOHscripts/Kairos/issues/379)] ([81e55d0](https://github.com/SKOHscripts/Kairos/commit/81e55d0a7e30f0332ac832dc893d2c34408b9960))
+
+
+### Bug fixes
+
+* **release:** fail when the published image cannot be read [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([2e22c72](https://github.com/SKOHscripts/Kairos/commit/2e22c729a2a5d5b5a5e0cdf596572154c54d1b09))
+* **release:** keep the moving image tags on the latest version [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([936e626](https://github.com/SKOHscripts/Kairos/commit/936e626faa09e38b66f00a959fe0edc539c16998))
+* **web:** compress the Wasm modules behind a reverse proxy [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([bef92ad](https://github.com/SKOHscripts/Kairos/commit/bef92ad5727aaa31baaa01bac7fb83d018b98dfb))
+* **web:** say when a private window keeps nothing [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([d44f3fc](https://github.com/SKOHscripts/Kairos/commit/d44f3fccb4996d4375e7f64e33a74c2b3c28d0a5))
+
+
+### Specs and documentation
+
+* **roadmap:** plan the emoji font on demand with Compose 1.13 [[#384](https://github.com/SKOHscripts/Kairos/issues/384)] ([9e2d732](https://github.com/SKOHscripts/Kairos/commit/9e2d732e4555069bb582796bcf14911017f19244))
+* **spec:** put the CalDAV tasks spec in the common format [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([2ec619e](https://github.com/SKOHscripts/Kairos/commit/2ec619efc6671ace7046836359dea9f24923983e))
+* **spec:** record the trial of the task inbox against Radicale [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([7fdca05](https://github.com/SKOHscripts/Kairos/commit/7fdca055732b1c42b0ca6682ac83c9a373f7ba41))
+* **spec:** record why Caddy keeps its moving tag [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([fc22120](https://github.com/SKOHscripts/Kairos/commit/fc22120f60329e83a833f5c139eb9a277a7ecbf1))
+* **spec:** settle the open questions of the CalDAV task mirror [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([9917e44](https://github.com/SKOHscripts/Kairos/commit/9917e44c7f1397045a0fc235af79dba8dc50f8a8))
+* **store:** write the 4.11.0 release notes [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([a733f3b](https://github.com/SKOHscripts/Kairos/commit/a733f3b74aa79b75d0de2a9130c48090972a1d1e))
+* **store:** write the 4.11.0 release notes [[#325](https://github.com/SKOHscripts/Kairos/issues/325)] ([5d08466](https://github.com/SKOHscripts/Kairos/commit/5d08466a1928d6cd3828fc6185374f2ba12da181))
+
+
+### CI
+
+* **release:** check the architecture of each image [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([0a1ea29](https://github.com/SKOHscripts/Kairos/commit/0a1ea29247f349aa60b50d0e27c77ad7a903eacc))
+* **web:** check fonts and storage in Chromium on each web change [[#371](https://github.com/SKOHscripts/Kairos/issues/371)] ([6fe81ec](https://github.com/SKOHscripts/Kairos/commit/6fe81ec39e3ef801a473414ffab0f09af2875297))
+
 ## [4.10.0](https://github.com/SKOHscripts/Kairos/compare/v4.9.0...v4.10.0) (2026-12-23)
 
 
