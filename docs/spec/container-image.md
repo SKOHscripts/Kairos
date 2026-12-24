@@ -7,8 +7,9 @@ version they run and update it like their other services, without depending on G
 `.github/workflows/kmp-image.yml`, `.github/workflows/kmp-release.yml` (job `image`), `.github/dependabot.yml`,
 `kmp/ui/.../guide/FeatureCatalog.kt` (card `self_hosted`), the strings `card_self_hosted_*` (six languages),
 `site/pages/en/install.md` and `site/pages/fr/install.md` (§ Your own server / Ton propre serveur),
-`site/pages/en/features.md` and `site/pages/fr/features.md`. Tests: `packaging/docker/check-image.cjs` (run by
-`kmp-image.yml`), the start checks of `kmp-image.yml`, `FeatureCatalogTest`, `StringsParityTest`._
+`site/pages/en/features.md` and `site/pages/fr/features.md`, `kmp/tools/image_tags.py`. Tests:
+`packaging/docker/check-image.cjs` (run by `kmp-image.yml`), the start checks of `kmp-image.yml`,
+`kmp/tools/test_image_tags.py`, `FeatureCatalogTest`, `StringsParityTest`._
 
 Status: implemented on 2026-12-21, for 4.9.0; the first image is published by the release of `v4.9.0`. Tickets: #360
 (work), #341 (a user's request).
@@ -49,8 +50,9 @@ application must say so (#360, done in `export-import.md`).
   another site; `web-fonts.md`).
 - **R5.** When a new version of the image replaces the old one, the browser shows the new version at the next opening of
   the page, without clearing its cache.
-- **R6.** When a version is published, the image carries the tag `X.Y.Z`; a final version also carries `X.Y` and
-  `latest`; a beta carries only its own tag. The image is published by the release workflow, after the release (also when
+- **R6.** When a version is published, the image carries the tag `X.Y.Z`; a final version also carries `X.Y` unless a
+  newer final version of the same minor exists, and `latest` unless a newer final version exists; a beta carries only
+  its own tag. The image is published by the release workflow, after the release (also when
   the tag was pushed by hand), by the republication of R8 and by a manual run of the image workflow, with the right to
   write packages on that job only; the token reaches only the steps that read the release and log in to the registry.
 - **R7.** When a self-hoster copies `compose.yaml`, it binds the port to `127.0.0.1` (a secure context, so data is
@@ -73,8 +75,10 @@ application must say so (#360, done in `export-import.md`).
 
 ### Business rules and data
 
-- **Tags**: `X.Y.Z` for every version; `X.Y` and `latest` for final versions only (`X.Y.0-beta.N` gets only its own tag).
-  A republication (R8) writes the same tags as the version had.
+- **Tags**: `X.Y.Z` for every version; `X.Y` and `latest` for final versions only (`X.Y.0-beta.N` gets only its own tag),
+  and never moved back: publishing 4.9.0 again once 4.10.0 is out writes `4.9.0` and `4.9`, publishing it once 4.9.1 is
+  out writes `4.9.0` alone. The versions compared are the published releases of the repository, as numbers (4.10 is
+  after 4.9). A republication (R8) writes the same tags as the version had.
 - **Port**: 8080 in the container (the unprivileged base cannot open a port below 1024); `compose.yaml` publishes it on
   `127.0.0.1:8080`.
 - **Cache**: files with a fixed name (`index.html`, `kairos.js`, `kairos-web.js`, `composeResources/`, `fonts/`…) are sent
@@ -111,6 +115,10 @@ application must say so (#360, done in `export-import.md`).
 
 - R1, R6: `kmp-image.yml` downloads `Kairos-web.zip` of the release and pushes both platforms with the tags of R6
   (manual: checked at the release of `v4.9.0`, two platforms in `docker buildx imagetools inspect`).
+- R6, the tags: `kmp/tools/test_image_tags.py::ImageTagsTest::test_the_newest_final_version_moves_every_tag`,
+  `test_an_older_version_does_not_take_the_moving_tags_back`,
+  `test_the_newest_patch_of_an_older_minor_keeps_its_minor_tag`, `test_a_beta_only_carries_its_own_tag`,
+  `test_versions_compare_as_numbers`, `test_an_invalid_version_is_refused`, `test_the_command_writes_the_full_names`.
 - R2, R3, R4: `packaging/docker/check-image.cjs` (the application loads, `kairos.json` is written in OPFS and a witness
   file survives a reload, no request outside the container's origin), run by `kmp-image.yml` on amd64; checked on
   2026-12-21 against the image built from this branch.
@@ -181,6 +189,8 @@ None: the container stores nothing.
 - Image: `ghcr.io/skohscripts/kairos:<X.Y.Z | X.Y | latest>`, port 8080/tcp, user 101, labels
   `org.opencontainers.image.{title,description,source,url,documentation,licenses,version}`.
 - Workflow "Kairos image": input `version` (`X.Y.Z` or `X.Y.0-beta.N`, empty for the latest final release).
+- `python3 kmp/tools/image_tags.py <image> <version> < released-tags`: the image names with their tags, separated by
+  commas; exit 1 on an invalid version.
 - `node packaging/docker/check-image.cjs <url>`: exit 0 with a one-line summary, or 1 with the first failed check.
 
 ### Traceability
@@ -192,7 +202,7 @@ None: the container stores nothing.
 | R3 | `packaging/docker/compose.yaml` (`127.0.0.1`) | `packaging/docker/check-image.cjs` |
 | R4 | `web-fonts.md` (no remote font); `packaging/docker/nginx.conf` (only the bundle) | `packaging/docker/check-image.cjs` |
 | R5 | `packaging/docker/nginx.conf` (`Cache-Control`) | start checks of `kmp-image.yml` (`Cache-Control` of the page and of the Wasm module) |
-| R6 | `.github/workflows/kmp-image.yml` (tags, `packages: write`) | manual at `v4.9.0` |
+| R6 | `kmp/tools/image_tags.py::tags`; `.github/workflows/kmp-image.yml` (tags, `packages: write`) | `kmp/tools/test_image_tags.py::ImageTagsTest::test_the_newest_final_version_moves_every_tag`, `test_an_older_version_does_not_take_the_moving_tags_back`, `test_the_newest_patch_of_an_older_minor_keeps_its_minor_tag`, `test_a_beta_only_carries_its_own_tag`, `test_versions_compare_as_numbers`, `test_an_invalid_version_is_refused`, `test_the_command_writes_the_full_names`; manual at `v4.9.0` |
 | R7 | `packaging/docker/compose.yaml`; `packaging/docker/compose.https.yaml` | manual |
 | R8 | `.github/dependabot.yml`; `.github/workflows/kmp-image.yml` (`push`) | manual |
 | R9 | `packaging/docker/Dockerfile` (base, `USER 101`); `packaging/docker/compose.yaml` | start checks of `kmp-image.yml` |
@@ -220,6 +230,9 @@ None: the container stores nothing.
 - **`/tmp` as tmpfs** with `read_only`: the unprivileged base writes its PID and temporary files there.
 - **Image test on amd64 in Chromium, arm64 by HTTP only**: a browser under QEMU would be slow and adds nothing, the
   content being the same files.
+- **The moving tags follow the published releases, not the order of the publications** (2026-12-24, #371): written at
+  every publication, `4.9` and `latest` went back to an older version republished by hand. The rule is a small tool
+  with its tests rather than lines of shell in the workflow. A beta never counts as newer.
 
 ### Open questions
 

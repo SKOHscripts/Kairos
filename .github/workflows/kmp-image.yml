@@ -1,8 +1,8 @@
 # Image de conteneur de la version web (docs/spec/container-image.md) : ghcr.io/skohscripts/kairos, amd64 et arm64.
 #
 # - Appelé par « Kairos release » (kmp-release.yml) sur un tag, après la release : l'image de cette version, faite du
-#   Kairos-web.zip de la release (jamais une seconde construction), essayée puis publiée. Étiquettes : X.Y.Z toujours,
-#   X.Y et latest pour une version finale seulement (R6).
+#   Kairos-web.zip de la release (jamais une seconde construction), essayée puis publiée. Étiquettes : X.Y.Z toujours ;
+#   X.Y et latest pour une version finale, tant qu'aucune version finale plus récente n'existe (R6, image_tags.py).
 # - Sur main, quand packaging/docker change (nouvelle empreinte de la base proposée par Dependabot) : l'image de la
 #   dernière version finale est reconstruite et republiée avec les mêmes étiquettes, si elle a déjà été publiée (R8).
 # - Sur une pull request qui touche packaging/docker ou ce fichier : la version web construite depuis la branche,
@@ -83,9 +83,9 @@ jobs:
             # construire ni à essayer non plus (le Kairos-web.zip d'avant la 4.9.0 ne passerait pas l'essai des polices).
             echo "::notice::Pas encore d'image pour $version : rien à republier."; publish=false; source=none
           fi
-          # shortcut: republier à la main une version plus ancienne ramène X.Y et latest sur elle ; à corriger avant de s'en servir (#371).
-          tags="$IMAGE:$version"
-          if [[ "$version" != *-* ]]; then tags="$tags,$IMAGE:${version%.*},$IMAGE:latest"; fi
+          # Les étiquettes mobiles (X.Y, latest) ne reviennent jamais sur une version plus ancienne (R6).
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name')
+          tags=$(python3 kmp/tools/image_tags.py "$IMAGE" "$version" <<< "$released")
           { echo "version=$version"; echo "source=$source"; echo "publish=$publish"; echo "tags=$tags"; } >> "$GITHUB_OUTPUT"
 
       # --- Contenu : Kairos-web.zip de la release, ou la version web construite depuis la branche ---
