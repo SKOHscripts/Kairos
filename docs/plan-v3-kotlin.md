@@ -308,7 +308,7 @@ intégrations retirées :
   l'**OPFS** du navigateur (stockage privé de l'origine
   `skohscripts.github.io`). Décision prise au jalon M1 : le stockage SQLite
   direct dans l'OPFS exige des en-têtes COOP/COEP que GitHub Pages n'envoie
-  pas (`docs/spec/export-import.md` § Décisions).
+  pas (`docs/spec/export-import.md` § Decisions and pitfalls).
 - Beaucoup de postes professionnels **vident les données du navigateur** à la
   fermeture. La version web propose donc de **lier la base à un fichier
   local** (API File System Access, disponible dans Edge et Chrome) : chaque

@@ -63,7 +63,7 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Instant
 
 /**
- * Format d'export de Kairos 3 (docs/spec/export-import.md § Format) : un
+ * Format d'export de Kairos 3 (docs/spec/export-import.md § Export format) : un
  * fichier JSON UTF-8 lisible, versionné (`formatVersion`), qui contient toutes
  * les tables et les réglages. Les codes (statut, récurrence, type de créneau)
  * sont ceux de la base, ceux de la base.
@@ -130,7 +130,7 @@ object ExportCodec {
      * @throws ImportException si le texte n'est pas un export Kairos lisible. En deux temps : un JSON qui n'est pas un
      * objet `kairos-export` n'est « pas un export » ; un export Kairos aux champs mal typés, absents ou hors des règles
      * de l'application (réglages hors bornes, identifiants en double, priorité inconnue…) est « illisible » et n'est
-     * jamais importé, même en partie (docs/spec/export-import.md § Import).
+     * jamais importé, même en partie (docs/spec/export-import.md § Reading a file).
      */
     fun decode(text: String): KairosSnapshot {
         // Un fichier enregistré par le Bloc-notes de Windows commence par une marque d'ordre des octets.

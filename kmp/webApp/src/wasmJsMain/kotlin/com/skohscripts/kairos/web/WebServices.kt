@@ -48,7 +48,7 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
 
 /**
- * Services de la version web (docs/spec/export-import.md § Version web).
+ * Services de la version web (docs/spec/export-import.md § Web version).
  *
  * La base SQLite vit **en mémoire** dans un worker (sql.js). La persistance
  * est un instantané JSON (le format d'export) écrit à chaque changement dans

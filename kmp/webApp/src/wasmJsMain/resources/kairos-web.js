@@ -1,5 +1,5 @@
 // Fonctions navigateur de la version web de Kairos (docs/spec/export-import.md
-// § Version web), appelées depuis Kotlin/Wasm (WebInterop.kt). Toutes les
+// § Web version), appelées depuis Kotlin/Wasm (WebInterop.kt). Toutes les
 // fonctions asynchrones rendent une Promise ; aucune ne lève d'exception vers
 // Kotlin sauf mention contraire.
 //
@@ -93,7 +93,7 @@
   const DB_NAME = "kairos";
   const STORE = "handles";
   const LINK_KEY = "linked-file";
-  // Empreinte du dernier texte écrit ou adopté (LinkHash, docs/spec/export-import.md § Fichier lié) : garde contre une
+  // Empreinte du dernier texte écrit ou adopté (LinkHash, docs/spec/export-import.md § Linked file) : garde contre une
   // modification faite ailleurs.
   const HASH_KEY = "linked-hash";
   const JSON_TYPES = [{ description: "Kairos", accept: { "application/json": [".json"] } }];

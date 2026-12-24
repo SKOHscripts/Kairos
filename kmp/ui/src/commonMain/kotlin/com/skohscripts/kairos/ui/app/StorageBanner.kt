@@ -73,7 +73,7 @@ internal suspend fun importErrorMessage(e: ImportException): String = getString(
 )
 
 /**
- * Bandeau du fichier lié (docs/spec/export-import.md § Version web, docs/spec/synchronisation.md § Interface). Version web :
+ * Bandeau du fichier lié (docs/spec/export-import.md § Web version, docs/spec/synchronisation.md § Interface). Version web :
  * vue Jour seulement quand il y a quelque chose à faire ([showWhenLinked] faux), Réglages toujours. Bureau et Android : la
  * carte Données propose et montre le lien ; la vue Jour ne montre que le premier rapprochement à confirmer, un fichier
  * illisible ou une écriture en échec. Bandeau neutre (une dégradation n'est pas un danger), sauf les échecs, en conteneur

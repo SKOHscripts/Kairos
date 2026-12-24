@@ -184,7 +184,7 @@ quotidien), une note, les réglages par défaut de la langue. Identifiants
 - Pilotes, fournis par chaque application : Android `AndroidSqliteDriver`
   (fichier `kairos.db` du stockage privé), bureau `JdbcSqliteDriver`
   (`kairos.db` du dossier de données), web `WebWorkerDriver` sur un worker
-  sql.js (base en mémoire, voir `export-import.md` § Version web).
+  sql.js (base en mémoire, voir `export-import.md` § Web version).
 
 ### Ouverture et migrations (`KairosStore.open`)
 

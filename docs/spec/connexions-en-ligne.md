@@ -652,7 +652,7 @@ Les champs de `Settings`, dont `textZoom` et `subtaskChain`, gardent leur classe
   si l'hôte final autorise aussi les pages web, et le passage à `http` est impossible (contenu mixte). Aucun identifiant n'est jamais
   envoyé, si bien qu'aucun secret ne fuit vers l'autre hôte. Le lien gardé est toujours le lien demandé.
 - **Persistance** (décision du propriétaire du 2026-11-21 : garder le lien dans le navigateur, plutôt qu'une connexion limitée à la
-  session) : la base du navigateur est en mémoire, rechargée depuis l'instantané `kairos.json` de l'OPFS (`export-import.md` § Web), qui ne
+  session) : la base du navigateur est en mémoire, rechargée depuis l'instantané `kairos.json` de l'OPFS (`export-import.md` § Web version), qui ne
   contient pas les connexions. Les connexions vivent donc à part, dans le fichier `kairos-connections.json` de l'OPFS :
   - `BrowserSecrets` : magasin en mémoire, `level = NONE` ; chaque changement incrémente `version`.
   - `BrowserConnections.encode` écrit `{"version":1,"connections":[…]}` : pour chaque connexion `URL` dont le calendrier et le lien existent,

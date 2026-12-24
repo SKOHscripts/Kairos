@@ -16,7 +16,7 @@ class AppServices(
     val backups: BackupStore,
     /** Emplacement lisible des données (chemin sur le bureau), `null` si sans objet. */
     val dataLocation: String? = null,
-    /** Version web seulement : fichier lié (docs/spec/export-import.md § Version web). */
+    /** Version web seulement : fichier lié (docs/spec/export-import.md § Web version). */
     val linkedStorage: LinkedStorage? = null,
     val clock: Clock = Clock.System,
     /** Notifications du chrono (docs/spec/temps-reel-chrono.md). */
