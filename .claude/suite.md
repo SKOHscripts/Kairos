@@ -58,6 +58,11 @@ server names, internal URLs, ticket contents, tokens or real exports. Examples u
   `SKOHscripts/<repository>#n`. The scopes are in each repository's `CLAUDE.md`.
 - **Every change reaches `main` through a pull request**, whose title, description and review answers are in English
   and fill the repository's template.
+- **Changelogs are written by Release Please**, in the three repositories, from the commit subjects: it keeps a
+  release pull request open on `main`, the owner merges it, then starts the repository's release workflow. Nobody
+  edits that pull request or `CHANGELOG.md` by hand. So a subject says what changes for whoever reads the changelog,
+  and its type chooses the section; each repository's `CLAUDE.md` says which types it lists and where its version
+  number comes from.
 
 ## Planning
 

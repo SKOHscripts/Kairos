@@ -189,10 +189,12 @@ object CadranTheme {
         inverse = Color(0xFF1C1C1E), onInverse = Color(0xFFFFFFFF),
     )
 
+    // Fonds du sombre : le noir adouci de la suite (#379), plus le noir pur d'iOS ; chaque gris monte avec la page pour
+    // garder ses écarts, le séparateur aussi. Les textes, le contour et la surface inverse ne bougent pas.
     private val DarkGreys = Greys(
-        page = Color(0xFF000000), lowest = Color(0xFF000000), card = Color(0xFF1C1C1E), raised = Color(0xFF2C2C2E),
-        fill = Color(0xFF3A3A3C), bright = Color(0xFF2C2C2E), dim = Color(0xFF000000),
-        label = Color(0xFFFFFFFF), secondaryLabel = Color(0xFFAEAEB2), outline = Color(0xFF8E8E93), separator = Color(0xFF38383A),
+        page = Color(0xFF18181B), lowest = Color(0xFF18181B), card = Color(0xFF232327), raised = Color(0xFF2F2F34),
+        fill = Color(0xFF3D3D42), bright = Color(0xFF2F2F34), dim = Color(0xFF18181B),
+        label = Color(0xFFFFFFFF), secondaryLabel = Color(0xFFAEAEB2), outline = Color(0xFF8E8E93), separator = Color(0xFF404046),
         inverse = Color(0xFFF2F2F7), onInverse = Color(0xFF000000),
     )
 }
