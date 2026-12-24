@@ -92,7 +92,7 @@ fonts. The goal is a web version that makes no font request to another site, wit
 
 - Bundling emoji or CJK fonts: several megabytes for a character that only the web lacks (#147, languages that the
   bundled font cannot display, not planned). An emoji font loaded on demand (#370) is looked at again with
-  Compose 1.13 (#371).
+  Compose 1.13 (#384).
 - Turning the automatic download off inside Compose: Compose 1.12 has no public setting for it (§ Decisions and pitfalls).
 
 ## 2. Technical solution
