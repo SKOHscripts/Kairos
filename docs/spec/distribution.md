@@ -337,7 +337,7 @@ On choisit le numéro d'après ce que la version **contient depuis la dernière 
   donc la version que `main` porte, beta comprise, et la PR de release suit chaque passage de `set_version.py`.
 - **Workflow** `.github/workflows/release-please.yml` (« Kairos release PR ») : `push` sur `main` et lancement manuel.
   Si le tag `v<version de main>` existe déjà (juste après un tag, avant la PR « chore(version) »), il ne fait rien et le
-  résumé le dit. Sinon `googleapis/release-please-action` (v4.4.1, épinglé par SHA) ouvre ou met à jour la PR de
+  résumé le dit. Sinon `googleapis/release-please-action` (v5.0.4, épinglé par SHA) ouvre ou met à jour la PR de
   release (branche `release-please--branches--main`, étiquette `autorelease: pending`) ; une PR ouverte ou mise à jour
   par le jeton du workflow ne déclenche aucun workflow : il lance `metadata.yml` sur sa branche. Permissions
   `contents: write`, `pull-requests: write`, `actions: write`.
@@ -848,8 +848,9 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   le site n'en a pas), `actions/deploy-pages@v5`, `softprops/action-gh-release@v3` (mêmes entrées que la v2). Exception :
   **`gradle/actions/setup-gradle@v5`**, pas la v6 : celle-ci met son cache dans `gradle-actions-caching`, composant
   commercial hors licence MIT, utilisé par défaut, contraire au choix de dépendances libres (`architecture.md`) ;
-  alternative écartée : la v6 avec `cache-provider: basic`. Reste sous Node 20 : `googleapis/release-please-action`
-  (v4.4.1, épinglée par SHA, § Release Please), à suivre quand une version sous Node 24 paraîtra.
+  alternative écartée : la v6 avec `cache-provider: basic`. Complété le 2026-12-26 (#388) : `setup-python@v6` partout,
+  `googleapis/release-please-action` 5.0.4 (épinglée par SHA, § Release Please ; mêmes entrées que la 4.4.1) et les
+  actions Docker de l'image (`container-image.md`) : toutes celles que nommaient encore les avertissements de GitHub.
 
 ### Artefacts (2026-11-06)
 

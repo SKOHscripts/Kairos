@@ -246,6 +246,10 @@ None: the container stores nothing.
   known to self-hosters, non-root by default; HTTPS is left to the reverse proxy. Caddy only appears in the example.
 - **The base comes from Docker Hub**, not from `ghcr.io/nginxinc/nginx-unprivileged`, whose copy stopped at nginx 1.26
   (March 2025): it would never get a security fix.
+- **Docker actions at v4** (2026-12-26, #388): `docker/setup-qemu-action`, `docker/setup-buildx-action` and
+  `docker/login-action` are on their first major that runs on Node.js 24; v3 targets Node.js 20, which GitHub retires.
+  v4 of `setup-buildx-action` also removes deprecated inputs and outputs: `kmp-image.yml` uses none. Pitfall: a pull
+  request runs the first two, never the login, which only a published image proves.
 - **Digest updates by Dependabot**, republication by the `push` path (2026-12-21): a pinned digest alone would never
   move; a weekly rebuild without a pinned digest would not be reproducible. Rejected: a scheduled rebuild.
 - **The release zip, never a second build** (#360): the image is exactly what the release attaches; the pull-request
