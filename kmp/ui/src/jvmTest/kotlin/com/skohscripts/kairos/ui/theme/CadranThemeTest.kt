@@ -57,16 +57,17 @@ class CadranThemeTest {
         }
     }
 
-    /** style-cadran R3: les gris fixes (ceux d'iOS en clair, le noir adouci de la suite en sombre), quelle que soit la graine. */
+    /** style-cadran R3: les gris fixes et l'encre adoucie de la suite, quelle que soit la graine. */
     @Test
     fun greysAreTheIosOnesWhateverTheSeed() {
         val light = CadranTheme.scheme(ThemeColors.schemeFor(Settings.HONEY_THEME_COLOR, null), 0xC28417, dark = false)
         assertEquals(Color(0xFFF2F2F7), light.background)
         assertEquals(Color(0xFFFFFFFF), light.surfaceContainerLow)
-        assertEquals(Color(0xFF000000), light.onSurface)
+        assertEquals(Color(0xFF1C1C1E), light.onSurface)
         val dark = CadranTheme.scheme(ThemeColors.schemeFor(Settings.HONEY_THEME_COLOR, null, dark = true), 0xC28417, dark = true)
         assertEquals(Color(0xFF18181B), dark.background)
         assertEquals(Color(0xFF232327), dark.surfaceContainerLow)
+        assertEquals(Color(0xFFF2F2F7), dark.onSurface)
         assertEquals(Color.Transparent, dark.surfaceTint)
     }
 

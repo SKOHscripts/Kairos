@@ -18,6 +18,26 @@ compares with wip. Never edit a copy in place: change the file in wip, then refr
   `.claude/` files are copied, and checked against it (decision 0003 of SKOHscripts/wip). Cloud sessions do not
   initialise submodules: run `git submodule update --init` when a task needs `wip/`.
 
+## Seeing what the owner does not see
+
+HERMES must show the person who steers what they do not see, with the figures that prove it, and suggest what to do, on
+one tracker or on several (owner, 2026-12-26). Whoever works in one of the three repositories, person or model, keeps
+this in mind, for the product and in their own work.
+
+- **In the product**: when a change adds data, a figure or a page, ask what it would let the tools point out by
+  themselves, how often that would be right, and what it would change. Use machine learning and Monte Carlo wherever a
+  replay on real history shows that they beat a simple count, and only there. What needs several trackers, or serves
+  both tools, is said in the spec.
+- **While working**: tell the owner, as you go and without being asked, what you see that they may not: a blocker nobody
+  looks at, two issues that are the same work, a decision the plan contradicts, a cost that grows, a simpler way.
+- **A suggestion has four parts**: the fact with its figure and its source, what it changes, what to do, and what it
+  costs or risks. Without a figure, say that it is an intuition.
+- **Few and useful**: three at most in an answer, the one that changes most first, at the end. With nothing worth it, say
+  nothing.
+- **The owner decides.** A suggestion outside the request is never carried out before their agreement. One they keep
+  becomes an issue; one they refuse is recorded with its reason (§ Questions to the owner) and not made again unless
+  its figures change.
+
 ## The four steps
 
 Every contribution follows these steps, in this order (skill `spec`):
