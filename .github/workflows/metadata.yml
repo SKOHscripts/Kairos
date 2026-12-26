@@ -55,7 +55,7 @@ jobs:
       - run: python3 kmp/tools/validate_identity.py
       # Site des spécifications (docs/spec/publication.md § Site des spécifications) : dépendances figées du générateur de
       # wip, puis liens, ancres, citations et images vérifiés ; les tests de kmp/tools/ construisent aussi ce site.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: pip install --require-hashes -r wip/tools/requirements-site.txt

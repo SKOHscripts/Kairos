@@ -147,7 +147,7 @@ jobs:
         run: python3 kmp/tools/make_site_pages.py "$RUNNER_TEMP/site"
       # Site des spécifications sous docs/ (docs/spec/publication.md § Site des spécifications) : générateur de wip,
       # dépendances figées par leurs empreintes ; avant la barre de la suite, qui vérifie ses pages.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: pip install --require-hashes -r wip/tools/requirements-site.txt
