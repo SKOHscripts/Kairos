@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.12.0](https://github.com/SKOHscripts/Kairos/compare/v4.11.0...v4.12.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** soften the text of the Cadran style, the ink of the suite [[#389](https://github.com/SKOHscripts/Kairos/issues/389)] ([4bc6239](https://github.com/SKOHscripts/Kairos/commit/4bc6239dd86ee86275b17c59daaa9eb88e81082d))
+
+
+### CI
+
+* **release:** run the workflows on actions that use Node.js 24 [[#388](https://github.com/SKOHscripts/Kairos/issues/388)] ([f1fe374](https://github.com/SKOHscripts/Kairos/commit/f1fe374cdf4b7f199179e426157ca6cd8606be4f))
+
 ## [4.11.0](https://github.com/SKOHscripts/Kairos/compare/v4.10.0...v4.11.0) (2026-12-24)
 
 
