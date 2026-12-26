@@ -19,7 +19,8 @@ Status: specified on 2026-11-20 (owner's request), implemented in 4.3.0; the "St
 judgement of the running card in dark implemented on 2026-12-18 for 4.8.0. Rewritten in the common format of the suite on
 2026-12-18. Default style of a new installation (R10) and check against the tokens of the suite (R14) implemented on
 2026-12-21 for 4.10.0. Dark greys moved from the pure black of iOS to the softer black of the suite (R3) on 2026-12-24
-for 4.11.0. Ticket: #348 (R13), #316 (R10, R14), #379 (R3 in dark); none for the style itself.
+for 4.11.0, and the text from pure black and white to the softer ink of the suite (R3) on 2026-12-26 for 4.12.0. Ticket:
+#348 (R13), #316 (R10, R14), #379 (R3 in dark), #389 (R3, the ink); none for the style itself.
 
 ## 1. Business need
 
@@ -52,7 +53,8 @@ team space alike).
 - **R3.** When Cadran is active, Kairos paints the **backgrounds** in neutral greys: in light those of iOS, the page
   light grey (`#F2F2F7`) and cards, task rows, bars and menus white; in dark the softer black of the suite theme, the
   page `#18181B`, never pure black, and cards, task rows, bars and menus a step lighter (`#232327`); dialogs and fills
-  follow, each a step lighter again. No tint of the chosen colour reaches the greys.
+  follow, each a step lighter again. No tint of the chosen colour reaches the greys. The **text** takes the softer ink of
+  the suite theme: near-black in light (`#1C1C1E`), near-white in dark (`#F2F2F7`), never pure black or pure white.
 - **R4.** When Cadran is active, Kairos shows the **accent**, the chosen colour kept vivid (its hue and its chroma),
   darkened or lightened just enough to stay readable (at least 4.5:1 on its backgrounds), on links, buttons, the switched-on
   switch and the active tab; and the **reserved colours** of the charter, taken from the iOS system colours under the same
@@ -108,8 +110,8 @@ team space alike).
   tone 10 / 90, at a chroma capped at 32. A chroma out of the sRGB gamut is brought back into it.
 - **Reserved colours**: red `#FF3B30`, green `#34C759`, purple `#AF52DE` (iOS system colours, of which only hue and chroma
   are used).
-- **Greys** (fixed values: after the iOS system colours in light and for the texts; in dark, the backgrounds and the
-  separator are the softer set of the suite theme, § Decisions; light / dark):
+- **Greys** (fixed values: after the iOS system colours in light and for the secondary text; the label, and in dark the
+  backgrounds and the separator, are the softer set of the suite theme, § Decisions; light / dark):
 
   | Roles | Light | Dark | Use |
   |---|---|---|---|
@@ -119,7 +121,7 @@ team space alike).
   | `surfaceContainerHigh` | `#FFFFFF` | `#2F2F34` | dialogs, sheets |
   | `surfaceContainerHighest`, `surfaceVariant` | `#E5E5EA` | `#3D3D42` | fills (chips, badges, segmented track) |
   | `surfaceBright` / `surfaceDim` | `#FFFFFF` / `#E5E5EA` | `#2F2F34` / `#18181B` | |
-  | `onSurface`, `onBackground` | `#000000` | `#FFFFFF` | label |
+  | `onSurface`, `onBackground` | `#1C1C1E` | `#F2F2F7` | label |
   | `onSurfaceVariant` | `#636366` | `#AEAEB2` | secondary label, readable variant |
   | `outline` | `#8A8A8E` | `#8E8E93` | outlines (fields) |
   | `outlineVariant` | `#C6C6C8` | `#404046` | opaque separator |
@@ -404,6 +406,13 @@ The wrappers keep their signature; each reads `LocalKairosStyle` and, in Cadran:
   suite in its tokens: the pin moves to wip 1.7.0 in the same change, or R14 fails. Nothing else held the old black: the
   splash screen and the window background of Android, its system bars and the page of the web version while it loads
   take the page of the Material style (`#121318` in dark), before any setting is read.
+- **The softer ink of the suite, not pure black and white** (2026-12-26, #389; owner's choice of 2026-12-25,
+  SKOHscripts/wip#74): the label goes from `#000000` to `#1C1C1E` in light and from `#FFFFFF` to `#F2F2F7` in dark, the
+  values the inverse surface already has, so that the application, HERMES and the sites keep one ink. In light it reads
+  17.0:1 on a card, 15.2:1 on the page and 13.6:1 on the fill; in dark 14.0:1, 15.9:1 and 9.7:1. The text of the inverse
+  surface stays pure, as in the tokens. The pin moves to wip 1.9.0 in the same change, or R14 fails. Rejected: pure black
+  kept in Cadran, with an exception written in R14 and in its test. The other colours wip 1.8.0 adds (edge of a card,
+  tints of a state, amber) have no Material role: Kairos takes none, and keeps an outline for "to watch".
 - **Grey page, white blocks** (2026-11-20): Kairos paints the page in `background` / `surface` and its blocks (Settings
   cards, task rows, menus, bars, dialogs) in `surfaceContainer*`; in Material the blocks are darker than the page, in
   Cadran they are white on a grey page (the iOS grouped list). `surface` stays the page colour: what uses it (a blocked
