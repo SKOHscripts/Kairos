@@ -1,0 +1,66 @@
+# L'installeur Windows garde les données (docs/spec/windows-data.md) : construit comme à la release, il remplace pour de vrai
+# des versions publiées, puis se retire (packaging/windows/test-data.ps1). Seulement quand ce qui fait l'installeur change,
+# numéro de version compris ; pas à chaque changement de l'interface.
+name: Kairos Windows
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/windows-data.yml"
+      - "packaging/windows/**"
+      - "kmp/desktopApp/build.gradle.kts"
+      - "kmp/desktopApp/src/jvmMain/**/Data*.kt"
+      - "kmp/gradle.properties"
+      - "kmp/gradle/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.head_ref) || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  data:
+    name: Installeur Windows et données
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Les modules Kotlin partagés de la suite sont compilés depuis le sous-module wip (docs/spec/jours-feries.md).
+          submodules: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Installeurs (version de la branche, puis un numéro plus grand)
+        id: installeurs
+        working-directory: kmp
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/msi"
+          ./gradlew :desktopApp:packageMsi
+          cp desktopApp/build/compose/binaries/main/msi/*.msi "$RUNNER_TEMP/msi/branche.msi"
+          ./gradlew :desktopApp:packageMsi -Pkairos.versionName=99.0.0
+          cp desktopApp/build/compose/binaries/main/msi/*.msi "$RUNNER_TEMP/msi/suivante.msi"
+      # Une page de l'installeur qui attendrait une réponse bloquerait l'étape : quelques minutes suffisent.
+      - name: Mises à jour et retraits, données comparées
+        timeout-minutes: 15
+        shell: pwsh
+        run: ./packaging/windows/test-data.ps1 -Msi "$env:RUNNER_TEMP\msi\branche.msi" -Next "$env:RUNNER_TEMP\msi\suivante.msi"
+      - name: Les mêmes, dans un compte sans droits d'administrateur
+        if: ${{ !cancelled() && steps.installeurs.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: pwsh
+        run: ./packaging/windows/test-data-standard.ps1 -Msi "$env:RUNNER_TEMP\msi\branche.msi" -Next "$env:RUNNER_TEMP\msi\suivante.msi"
+      - name: Journaux de Windows Installer
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-data-logs
+          path: ${{ runner.temp }}/windows-data/logs
+          if-no-files-found: ignore
+          retention-days: 7
