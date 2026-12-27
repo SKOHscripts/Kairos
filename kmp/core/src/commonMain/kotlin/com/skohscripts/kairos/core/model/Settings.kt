@@ -290,7 +290,7 @@ data class TeamSettings(
     /** Probabilité de tenir une échéance (en %, 1-99) sous laquelle elle est « en danger ». */
     val deadlineRiskPercent: Int = DEFAULT_DEADLINE_RISK_PERCENT,
     /**
-     * Propositions de membres refusées (docs/spec/equipe-echanges.md § Propositions, issue #121) : leurs identités, pour qu'un
+     * Propositions de membres refusées (docs/spec/equipe-echanges.md § Proposals, issue #121) : leurs identités, pour qu'un
      * rapport suivant ne les repropose pas. Jamais écrite vide : un export d'équipe d'avant ne change pas.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rejectedProposals: List<String> = emptyList(),

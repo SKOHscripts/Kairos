@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * Construit le rapport d'avancement d'un membre pour un manager (docs/spec/equipe-echanges.md § Formats). Pur :
  * l'instant et le fuseau sont des paramètres. **Rien d'autre que les tâches reçues de ce manager n'en sort**
  * (ni tâche personnelle, ni description, ni créneau, ni session), hormis les tâches que le membre a lui-même proposées
- * ([proposals]) et sa note sur chaque tâche reçue (docs/spec/equipe-echanges.md § Notes et § Propositions).
+ * ([proposals]) et sa note sur chaque tâche reçue (docs/spec/equipe-echanges.md § Notes et § Proposals).
  */
 object ReportBuilder {
     /** Tâches reçues de [originKey] qui entrent dans le rapport : reçues de cette équipe, **non retirées**, ni archivées. */
@@ -48,7 +48,7 @@ object ReportBuilder {
     }
 
     /**
-     * Tâches proposées à [originKey] (docs/spec/equipe-echanges.md § Propositions) : personnelles, à faire, sans origine ni mère,
+     * Tâches proposées à [originKey] (docs/spec/equipe-echanges.md § Proposals) : personnelles, à faire, sans origine ni mère,
      * avec une identité (`teamUid`, posée par le dépôt au moment de proposer), dans l'ordre des identifiants.
      */
     fun proposals(snapshot: KairosSnapshot, originKey: String): List<ReportProposal> =

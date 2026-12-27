@@ -492,7 +492,7 @@ private fun ReportBody(plan: ReportMergePlan, titles: Map<String, String>, decis
             }
         }
     }
-    // Propositions du membre (docs/spec/equipe-echanges.md § Propositions) : à décider une par une, rien n'est créé sans choix.
+    // Propositions du membre (docs/spec/equipe-echanges.md § Proposals) : à décider une par une, rien n'est créé sans choix.
     val fresh = plan.proposals.filter { it.state == ProposalState.NEW }
     if (fresh.isNotEmpty()) {
         Section(stringResource(Res.string.exchange_proposals, fresh.size)) {

@@ -41,8 +41,8 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * Accueil, visite guidée, aide et onglet « Échanges » (docs/spec/accueil.md, docs/spec/equipe-echanges.md § Onglet
- * « Échanges »). Base SQLite en mémoire, horloge figée (mardi 29 septembre 2026), interface en anglais.
+ * Accueil, visite guidée, aide et onglet « Échanges » (docs/spec/accueil.md, docs/spec/equipe-echanges.md
+ * § Exchanges tab). Base SQLite en mémoire, horloge figée (mardi 29 septembre 2026), interface en anglais.
  */
 @OptIn(ExperimentalTestApi::class)
 class M6GuideUiTest {
@@ -337,6 +337,7 @@ class M6GuideUiTest {
         waitText("How to share progress")
     }
 
+    /** equipe-echanges R27: the tabs appear with the first member. */
     @Test
     fun theTabsOnlyAppearOnceThereIsAMember() = runComposeUiTest {
         val repo = runBlocking { repository().also { it.updateSettings(Settings(team = team)) } }
@@ -348,6 +349,7 @@ class M6GuideUiTest {
         assertEquals(0, count("Exchanges"))
     }
 
+    /** equipe-echanges R27: the tab lists the members, sends a package, then waits for the report. */
     @Test
     fun theExchangesTabListsMembersSendsAPackAndWaitsForTheReport() = runComposeUiTest {
         val (repo, lea) = managerWithLea()
@@ -372,6 +374,7 @@ class M6GuideUiTest {
         assertTrue(repo.snapshot.value.teamEvents.any { it.memberId == lea })
     }
 
+    /** equipe-echanges R28: a report received from the tab is integrated and ends the wait. */
     @Test
     fun receivingAReportFromTheTabIntegratesItAndClearsTheWait() = runComposeUiTest {
         val (repo, lea) = managerWithLea()
@@ -400,6 +403,7 @@ class M6GuideUiTest {
         assertEquals(70, repo.snapshot.value.tasks.single { it.title == "Migration API" }.progressPercent)
     }
 
+    /** equipe-echanges R28: a full backup is not applied from the tab. */
     @Test
     fun aFullBackupIsNotAppliedFromTheExchangesTab() = runComposeUiTest {
         val (repo, _) = managerWithLea()

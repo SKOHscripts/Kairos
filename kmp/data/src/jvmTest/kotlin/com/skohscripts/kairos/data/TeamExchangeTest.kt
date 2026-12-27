@@ -119,6 +119,7 @@ class TeamExchangeTest {
 
     // --- Paquet : côté manager --------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R1: the package of a member comes from the database, and each task sent is logged. */
     @Test
     fun exportPackBuildsTheMembersPackAndJournalsEachTask() = runTest {
         val m = manager()
@@ -164,6 +165,7 @@ class TeamExchangeTest {
 
     // --- Paquet : côté membre ---------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R6: received tasks are personal, and the Team space stays off. */
     @Test
     fun previewWritesNothingAndReceiveCreatesPersonalTasks() = runTest {
         val m = manager()
@@ -206,6 +208,7 @@ class TeamExchangeTest {
         assertEquals(listOf("Corentin"), lea.repo.origins().map { it.managerName })
     }
 
+    /** equipe-echanges R8: no task is duplicated in the database. */
     @Test
     fun receivingTwiceTheSamePackCreatesNoDuplicate() = runTest {
         val m = manager()
@@ -221,6 +224,7 @@ class TeamExchangeTest {
         assertEquals(first.dependencies, lea.snap.dependencies)
     }
 
+    /** equipe-echanges R7, R9: the same through the database, with a task removed since. */
     @Test
     fun anUpdateOverwritesTheManagersFieldsAndKeepsTheMembersAndRemovedTasksAreFlagged() = runTest {
         val m = manager()
@@ -284,6 +288,7 @@ class TeamExchangeTest {
         assertEquals(1, lea.snap.tasks.count { it.teamUid == bUid })
     }
 
+    /** equipe-echanges R10: refused, it writes nothing. */
     @Test
     fun aPackOfThisVeryBaseIsRefusedAndWritesNothing() = runTest {
         val m = manager()
@@ -293,6 +298,7 @@ class TeamExchangeTest {
         assertTrue(m.snap.tasks.none { it.origin != null })
     }
 
+    /** equipe-echanges R29: a refused file changes nothing. */
     @Test
     fun receivePackIsAtomic() = runTest {
         val lea = member()
@@ -304,6 +310,7 @@ class TeamExchangeTest {
 
     // --- Rapport et aller-retour --------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R16: package, work, report, integration: the manager gets the progress, the member keeps their own data. */
     @Test
     fun roundTrip() = runTest {
         val m = manager()
@@ -390,6 +397,7 @@ class TeamExchangeTest {
         assertEquals(1, lea.snap.tasks.count { it.title == "Écrire les tests" && it.origin == null })
     }
 
+    /** equipe-echanges R17: no time counts twice over several reports. */
     @Test
     fun noTimeIsCountedTwiceAcrossSuccessiveReports() = runTest {
         val m = manager()
@@ -485,6 +493,7 @@ class TeamExchangeTest {
         assertNotNull(m.snap.members.single { it.id == m.lea }.lastReportAt)
     }
 
+    /** equipe-echanges R13: the next package attaches the subtask to the one that the member has. */
     @Test
     fun subtasksAreReportedOnceAndAdoptedByTheNextPack() = runTest {
         val m = manager()
@@ -548,6 +557,7 @@ class TeamExchangeTest {
         assertTrue(lea.repo.origins().isEmpty())
     }
 
+    /** equipe-echanges R11: the progress is set on an open received task only. */
     @Test
     fun setReceivedProgressOnlyAppliesToOpenReceivedTasks() = runTest {
         val m = manager()
@@ -607,6 +617,7 @@ class TeamExchangeTest {
 
     // --- Journal de l'envoi seulement après l'enregistrement du fichier ---------------------------------------------------
 
+    /** equipe-echanges R3: preparing writes nothing, the sending is logged once the file is saved. */
     @Test
     fun preparingAPackWritesNothingAndRecordingJournalsTheSentTasks() = runTest {
         val m = manager()
@@ -636,6 +647,7 @@ class TeamExchangeTest {
         assertEquals(setOf(m.a, m.a1), m.snap.teamEvents.filter { it.kind == TeamEventKind.SENT }.map { it.taskId }.toSet())
     }
 
+    /** equipe-echanges R4: an empty package removes the tasks sent earlier. */
     @Test
     fun anEmptyPackIsPreparedAndMarksEveryReceivedTaskAsRemoved() = runTest {
         val m = manager()
@@ -656,6 +668,7 @@ class TeamExchangeTest {
 
     // --- Garder une tâche retirée ----------------------------------------------------------------------------------------
 
+    /** equipe-echanges R9: kept as a personal task, it loses its origin and keeps its date. */
     @Test
     fun detachingARemovedTaskMakesItPersonalAndKeepsItsDate() = runTest {
         val m = manager()

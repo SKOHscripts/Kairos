@@ -80,7 +80,7 @@ data class NewTeamSubtask(
     val assigneeId: Long?,
 )
 
-/** État d'une proposition chez le manager (docs/spec/equipe-echanges.md § Propositions). */
+/** État d'une proposition chez le manager (docs/spec/equipe-echanges.md § Proposals). */
 enum class ProposalState {
     /** À décider : « Plus tard », « Ajouter au backlog » ou « Refuser ». */
     NEW,
@@ -107,7 +107,7 @@ sealed interface ProposalDecision {
 data class IgnoredReportLine(val uid: String, val title: String?, val reason: IgnoredReason)
 
 /**
- * Plan d'intégration d'un rapport, côté manager (docs/spec/equipe-echanges.md § Intégration) : l'aperçu lisible (ce qui
+ * Plan d'intégration d'un rapport, côté manager (docs/spec/equipe-echanges.md § Integration) : l'aperçu lisible (ce qui
  * change, de → vers) que l'interface affiche avant d'appliquer, et ce que `KairosRepository.integrateReport` écrit.
  *
  * - [refusal] non nul : rien n'est appliqué, les autres listes sont vides ;
@@ -134,7 +134,7 @@ data class ReportMergePlan(
 }
 
 /**
- * Fusion d'un rapport dans la base du manager (docs/spec/equipe-echanges.md § Intégration). Pur.
+ * Fusion d'un rapport dans la base du manager (docs/spec/equipe-echanges.md § Integration). Pur.
  *
  * Seuls les champs **du membre** sont appliqués : état, avancement, commencement, temps passé. Ceux du manager
  * (titre, priorité, assigné, échéance…) ne bougent pas.

@@ -150,6 +150,7 @@ class TeamExchangeUiTest {
 
     // --- Côté membre : recevoir un paquet ----------------------------------------------------------------------------------
 
+    /** equipe-echanges R5: the preview asks first, then the tasks are received. */
     @Test
     fun importingAPackShowsAPreviewThenReceivesItAfterABackup() = runComposeUiTest {
         val manager = manager()
@@ -181,6 +182,7 @@ class TeamExchangeUiTest {
         assertEquals("Corentin", ReceivedTasks.originOf(received.first())!!.managerName)
     }
 
+    /** equipe-echanges R5: nothing is written before "Receive". */
     @Test
     fun cancelingThePackPreviewChangesNothing() = runComposeUiTest {
         val manager = manager()
@@ -195,6 +197,7 @@ class TeamExchangeUiTest {
         assertTrue(backups.isEmpty())
     }
 
+    /** equipe-echanges R20: a failed backup is said and nothing is written. */
     @Test
     fun withoutASuccessfulBackupNothingIsReceived() = runComposeUiTest {
         val manager = manager()
@@ -209,6 +212,7 @@ class TeamExchangeUiTest {
         assertTrue(services.repository.snapshot.value.tasks.isEmpty())
     }
 
+    /** equipe-echanges R8: the preview says so and only offers "Close". */
     @Test
     fun receivingThePackAgainIsAnnouncedAsAlreadyReceived() = runComposeUiTest {
         val manager = manager()
@@ -226,6 +230,7 @@ class TeamExchangeUiTest {
         assertTrue(backups.isEmpty())
     }
 
+    /** equipe-echanges R10: the preview gives the reason and only offers "Close". */
     @Test
     fun aPackFromTheTeamManagedOnThisDeviceIsRefused() = runComposeUiTest {
         val manager = manager()
@@ -301,6 +306,7 @@ class TeamExchangeUiTest {
         member.buildReport(key)!!
     }
 
+    /** equipe-echanges R15: the preview shows each change, then the report is integrated. */
     @Test
     fun importingAReportShowsWhatChangesThenIntegratesIt() = runComposeUiTest {
         val manager = manager()
@@ -327,6 +333,7 @@ class TeamExchangeUiTest {
         assertEquals(1, backups.keys.count { it.startsWith("avant-integration-rapport-") })
     }
 
+    /** equipe-echanges R19: the preview says why, with the date of the last report. */
     @Test
     fun aReportOlderThanTheLastOneIsRefusedWithItsDate() = runComposeUiTest {
         val manager = manager()
@@ -376,6 +383,7 @@ class TeamExchangeUiTest {
         assertEquals(1, backups.keys.count { it.startsWith("avant-import-") })
     }
 
+    /** equipe-echanges R29: a file that is not one of Kairos gets the usual message. */
     @Test
     fun anUnknownFileKeepsTheUsualErrorMessage() = runComposeUiTest {
         val services = services(repository(), Files("""{"format":"something-else"}"""))
@@ -398,6 +406,7 @@ class TeamExchangeUiTest {
         waitText("Member")
     }
 
+    /** equipe-echanges R1: the button of the member sheet saves the file under the name of the member. */
     @Test
     fun sendingTheTasksOfAMemberSavesThePacketAndLogsIt() = runComposeUiTest {
         val manager = manager()
@@ -419,6 +428,7 @@ class TeamExchangeUiTest {
         assertEquals(3, manager.snap.teamEvents.count { it.kind.name == "SENT" })
     }
 
+    /** equipe-echanges R3: a cancelled save dialog logs nothing. */
     @Test
     fun cancelingTheSaveDialogLogsNoSentEvent() = runComposeUiTest {
         val manager = manager()
@@ -440,6 +450,7 @@ class TeamExchangeUiTest {
         assertEquals(3, manager.snap.teamEvents.count { it.kind.name == "SENT" })
     }
 
+    /** equipe-echanges R4: a member who has no task left still gets an empty package. */
     @Test
     fun aMemberWhoLostAllTasksStillGetsAnEmptyPacketOnceSentBefore() = runComposeUiTest {
         val manager = manager()
@@ -460,6 +471,7 @@ class TeamExchangeUiTest {
         assertEquals(0, com.skohscripts.kairos.data.TeamExchangeCodec.decodePack(text).tasks.size)
     }
 
+    /** equipe-echanges R4: a member without an open task, never sent anything: Kairos says so and saves nothing. */
     @Test
     fun aMemberWithoutOpenTasksHasNothingToSend() = runComposeUiTest {
         val manager = manager()
@@ -496,6 +508,7 @@ class TeamExchangeUiTest {
 
     // --- Côté membre : marque, avancement, rapport -----------------------------------------------------------------------------
 
+    /** equipe-echanges R6, R9: "from Corentin" on a received task, "removed by Corentin" on a removed one. */
     @Test
     fun receivedTasksCarryTheManagerMarkAndRemovedOnesSayWho() = runComposeUiTest {
         val manager = manager()
@@ -515,9 +528,10 @@ class TeamExchangeUiTest {
         waitText("removed by Corentin")
     }
 
+    /** equipe-echanges R24: the switch in the sheet of a personal task proposes it to the manager. */
     @Test
     fun aPersonalTaskCanBeProposedToTheManager() = runComposeUiTest {
-        // Tâches proposées par un membre (docs/spec/equipe-echanges.md § Propositions, issue #121).
+        // Tâches proposées par un membre (docs/spec/equipe-echanges.md § Proposals, issue #121).
         val manager = manager()
         val member = memberWith(pack(manager))
         var mine = 0L
@@ -541,6 +555,7 @@ class TeamExchangeUiTest {
         assertTrue(task.teamUid != null)
     }
 
+    /** equipe-echanges R9: "Keep as a personal task" drops the mark. */
     @Test
     fun keepingARemovedTaskAsPersonalDropsTheMark() = runComposeUiTest {
         val manager = manager()
@@ -598,6 +613,7 @@ class TeamExchangeUiTest {
         assertEquals(0, count("Saves a file with the status", substring = true))
     }
 
+    /** equipe-echanges R11: the sheet of a received task offers its progress. */
     @Test
     fun theProgressOfAReceivedTaskIsSetInTheEditDialog() = runComposeUiTest {
         val manager = manager()
@@ -618,6 +634,7 @@ class TeamExchangeUiTest {
         assertNotNull(services.repository.snapshot.value.tasks.single { it.id == migration.id }.startedOn)
     }
 
+    /** equipe-echanges R12: the button of the Data card saves the report. */
     @Test
     fun sendingBackTheProgressSavesTheReportOfTheTeam() = runComposeUiTest {
         val manager = manager()
@@ -634,6 +651,7 @@ class TeamExchangeUiTest {
         assertTrue("\"kairos-team-report\"" in text)
     }
 
+    /** equipe-echanges R12: one button per manager. */
     @Test
     fun severalManagersGetOneSendBackButtonEach() = runComposeUiTest {
         val first = manager()

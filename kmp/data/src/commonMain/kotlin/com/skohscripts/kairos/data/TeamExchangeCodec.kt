@@ -239,7 +239,7 @@ private data class ReportFile(
     val member: MemberRefJson,
     val tasks: List<ReportTaskJson> = emptyList(),
     val newSubtasks: List<ReportSubtaskJson> = emptyList(),
-    // 3.9.0 (docs/spec/equipe-echanges.md § Propositions) : nul, donc omis, sans proposition ; un rapport sans proposition est
+    // 3.9.0 (docs/spec/equipe-echanges.md § Proposals) : nul, donc omis, sans proposition ; un rapport sans proposition est
     // celui d'avant, et une version antérieure l'ignore.
     val proposals: List<ReportProposalJson>? = null,
 ) {

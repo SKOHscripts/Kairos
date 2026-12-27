@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** Tâches proposées par un membre au manager (docs/spec/equipe-echanges.md § Propositions, issue #121). */
+/** Tâches proposées par un membre au manager (docs/spec/equipe-echanges.md § Proposals, issue #121). */
 class ProposalsTest {
     private class Tick(var current: Instant) : Clock {
         override fun now() = current
@@ -36,6 +36,7 @@ class ProposalsTest {
     private suspend fun blank(): KairosRepository =
         KairosRepository.open(KairosStore.open(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)), { KairosSnapshot() }, tick, timeZone = TimeZone.UTC)
 
+    /** equipe-echanges R25, R26: added once to the backlog, not offered again, then attached to the task of the member. */
     @Test
     fun aProposalReachesTheBacklogOnceAndIsAdoptedByTheNextPackage() = runTest {
         val manager = blank()
@@ -103,6 +104,7 @@ class ProposalsTest {
         assertFalse(member.buildReport(origin)!!.contains("Corriger l'import CSV\""))
     }
 
+    /** equipe-echanges R23: a report without a proposal does not change. */
     @Test
     fun aReportWithoutProposalsHasNoProposalsField() = runTest {
         val manager = blank()

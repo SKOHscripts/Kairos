@@ -501,7 +501,7 @@ private data class TaskJson(
     // Notes des échanges d'équipe (3.9.0, docs/spec/equipe-echanges.md § Notes) : omises quand vides.
     val noteOut: String? = null,
     val noteIn: ExchangeNoteJson? = null,
-    // Proposition au manager (3.9.0, docs/spec/equipe-echanges.md § Propositions) : omise quand nulle.
+    // Proposition au manager (3.9.0, docs/spec/equipe-echanges.md § Proposals) : omise quand nulle.
     val proposedTo: String? = null,
     // Habitude (4.6.0, docs/spec/habitudes.md § Données) : omis à leur défaut, donc un export sans habitude ne change pas.
     val habitSince: String? = null,

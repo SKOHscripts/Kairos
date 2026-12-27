@@ -1,248 +1,332 @@
-# Espace Équipe : échanges par fichier (paquets et rapports)
+# Team space: exchanges by file (packages and reports)
 
-_Rôle : faire circuler le travail entre le manager et les membres qui ont
-eux aussi Kairos, sans serveur ni réseau : le manager envoie à un membre un
-**paquet** de ses tâches ; le membre les traite dans son Kairos personnel et
-renvoie un **rapport** d'avancement que le manager intègre. Fichiers :
-`kmp/data/.../TeamExchangeCodec.kt` (formats), `kmp/core/.../core/
-team/exchange/` (`PackBuilder.kt`, `PackMerge.kt`, `ReportBuilder.kt`,
-`ReportMerge.kt`, `TeamOrigin.kt` avec `ReceivedTasks`, purs),
-`core/model/ExchangeNote.kt` (note d'un échange), `kmp/ui/.../team/ExchangeDialogs.kt`
-et `ExchangeFiles.kt`, la carte Données (`SettingsScreen`) et la fiche
-membre ; jeu d'exemples des captures : `desktopApp/.../ExchangeSeed.kt`.
-Formats voisins de l'export (`export-import.md`), mais **fusion ciblée** et
-non remplacement._
+_Role: let the work go round between a manager and the members who also have Kairos, with no server and no network: the
+manager sends a member a **package** of their tasks; the member works on them in their own Kairos and sends back a
+progress **report**, which the manager integrates. Files covered: `kmp/data/.../TeamExchangeCodec.kt` (formats),
+`kmp/core/.../core/team/exchange/` (`ExchangeModels.kt`, `PackBuilder.kt`, `PackMerge.kt`, `ReportBuilder.kt`,
+`ReportMerge.kt`, `TeamOrigin.kt`, `ExchangeStatus.kt`, all pure), `kmp/core/.../core/model/ExchangeNote.kt`, the
+exchange part of `kmp/data/.../KairosRepository.kt`, `kmp/ui/.../team/ExchangeDialogs.kt`,
+`kmp/ui/.../team/ExchangeFiles.kt`, `kmp/ui/.../team/ExchangeHub.kt`, the Data card (`SettingsScreen.kt`), the member
+sheet (`MemberSheetContent.kt`), the task sheet (`EditTaskDialog.kt`), the mark of a task row (`TaskRow.kt`), and
+`kmp/desktopApp/.../ExchangeSeed.kt` (data of the captures). Tests: `PackBuilderTest`, `PackMergeTest`,
+`ReportBuilderTest`, `ReportMergeTest`, `ReportedTimeTest`, `ExchangeStatusTest`, `TeamExchangeCodecTest`,
+`TeamExchangeTest`, `ExchangeNotesTest`, `ProposalsTest`, `ExchangeMigrationTest`, `FileSlugTest`, `TeamExchangeUiTest`,
+`M6GuideUiTest`._
 
-État : **implémentée (jalon E6, 2026-10-01)**.
+Status: implemented at milestone E6 (2026-10-01), with the notes (#120) and the proposals (#121) in 3.9.0. This spec
+replaces the former `equipe-echanges.md` (old format, French), rewritten on 2026-12-27.
 
-## 1. Besoin métier (cahier des charges)
+## 1. Business need
 
-### Objectif / problème
+### Problem and goal
 
-Le manager est le seul à tenir l'équipe dans son Kairos (décision 1 de
-`equipe.md`). Sans échange, il doit recopier l'avancement de chacun. Avec
-un simple fichier, transporté comme il veut (courriel, messagerie, clé USB,
-dossier partagé), un membre qui utilise Kairos reçoit ses tâches et en
-renvoie l'avancement, sans que ni l'un ni l'autre ne perde la main sur ses
-données.
+The manager alone keeps the team in their Kairos (decision 1 of `equipe.md`). Without an exchange, they copy everyone's
+progress by hand. With a plain file, carried however they like (email, messaging, USB drive, shared folder), a member
+who uses Kairos receives their tasks and sends back the progress, and neither of them loses control of their own data:
+the files look like those of `export-import.md`, but they are merged where they belong and never replace everything.
 
-### Comportement attendu (utilisateur)
+Two things were still lost on the way until 3.9.0. A member who reported 70% could not say "blocked, waiting for the API
+key", and the manager could not answer (#120). The tasks that a member finds while working (a bug, a forgotten step) had
+to be copied by the manager, who lost detail and time (#121).
 
-#### Côté manager : envoyer un paquet
+### Users and roles
 
-- Destination Équipe → fiche d'un membre (hors « moi ») → **« Envoyer ses
-  tâches… »** : enregistre `kairos-paquet-<membre>-AAAAMMJJ-HHMM.json`
-  (boîte d'enregistrement du système ; téléchargement sur le web).
-- Le paquet contient les tâches **ouvertes** assignées au membre (et leurs
-  sous-tâches), avec ce qu'il faut pour les traiter : titre, description,
-  priorité, points, catégorie, échéance, durée estimée, avancement,
-  dépendances entre ces tâches, et, pour un bloqueur tenu par un autre
-  membre, une mention en lecture seule (« bloquée par « API v2 » (Marc) »).
-- Il porte le nom de l'équipe et du manager (Réglages → Équipe) : c'est
-  ainsi que le membre saura d'où viennent les tâches.
-- Chaque envoi est journalisé sur les tâches concernées (« envoyée à Léa
-  dans un paquet »).
+- **Manager**: has the Team space on; sends packages, integrates reports, decides on proposals.
+- **Member**: uses Kairos for themselves and needs no Team space; receives packages, sends reports. A member without
+  Kairos sends nothing: the manager enters their progress in Tracking (`equipe-backlog-suivi.md`).
 
-#### Côté membre : recevoir un paquet
+### Requirements
 
-- Le membre utilise **le bouton « Importer » habituel** (Réglages →
-  Données) : Kairos reconnaît un paquet et, au lieu de « Remplacer toutes
-  les données ? », propose **« Recevoir 7 tâches de Corentin (Équipe
-  Plateforme) ? »** avec le détail : nouvelles, mises à jour, retirées.
-- Aucun espace Équipe n'est nécessaire chez le membre : les tâches reçues
-  deviennent des **tâches personnelles** ordinaires (score, placement,
-  chrono, notes), marquées d'une icône `Groups` et de l'origine
-  (« de Corentin »). Rien d'autre ne change dans son Kairos.
-- **Recevoir à nouveau** un paquet du même manager met à jour les tâches
-  déjà reçues : ce qui relève du manager (titre, description, priorité,
-  points, catégorie, échéance, durée estimée, dépendances du paquet) est
-  remplacé ; ce qui relève du membre (fait / à faire, avancement, temps
-  passé, sessions, heure fixe, date programmée, notes) est **gardé**.
-- Une tâche reçue auparavant et **absente** du nouveau paquet (réaffectée
-  ailleurs, supprimée par le manager) n'est jamais supprimée : elle est
-  marquée « retirée par Corentin » et le membre choisit de la supprimer ou
-  de la garder comme tâche personnelle.
-- Un paquet de **sa propre équipe** (le manager qui s'importe son propre
-  envoi) est refusé : ces tâches sont déjà dans son espace Équipe.
-- Une **sauvegarde automatique** est faite avant la réception, comme pour
-  un import ; sans elle, rien n'est reçu.
+Manager, sending:
 
-#### Côté membre : renvoyer l'avancement
+- **R1.** When the manager chooses "Send their tasks…" in the sheet of a member or in the Exchanges tab, Kairos saves
+  `kairos-paquet-<member>-YYYYMMDD-HHMM.json`: the open team tasks of this member and their open subtasks, with what it
+  takes to work on them, and the names of the team and of the manager.
+- **R2.** When a task of the package is blocked by an open team task that is not in it, the package names that task and
+  who holds it, for information only.
+- **R3.** When the file is saved, Kairos logs the sending on each of its tasks; when the save dialog is cancelled, it
+  logs nothing.
+- **R4.** When the member has no open task, Kairos says so and saves nothing; if a package was sent to them before, it
+  saves an empty one, which removes the tasks sent earlier.
 
-- Réglages → Données : dès que la base contient des tâches reçues, un
-  bouton **« Renvoyer l'avancement… »** apparaît (un par manager s'il y en a
-  plusieurs). Il enregistre `kairos-rapport-<membre>-AAAAMMJJ-HHMM.json`.
-- Le rapport contient, pour chaque tâche reçue de ce manager : son état
-  (faite ou non, date de fin), son avancement, sa date de commencement, le
-  temps passé total (chrono et saisie manuelle), et les **nouvelles
-  sous-tâches** que le membre y a créées (titre, faite ou non). Rien
-  d'autre de sa base n'en sort (ni tâches personnelles, ni notes, ni
-  créneaux), hormis les tâches qu'il a **proposées** au manager (3.9.0,
-  § Tâches proposées par un membre) et sa note sur chaque tâche reçue.
-- Le membre qui n'a pas Kairos n'envoie rien : le manager saisit
-  l'avancement à la main dans le Suivi.
+Member, reception:
 
-#### Côté manager : intégrer un rapport
+- **R5.** When the file picked by "Import" (Settings → Data) is a package, Kairos asks "Receive 7 tasks from Corentin
+  (Équipe Plateforme)?" and lists what is new, updated and removed; it writes nothing before "Receive".
+- **R6.** When a package is received, its tasks become ordinary personal tasks of the member, marked "from Corentin";
+  nothing else changes in their Kairos, and the Team space stays off.
+- **R7.** When a later package of the same team is received, the fields of the manager are replaced and those of the
+  member are kept (§ Business rules and data).
+- **R8.** When the same package is received again, nothing changes and no task is duplicated; the preview says so and
+  only offers "Close".
+- **R9.** When a task received before is missing from a new package, Kairos never deletes it: it marks it "removed by
+  Corentin", and the member deletes it or keeps it as a personal task.
+- **R10.** When the package comes from the team managed in this very database, Kairos refuses it.
+- **R11.** When the member opens the sheet of a received task, it says which fields each new package replaces, and
+  offers its progress, from 0 to 100 by steps of 10.
 
-- Le manager utilise aussi **« Importer »** : Kairos reconnaît un rapport et
-  affiche un **aperçu** : membre, date du rapport, tâches mises à jour
-  (« Migration API : 40 % → 70 %, 6 h passées »), sous-tâches ajoutées,
-  lignes ignorées et pourquoi. « Intégrer » applique, « Annuler » ne
-  change rien.
-- Seuls les champs **du membre** sont appliqués (état, avancement,
-  commencement, temps passé) ; ceux du manager ne bougent pas. Chaque
-  changement est journalisé avec la source `report`.
-- Cas particuliers :
-  - tâche **réaffectée** depuis le paquet : l'avancement est intégré (le
-    travail a été fait), la ligne est signalée « avancement reçu de
-    l'ancien titulaire » dans l'aperçu et le journal ;
-  - tâche **inconnue** (supprimée depuis) : ignorée, listée ;
-  - rapport **plus ancien** qu'un rapport déjà intégré pour ce membre :
-    refusé en entier (« Ce rapport est plus ancien que celui du 28 sept.
-    déjà intégré. ») ;
-  - rapport d'un **autre manager** (autre équipe) : refusé ;
-  - rapport d'un membre dont la fiche a été **supprimée** depuis : refusé ;
-  - fichier d'un membre **archivé** : intégré (le travail est réel), avec
-    avertissement.
-- Sauvegarde automatique avant intégration, comme pour la réception.
+Member, report:
 
-#### Notes jointes aux échanges (3.9.0, issue #120)
+- **R12.** While the data holds tasks received from a manager, the Data card offers "Send back progress…", one button
+  per manager; it saves `kairos-rapport-<member>-YYYYMMDD-HHMM.json`: the status, end date, progress, start date and
+  total time spent of each of those tasks.
+- **R13.** When the member created subtasks under a received task, the report carries them; the manager gets each of
+  them once, however many reports follow, and the next package attaches them to the tasks that the member already has.
+- **R14.** Nothing else of the member's data leaves in a report, except what they chose to send: their notes (R21) and
+  their proposals (R24).
 
-Quand un membre rapporte 70 %, il ne peut pas dire « bloqué en attendant la
-clé d'API », et le manager ne peut pas lui répondre : le contexte passe par
-d'autres canaux et n'atteint jamais la tâche.
+Manager, integration:
 
-- Chaque tâche échangée a une **note courte** de chaque côté, pas un fil de
-  discussion : le manager écrit la sienne dans la fiche d'une tâche d'équipe
-  (« Note pour le membre »), le membre la sienne dans la fiche d'une tâche
-  reçue (« Note pour le manager ») ; 500 caractères au plus, texte brut.
-- Le **paquet** emporte la note du manager, le **rapport** celle du membre.
-  Chaque échange porte au plus la **dernière** note de chaque côté.
-- La fiche montre la note reçue de l'autre côté, avec son **auteur** et sa
-  **date** (celle du paquet ou du rapport) : « Note de Léa, 3 oct. ». Un
-  échange sans note efface la note reçue précédente (elle n'est plus
-  d'actualité).
-- Les aperçus avant réception (paquet) et avant intégration (rapport)
-  listent les notes reçues. Chez le manager, une note reçue entre dans le
-  **journal** de la tâche (« Note de Léa : … »), comme une note envoyée
-  (« Note envoyée : … »).
-- Le champ rappelle que la note voyage **en clair** dans le fichier, qui
-  n'est pas chiffré ; elle ne contient que ce qu'on y écrit.
+- **R15.** When the file picked by "Import" is a report, Kairos asks "Integrate the report from Léa?" and shows its
+  date, what changes on each task (from → to), the new subtasks, the ignored lines and why; it writes nothing before
+  "Integrate".
+- **R16.** When a report is integrated, only the fields of the member change (status, progress, start date, time spent),
+  and each change is logged as coming from this member's report.
+- **R17.** When a report carries a time spent, this total replaces the one of the previous report: no time counts twice.
+- **R18.** When a task was reassigned since the package, its progress is integrated and flagged "Progress received from
+  the former assignee"; a task deleted since is ignored and listed; the report of an archived member is integrated with
+  a warning.
+- **R19.** When a report is addressed to another team, comes from a member whose record was deleted, is not later than
+  the last one integrated for this member, or is dated more than a day in the future, Kairos refuses the whole of it and
+  says why.
 
-#### Tâches proposées par un membre (3.9.0, issue #121)
+Both sides:
 
-En travaillant, un membre découvre des tâches (un bug, une étape oubliée)
-qui ont leur place au backlog de l'équipe. Les faire recopier par le
-manager perd du détail et du temps.
+- **R20.** When a file is received or integrated, Kairos makes a backup first; when the backup fails, it says so and
+  writes nothing.
+- **R21.** When the manager writes a note on a team task, the next package takes it to the member; when the member
+  writes one on a received task, the next report takes it to the manager.
+- **R22.** When a note arrives, the preview lists it, and the task sheet shows it with its author and its date ("Note
+  from Léa, 3 Oct"); an exchange without a note clears the one received before. The history of the manager's task keeps
+  the notes sent and received.
+- **R23.** When a task has no note and nothing is proposed, the export, the package and the report hold no field for
+  them: they stay the files that Kairos wrote before 3.9.0.
 
-- Chez le membre, la fiche d'une **tâche personnelle** (ni reçue, ni
-  sous-tâche) propose, dès qu'il a reçu des tâches d'un manager,
-  l'interrupteur **« Proposer à Corentin (Équipe Plateforme) »**. La tâche
-  part alors dans chaque rapport à ce manager comme une **proposition** :
-  titre, description, durée estimée, type ; jamais ses champs privés
-  (priorité, points, dates, sessions, notes, projet).
-- Chez le manager, l'aperçu du rapport liste les propositions **à part** :
-  pour chacune, son titre (modifiable), sa description, sa durée et son
-  type, et un choix **« Plus tard »** (par défaut), **« Ajouter au
-  backlog »** ou **« Refuser »**. Rien n'est créé avant « Intégrer ». Une
-  proposition ajoutée devient une tâche d'équipe **au backlog** (sans
-  titulaire : l'assigner reste au manager), journalisée comme créée par le
-  rapport de ce membre.
-- Intégrer à nouveau le même rapport, ou un rapport suivant qui porte la
-  même proposition, ne crée **aucun doublon** : une proposition déjà ajoutée
-  ou refusée n'est plus proposée au choix (identité stable). « Plus tard »
-  la laisse revenir au rapport suivant.
-- Quand le manager envoie ensuite cette tâche au membre, son Kairos la
-  **rattache** à la tâche qu'il avait proposée (pas de doublon) : elle
-  devient une tâche reçue, marquée « de Corentin ».
-- Un rapport sans proposition est identique à celui d'avant.
+Proposals:
 
-#### Onglet « Échanges » : tout au même endroit (manager)
+- **R24.** When a member who received tasks from a manager turns on "Propose to Corentin (Équipe Plateforme)" in the
+  sheet of a personal task, each report to this manager carries the task as a proposal: its title, description,
+  estimated duration and type, never its private fields.
+- **R25.** When a report carries proposals, the preview lists them apart, each with an editable title and a choice:
+  "Later" (by default), "Add" or "Decline". Kairos creates nothing without a choice; an added proposal becomes a team
+  task in the backlog, assigned to nobody.
+- **R26.** When a proposal already added or declined comes back in a report, Kairos does not offer it again; when the
+  manager then sends the added task to this member, it is attached to the task they had proposed.
 
-L'écran Équipe a deux onglets, **« Membres »** (l'écran d'avant) et
-**« Échanges »**, dès qu'il y a au moins un membre. L'onglet « Échanges »
-rassemble ce qui était réparti entre la fiche du membre et les Réglages :
+Exchanges tab (manager):
 
-- **« Comment partager l’avancement »** : les quatre étapes en clair
-  (envoyer ses tâches ; le membre les importe, travaille et renvoie son
-  avancement ; recevoir son rapport ici ; le voir dans le Suivi, ou saisir
-  l'avancement à la main pour un membre sans Kairos), et le rappel que les
-  fichiers ne sont pas chiffrés.
-- **« Recevoir un rapport… »** : choisit le fichier reçu du membre et ouvre le
-  même aperçu que « Importer » des Réglages (« Intégrer » / « Annuler »). Un
-  fichier qui n'est pas un échange d'équipe (sauvegarde complète) n'est pas
-  appliqué : un message renvoie vers Réglages → Données → Importer ; un
-  paquet est reçu normalement (aperçu), mais son aperçu dit déjà « de votre
-  propre équipe » et le refuse.
-- **Une ligne par membre actif** (sauf « moi ») : son nom, l'état de
-  l'échange (« Paquet envoyé le 28 sept. » ou « Aucun paquet envoyé » ;
-  « Rapport reçu le 1 oct. » ou « Aucun rapport reçu »), le signal
-  **« En attente de son rapport »** (contour + icône, jamais une teinte) quand
-  un paquet a été envoyé après le dernier rapport intégré, et le bouton
-  **« Envoyer ses tâches… »** (le même que celui de la fiche). Toucher le
-  nom ouvre la fiche du membre.
-- Un lien **« Visite de l’espace Équipe »** vers la visite guidée.
+- **R27.** When the team has at least one member, the Team screen has two tabs, "Members" and "Exchanges". The second
+  shows the four steps of sharing, then for each active member but "me" the last package sent, the last report received,
+  "Send their tasks…", and "Waiting for their report" when the last package is later than the last report.
+- **R28.** When the manager chooses "Receive a report…" in this tab, Kairos opens the same preview as "Import"; it
+  applies neither a full backup nor a calendar from there, and says where to import them.
 
-Le membre, lui, n'a pas d'espace Équipe : il garde « Importer » et
-« Renvoyer l'avancement… » dans Réglages → Données. Pour qu'il les trouve,
-l'Accueil, la visite de Kairos (dernière étape) et l'aide des Réglages
-l'expliquent (`accueil.md`).
+Files:
 
-### Critères de succès
+- **R29.** When a file is not a Kairos file, comes from a newer version or holds an invalid value, Kairos refuses it
+  with the message of that reason and changes nothing; an export, a package and a report are never taken for one
+  another.
 
-- Paquet → réception → travail → rapport → intégration : chez le manager,
-  avancement, état et temps passé sont ceux du membre ; chez le membre,
-  aucune donnée personnelle n'a été modifiée hors des tâches reçues
-  (`TeamExchangeTest.roundTrip`).
-- Recevoir deux fois le même paquet ne crée aucun doublon ; une mise à jour
-  du manager écrase ses champs et garde ceux du membre
-  (`PackMergeTest`).
-- Une tâche absente d'un nouveau paquet n'est jamais supprimée
-  (`PackMergeTest.removedTasksAreFlaggedNotDeleted`).
-- Un rapport plus ancien, d'une autre équipe, ou illisible ne change rien
-  (`ReportMergeTest`).
-- Un rapport ne contient aucune tâche non reçue, aucune note, aucun
-  créneau (`TeamExchangeCodecTest.reportLeaksNothingPersonal`).
-- Un export complet (`export-import.md`) n'est jamais pris pour un paquet ou
-  un rapport, et inversement.
-- Notes (3.9.0) : la note du manager arrive chez le membre avec son auteur
-  et la date du paquet, celle du membre chez le manager avec la date du
-  rapport ; recevoir deux fois le même échange ne change ni la note ni sa
-  date ; un échange sans note efface la note reçue ; un paquet ou un rapport
-  sans note est identique à celui d'avant (`ExchangeNotesTest`,
-  `TeamExchangeCodecTest`).
-- Propositions (3.9.0) : un rapport porte les tâches proposées et rien de
-  leurs champs privés ; « Ajouter au backlog » crée une tâche d'équipe au
-  backlog avec le titre éventuellement modifié ; « Refuser » la retient ;
-  réintégrer le rapport ne crée aucun doublon ; un paquet qui la renvoie au
-  membre la rattache à sa tâche (`ProposalsTest`) ; l'interrupteur de la fiche
-  propose la tâche (`TeamExchangeUiTest.aPersonalTaskCanBeProposedToTheManager`).
-- L'onglet « Échanges » donne, par membre, la date du dernier paquet, celle du
-  dernier rapport et « En attente de son rapport » seulement quand un paquet
-  est plus récent que le dernier rapport (`ExchangeStatusTest`) ; « Envoyer ses
-  tâches… » y fonctionne comme dans la fiche, et « Recevoir un rapport… »
-  ouvre l'aperçu d'intégration (`M6GuideUiTest.theExchangesTabListsMembersAndReceivesAReport`).
+### Business rules and data
 
-### Hors périmètre / différé
+#### Who owns each field
 
-- Transport automatique (courriel, dossier synchronisé surveillé, réseau
-  local) : Kairos n'a pas de permission réseau ; le transport est l'affaire
-  de l'utilisateur.
-- Feuille de partage Android : écartée le 2026-09-30, l'usage managérial
-  étant surtout sur ordinateur ; **fichier seulement**.
-- Chiffrement ou signature des fichiers (comme l'export) : les paquets
-  contiennent des titres de tâches ; l'écran de l'envoi le rappelle.
-- Accepter une proposition en l'assignant directement à son auteur : elle
-  arrive au backlog, l'assignation reste un geste du manager (3.9.0).
-- Fil de commentaires (plusieurs messages, réponses) : une note par côté
-  suffit (3.9.0, issue #120) ; le fil reste différé.
+Each field has **one owner**, so there is never a conflict to settle.
 
-## 2. Solution technique
+| Owner | Fields of a task |
+|---|---|
+| Manager | title, description, priority, points, category, deadline, estimated duration, dependencies between the tasks of the package, note for the member |
+| Member | status, progress, start date, time spent and sessions, fixed time, scheduled date, project, note for the manager |
 
-### Formats (`TeamExchangeCodec`, `data`)
+#### What a package holds
 
-Deux formats JSON UTF-8 indentés, distincts de l'export par leur champ
-`format` :
+- The team tasks **to do** that are assigned to the member, and their subtasks to do at every level, whoever holds them
+  (a subtask follows its mother). A subtask done on the manager's side leaves the package, so it is marked removed on
+  the member's.
+- For each task: title, description, priority, points, category, deadline, estimated duration, progress, mother, note.
+- The dependencies between two tasks of the package; for a blocker still to do that is not in it, its title and the name
+  of who holds it, no name when it is in the backlog.
+- The team (identity, name, name of the manager: Settings → Team) and the member it is for. The member sees from it
+  where the tasks come from.
+
+#### Receiving a package
+
+- A task is matched by its identity **and** its team of origin.
+- Priority, points and duration outside the rules of Kairos are dropped; a task whose title is empty keeps the one it
+  had.
+- The progress of the package only serves a **new** task; afterwards it belongs to the member.
+- Receiving does not touch the modification date of a task: the end date of the member's statistics depends on it.
+- Received again, a task marked removed becomes a received task like the others.
+- A subtask that the member created and already reported is **adopted**: it takes the origin; a field that the package
+  leaves empty keeps the member's value.
+- The dependencies of the package replace the previous ones **between received tasks** of this manager; those that the
+  member made with their own tasks are kept. One that would close a loop with them is set aside, and the preview says
+  so.
+- The blockers held outside the package only show in the preview: the member could neither see them move nor unblock
+  them.
+- Tasks already received that were meant for another member give a warning: the package may be for someone else.
+- "Keep as a personal task", offered on a removed task only, drops the origin and the identity of the task; a later
+  package that holds it again would create another one.
+
+#### What a report holds
+
+- The tasks received from this team that are neither removed nor archived.
+- For each: done or to do; the end date of a done task, the local day of its last modification (rule of the statistics);
+  its progress, 100 when it is done; its start date, failing that the day of its first session, failing that the day of
+  the report when a progress is declared; the total time spent, sessions (the open one up to now) plus time entered by
+  hand; its note.
+- The new subtasks of the member under those tasks, at every level: title, done or not. Each gets a stable identity at
+  the first report.
+- The tasks proposed to this manager, to do, neither received nor subtasks.
+
+#### Integrating a report
+
+- Status: the member's; a task that the manager archived keeps its own. The end of a done task is dated from the report,
+  at local noon and never later than now, so that throughput and lead times do not depend on the day of integration. It
+  closes the timer of the task and creates the next occurrence of a recurring one, as when the manager finishes it.
+- Progress: the report's, kept between 0 and 100, not rounded; a reopened task without progress goes back to 0. **100%
+  does not finish a task**: only its status does.
+- Start date: the **earlier** of the two; the member's is often only the day of the report.
+- Time spent: the total of the report, which adds to the sessions and the time entered by the manager
+  (`temps-reel-chrono.md`). It has no date, so it does not enter the weekly capacity factors of the forecasts.
+- A negative time, or more than 600,000 minutes (10,000 h) on one task, makes the report unreadable.
+- A new subtask becomes a team task of the assignee of its mother; one already known only follows its status; one
+  without a title or whose mother is unknown is ignored and listed.
+- The log says who reports, not who holds the task: this is what shows "former assignee".
+
+#### Notes
+
+- One short note on each side, not a thread: 500 characters at most, plain text; a longer one received is cut.
+- Its date is the one of the file. A note whose text did not change keeps its first date.
+- The field says that the note travels in plain text, in a file that is not encrypted.
+
+#### Exchanges tab
+
+- **Last package**: the latest `sent` event logged for this member; an empty package logs none.
+- **Last report**: the date kept on the member's record at each integration.
+- **Waiting for their report**: a package was sent, and no report is as late as it.
+
+### Errors and edge cases
+
+| Case | What the person sees |
+|---|---|
+| Not JSON, or not a Kairos file | "This file is not a Kairos export." |
+| File of a newer version | "This export comes from a newer version of Kairos: update the app." |
+| Invalid value (date, identity, time spent out of bounds) | "This Kairos export is unreadable (invalid value)." |
+| Package of the team managed here | "Packet not received", the reason, "Close" |
+| Package that changes nothing visible | "Nothing to change: this packet was already received or contains no task.", "Close" |
+| Report refused (R19) | "Report not integrated", the reason (with the date of the last report when it is not later), "Close" |
+| Backup impossible | "The file could not be read or written."; nothing changes |
+| Package that cannot be prepared (member archived since) | "The packet could not be prepared." |
+| Report asked while no received task is left | "No received task to report on." |
+| File impossible to write or read | "The file could not be read or written." |
+
+### Non-functional requirements
+
+- **Privacy**: a report holds only what § What a report holds says. The files are **not encrypted**: the member sheet,
+  the Exchanges tab and the note fields say so.
+- **No network**: carrying the file is up to the person.
+- **Solo mode**: a database that never received or sent anything shows no mark and no button, and its export does not
+  change.
+- **Accessibility**: a state shows by its shape and its text, never by a colour alone; screen readers get the whole
+  sentence ("task received from Corentin"); nothing overflows at 360 dp.
+- **Languages**: the six of the application. In French, the member's side says « tu », like the rest of the personal
+  space, and the manager's side « vous », like the Team space.
+
+### Success criteria
+
+- R1: `PackBuilderTest::theMembersOpenTeamTasksAndTheirSubtasksAreSent`,
+  `PackBuilderTest::dependenciesStayBetweenTheTasksOfThePack`,
+  `TeamExchangeTest::exportPackBuildsTheMembersPackAndJournalsEachTask`,
+  `TeamExchangeUiTest::sendingTheTasksOfAMemberSavesThePacketAndLogsIt`,
+  `FileSlugTest::keepsLettersAndDigitsInLowerCase`
+- R2: `PackBuilderTest::aBlockerHeldByAnotherMemberIsAnExternalBlocker`,
+  `PackMergeTest::externalBlockersAreReadOnlyInformationOfThePlan`
+- R3: `TeamExchangeTest::preparingAPackWritesNothingAndRecordingJournalsTheSentTasks`,
+  `TeamExchangeUiTest::cancelingTheSaveDialogLogsNoSentEvent`
+- R4: `TeamExchangeTest::anEmptyPackIsPreparedAndMarksEveryReceivedTaskAsRemoved`,
+  `TeamExchangeUiTest::aMemberWithoutOpenTasksHasNothingToSend`,
+  `TeamExchangeUiTest::aMemberWhoLostAllTasksStillGetsAnEmptyPacketOnceSentBefore`
+- R5: `TeamExchangeUiTest::importingAPackShowsAPreviewThenReceivesItAfterABackup`,
+  `TeamExchangeUiTest::cancelingThePackPreviewChangesNothing`
+- R6: `PackMergeTest::receivingCreatesPersonalTasksMarkedWithTheirOrigin`,
+  `TeamExchangeTest::previewWritesNothingAndReceiveCreatesPersonalTasks`,
+  `TeamExchangeUiTest::receivedTasksCarryTheManagerMarkAndRemovedOnesSayWho`
+- R7: `PackMergeTest::anUpdateOverwritesTheManagersFieldsAndKeepsTheMembers`,
+  `PackMergeTest::theDependenciesOfThePackReplaceThoseBetweenReceivedTasksAndKeepTheMembers`,
+  `TeamExchangeTest::anUpdateOverwritesTheManagersFieldsAndKeepsTheMembersAndRemovedTasksAreFlagged`
+- R8: `PackMergeTest::receivingTheSamePackTwiceChangesNothing`,
+  `TeamExchangeTest::receivingTwiceTheSamePackCreatesNoDuplicate`,
+  `TeamExchangeUiTest::receivingThePackAgainIsAnnouncedAsAlreadyReceived`
+- R9: `PackMergeTest::removedTasksAreFlaggedNotDeleted`,
+  `TeamExchangeTest::detachingARemovedTaskMakesItPersonalAndKeepsItsDate`,
+  `TeamExchangeUiTest::keepingARemovedTaskAsPersonalDropsTheMark`
+- R10: `PackMergeTest::ownTeamPackIsRefused`, `TeamExchangeTest::aPackOfThisVeryBaseIsRefusedAndWritesNothing`,
+  `TeamExchangeUiTest::aPackFromTheTeamManagedOnThisDeviceIsRefused`
+- R11: `TeamExchangeTest::setReceivedProgressOnlyAppliesToOpenReceivedTasks`,
+  `TeamExchangeUiTest::theProgressOfAReceivedTaskIsSetInTheEditDialog`
+- R12: `ReportBuilderTest::stateProgressAndStartAreTheMembers`,
+  `ReportBuilderTest::spentTimeIsTheTotalOfSessionsAndManualTime`,
+  `TeamExchangeUiTest::sendingBackTheProgressSavesTheReportOfTheTeam`,
+  `TeamExchangeUiTest::severalManagersGetOneSendBackButtonEach`
+- R13: `ReportBuilderTest::newSubtasksAreTheMembersOwnUnderAReceivedTask`,
+  `ReportMergeTest::aSubtaskReportedTwiceIsNotCreatedTwice`,
+  `TeamExchangeTest::subtasksAreReportedOnceAndAdoptedByTheNextPack`
+- R14: `ReportBuilderTest::nothingPersonalLeavesTheMembersBase`, `TeamExchangeCodecTest::reportLeaksNothingPersonal`
+- R15: `TeamExchangeUiTest::importingAReportShowsWhatChangesThenIntegratesIt`
+- R16: `ReportMergeTest::onlyTheMembersFieldsAreApplied`, `TeamExchangeTest::roundTrip` (package, work, report,
+  integration: the manager has the member's progress, status and time, and nothing personal changed on the member's
+  side)
+- R17: `ReportMergeTest::theReportedTimeIsATotalThatReplacesThePreviousOne`,
+  `TeamExchangeTest::noTimeIsCountedTwiceAcrossSuccessiveReports`,
+  `ReportedTimeTest::aNewReportReplacesTheTotalSoNothingIsCountedTwice`
+- R18: `ReportMergeTest::aReassignedTaskIsIntegratedAndFlagged`, `ReportMergeTest::anUnknownTaskIsIgnoredAndListed`,
+  `ReportMergeTest::anArchivedMemberIsIntegratedWithAWarning`
+- R19: `ReportMergeTest::aReportForAnotherTeamIsRefused`, `ReportMergeTest::anUnknownMemberIsRefused`,
+  `ReportMergeTest::anOlderOrEqualReportIsRefused`,
+  `ReportMergeTest::aReportFromTheFutureIsRefusedSoItNeverBlocksTheRealOnes`,
+  `TeamExchangeUiTest::aReportOlderThanTheLastOneIsRefusedWithItsDate`
+- R20: `TeamExchangeUiTest::withoutASuccessfulBackupNothingIsReceived`
+- R21, R22: `ExchangeNotesTest::notesGoBothWaysWithAuthorAndDateAndEnterTheJournal`
+- R23: `TeamExchangeCodecTest::theFieldsAreExactlyThoseOfTheSpec`,
+  `ExchangeNotesTest::aTaskWithoutNotesExportsAsBefore`, `ProposalsTest::aReportWithoutProposalsHasNoProposalsField`
+- R24: `TeamExchangeUiTest::aPersonalTaskCanBeProposedToTheManager`
+- R25, R26: `ProposalsTest::aProposalReachesTheBacklogOnceAndIsAdoptedByTheNextPackage`
+- R27: `ExchangeStatusTest::aPackWithoutReportIsAwaitingOne`, `ExchangeStatusTest::aNewerPackReopensTheWait`,
+  `M6GuideUiTest::theTabsOnlyAppearOnceThereIsAMember`,
+  `M6GuideUiTest::theExchangesTabListsMembersSendsAPackAndWaitsForTheReport`
+- R28: `M6GuideUiTest::receivingAReportFromTheTabIntegratesItAndClearsTheWait`,
+  `M6GuideUiTest::aFullBackupIsNotAppliedFromTheExchangesTab`
+- R29: `TeamExchangeCodecTest::anExportIsNeverTakenForAPackOrAReportAndConversely`,
+  `TeamExchangeCodecTest::aNewerFormatVersionIsTooNew`, `TeamExchangeCodecTest::unreadableValuesAreCorrupted`,
+  `TeamExchangeTest::receivePackIsAtomic`, `TeamExchangeUiTest::anUnknownFileKeepsTheUsualErrorMessage`
+
+### Out of scope / deferred
+
+- Automatic transport (email, watched folder, local network): Kairos never sends anything by itself.
+- The Android share sheet: set aside on 2026-09-30, since managing is done mostly on a computer. A file only.
+- Encrypting or signing the files, as for the export.
+- Accepting a proposal and assigning it to its author at once: it reaches the backlog, and assigning stays a gesture of
+  the manager (3.9.0).
+- A thread of comments: one note on each side is enough (3.9.0, #120).
+
+## 2. Technical solution
+
+### Design
+
+The files are pure data (`ExchangeModels.kt`: `TeamPack`, `PackTask`, `PackDependency`, `ExternalBlocker`, `TeamReport`,
+`ReportTask`, `ReportSubtask`, `ReportProposal`). Pure builders and merges make a plan from them; the repository applies
+the plan it computes **inside** one transaction, so an error leaves the database intact; the same plan serves as the
+preview.
+
+```
+manager: PackBuilder ─► package ─► PackMerge :member
+manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
+```
+
+#### Formats
+
+`TeamExchangeCodec` (`data`) writes two indented UTF-8 JSON files, told apart from the export by their `format`:
 
 ```json
 {
@@ -253,7 +337,7 @@ Deux formats JSON UTF-8 indentés, distincts de l'export par leur champ
   "exportedAt": "2026-09-30T07:00:00Z",
   "team": { "uid": "uuid", "name": "Équipe Plateforme", "manager": "Corentin" },
   "member": { "uid": "uuid", "name": "Léa" },
-  "tasks": [ { "uid": "uuid", "parentUid": null, "title": "…", "priority": 1, "fibonacciPoints": 5, "taskType": "Développement", "deadline": "2026-10-10", "estimatedMinutes": 480, "progressPercent": 40, "description": null } ],
+  "tasks": [ { "uid": "uuid", "parentUid": "uuid", "title": "…", "description": "…", "priority": 1, "fibonacciPoints": 5, "taskType": "Développement", "deadline": "2026-10-10", "estimatedMinutes": 480, "progressPercent": 40, "note": "…" } ],
   "dependencies": [ { "taskUid": "uuid", "blockerUid": "uuid" } ],
   "externalBlockers": [ { "taskUid": "uuid", "title": "API v2", "assignee": "Marc" } ]
 }
@@ -267,393 +351,177 @@ Deux formats JSON UTF-8 indentés, distincts de l'export par leur champ
   "reportedAt": "2026-10-03T16:00:00Z",
   "team": { "uid": "uuid" },
   "member": { "uid": "uuid", "name": "Léa" },
-  "tasks": [ { "uid": "uuid", "status": "todo", "doneOn": null, "startedOn": "2026-10-01", "progressPercent": 70, "spentMinutes": 360 } ],
-  "newSubtasks": [ { "uid": "uuid", "parentUid": "uuid", "title": "…", "status": "done" } ]
+  "tasks": [ { "uid": "uuid", "status": "todo", "doneOn": "2026-10-02", "startedOn": "2026-10-01", "progressPercent": 70, "spentMinutes": 360, "note": "…" } ],
+  "newSubtasks": [ { "uid": "uuid", "parentUid": "uuid", "title": "…", "status": "done" } ],
+  "proposals": [ { "uid": "uuid", "title": "…", "description": "…", "estimatedMinutes": 60, "taskType": "…" } ]
 }
 ```
 
-- Identités stables : `teamUid` des tâches, `uid` de l'équipe (réglage
-  `TeamSettings.identity`, `equipe.md` § Modèle) et `uid` de chaque membre
-  (colonne `team_member.uid`). Tirées par le dépôt (`data`,
-  `kotlin.uuid.Uuid.random()`), jamais par `core` (`equipe.md`
-  § Décisions).
-- `decode` : même contrat d'erreurs que `ExportCodec` (`NOT_AN_EXPORT`,
-  `TOO_NEW`, `CORRUPTED`), champs inconnus ignorés. Les décodages du dépôt
-  lèvent `ImportException`. Un rapport dont un temps passé est négatif ou
-  dépasse `ReportFile.MAX_SPENT_MINUTES` (600 000 min, 10 000 h sur une seule
-  tâche) est `CORRUPTED` : l’aperçu montrait « 1666666 h 39 » (test exploratoire
-  du 2026-10-11).
-- Aiguillage du bouton « Importer » : `TeamExchangeCodec.detect(text)` lit
-  `format` seul (`kairos-export` → `EXPORT`, `kairos-team-pack` → `PACK`,
-  `kairos-team-report` → `REPORT`, autre → `NOT_AN_EXPORT`), puis le
-  décodeur du format.
-- Modèle pur des deux fichiers dans `core/team/exchange/ExchangeModels.kt`
-  (`TeamPack`, `PackTask`, `PackDependency`, `ExternalBlocker`,
-  `TeamReport`, `ReportTask`, `ReportSubtask`) ; `TeamExchangeCodec` ne fait
-  que la traduction JSON.
+- A null or empty field is not written; `note` and `proposals` came with 3.9.0, and an older version ignores them (R23).
+- **Identities** are stable: `teamUid` of the tasks, `TeamSettings.identity` of the team (`equipe.md` § Modèle), `uid`
+  of each member. The repository draws them (`Uuid.random()`), never `core`.
+- **Reading**: same errors as `ExportCodec` (`NOT_AN_EXPORT`, `TOO_NEW`, `CORRUPTED`, thrown as `ImportException`);
+  unknown fields and a UTF-8 byte order mark are ignored; an unknown status reads as "to do"; an empty identity, an
+  unreadable date or a time spent out of bounds (`ReportFile.MAX_SPENT_MINUTES`) is `CORRUPTED`.
+- **Dispatch** of "Import": `TeamExchangeCodec.detect` reads `format` alone (`EXPORT`, `PACK`, `REPORT`, otherwise
+  `NOT_AN_EXPORT`), then the decoder of that format reads the file.
 
-### Notes (3.9.0, issue #120)
+#### Sending
 
-- **Modèle** : `Task.noteOut` (la note que **ce** côté enverra, texte, vide par
-  défaut) et `Task.noteIn: ExchangeNote?` (la dernière note reçue de l'autre
-  côté : `text`, `at`, `from`). `ExchangeNote.MAX_LENGTH` = 500 ; au-delà, un
-  texte reçu est tronqué, une saisie est bornée par le champ.
-- **Base** : colonnes `task.note_out` (texte, `''` par défaut) et
-  `task.note_in` (texte nul ; « instant␟auteur␟texte », séparateur U+001F,
-  comme `TeamOrigin`), ajoutées par `9.sqm` (schéma 10, avec
-  `team_member.week_hours`). **Export** : `noteOut` et `noteIn` d'une tâche,
-  absents quand vides (un export sans note ne change pas).
-- **Formats** : `PackTask.note` et `ReportTask.note`, facultatifs (`note`
-  dans le JSON, omis quand nul) : une version antérieure les ignore ; un
-  paquet ou un rapport sans note est identique à celui d'avant.
-- **Envoi** : `PackBuilder` pose `note` = `noteOut` de la tâche (vide = nul) ;
-  `recordPackSent` écrit, pour chaque tâche qui en porte une, un événement
-  `note` (valeur : le texte, membre : destinataire, source `manual`).
-- **Réception** (`PackMerge`, champ du manager) : `noteIn` = la note du paquet
-  (auteur : nom du manager, date : `exportedAt`), gardée telle quelle si le
-  texte n'a pas changé (pas de nouvelle date), effacée si le paquet n'en porte
-  pas ; `PackField.NOTE` dans les champs changés ; `PackMergePlan.notes` liste
-  (titre, texte) des notes nouvelles pour l'aperçu.
-- **Rapport** (`ReportBuilder`) : `note` = `noteOut` de la tâche reçue.
-- **Intégration** (`ReportMerge`) : `ReportChange.Note(from, to)` quand le
-  texte change ; `noteIn` = (texte, `reportedAt`, nom du membre), nul si le
-  rapport n'en porte plus ; le dépôt journalise un événement `note` (source
-  `report`, membre : celui qui rapporte) quand une note arrive.
-- **Journal** : `TeamEventKind.NOTE` (« note »), affiché « Note de Léa : … »
-  (source `report`) ou « Note envoyée : … » (sinon) dans l'historique.
-- **Interface** : `EditTaskDialog`, section « Note » d'une tâche d'équipe et
-  d'une tâche reçue (`ExchangeNoteSection`) : la note reçue (« Note de Léa,
-  3 oct. ») puis le champ de la note à envoyer, avec l'aide « Part avec le
-  prochain paquet (rapport), en clair : le fichier n'est pas chiffré. » ;
-  `TaskEdit.noteOut` (nul = inchangé). Aperçus : `ExchangePreviews` liste
-  « Notes : « titre » : texte ».
-- **Décisions** : *une note par côté*, pas un fil (demande de l'issue) ;
-  *la note reçue est un champ de l'autre côté* : écrasée à chaque échange,
-  effacée par un échange qui n'en porte pas (écarté : la garder, au risque
-  d'afficher une consigne périmée) ; *date = celle du fichier* (écarté : une
-  date de saisie, qui ferait sortir une donnée de plus) ; *aucune note dans
-  un rapport ou un paquet sans note* (format inchangé).
+- `PackBuilder.build(snapshot, memberId, packId, exportedAt)` gives the package, or `null` when it cannot exist: Team
+  space without an identity, member unknown or archived. A member without an open task has an **empty** package, which
+  is valid.
+- `KairosRepository.preparePack` prepares it **without writing** (`PreparedPack`: text, `packId`, member, identities
+  sent, `previouslySent`). `sendPack` (`ExchangeFiles.kt`) saves the file (`fileSlug`, `fileStamp`) and, only if it was
+  written, calls `recordPackSent`: one `sent` event per team task that still carries one of the identities (value:
+  `packId`; member: the recipient; source `manual`). `exportPack` does both at once, for the tests and the data of the
+  captures.
 
-### Propositions (3.9.0, issue #121)
+#### Reception
 
-- **Membre** : `Task.proposedTo` (clé d'origine `TeamOrigin.key` du manager
-  visé, `null` sinon ; colonne `task.proposed_to`, `9.sqm` ; export
-  `proposedTo`, omis quand nul). `TaskEdit.proposal` (`ProposalChange(to)`,
-  `null` = inchangée), appliqué par `updateTask` à l'enregistrement de la
-  fiche (« Annuler » n'écrit rien) : tâche personnelle, sans origine ni mère ;
-  pose un `teamUid` (UUID tiré par le dépôt) s'il n'y en a pas, l'identité de
-  la proposition.
-  `ReportBuilder.proposals` : tâches personnelles à faire, sans origine,
-  `proposedTo` = cette équipe ; `TeamReport.proposals` (`ReportProposal` :
-  `uid`, `title`, `description`, `estimatedMinutes`, `taskType`), champ JSON
-  `proposals` **omis quand vide**. Une tâche proposée que le paquet suivant
-  contient est **adoptée** par `PackMerge` (règle des sous-tâches remontées) :
-  elle prend l'origine, et cesse d'être une proposition (`origin` non nulle).
-- **Manager** : `ReportMergePlan.proposals` (`PlannedProposal` : la
-  proposition et son état `NEW`, `IN_TEAM` — une tâche d'équipe a déjà ce
-  `teamUid` — ou `REJECTED` — `TeamSettings.rejectedProposals`, uids refusés,
-  vide par défaut et jamais écrit vide). `integrateReport(text, decisions)` :
-  `ProposalDecision.Add(title)` crée la tâche d'équipe au backlog (`teamUid` =
-  uid de la proposition, description, durée, type ; titre nettoyé, celui de
-  la proposition s'il est vide ; événement `created`, source `report`,
-  membre = celui qui rapporte) ; `ProposalDecision.Reject` ajoute l'uid aux
-  refusées ; sans décision, rien. Seules les propositions `NEW` acceptent
-  une décision.
-- **Interface** : membre, section « Proposer au manager » de la fiche d'une
-  tâche personnelle (`ProposalSection`, un interrupteur par équipe d'origine) ;
-  manager, section « Propositions » de l'aperçu du rapport, une carte par
-  proposition `NEW` (titre modifiable, résumé, boutons segmentés « Plus
-  tard » / « Ajouter » / « Refuser ») et la mention des déjà traitées.
-- **Décisions** : *identité = `teamUid` de la tâche du membre* (écarté : un
-  identifiant de proposition à part, qui aurait demandé un rattachement de
-  plus) ; *« Plus tard » par défaut* (rien n'est créé sans choix explicite) ;
-  *refus retenu côté manager* (écarté : un retour au membre, qui demanderait
-  un paquet) ; *au backlog, sans titulaire* (demande de l'issue).
+- `PackMerge.plan(snapshot, pack, now)` gives a `PackMergePlan`: `refusal`, `created`, `updated`, `removed`,
+  `unchanged`, `dependencyAdds`, `dependencyRemoves`, `skippedDependencies`, `externalBlockers`, `memberChanged`.
+  `previewPack` computes it without writing; `receivePack` applies it and returns `PackReport(plan, applied)`.
+- Refusal: `OWN_TEAM`, the identity of the package is `TeamSettings.identity` (R10).
+- A received task has `space = PERSONAL`, the `teamUid` of the package and an `origin`: `TeamOrigin` encoded in five
+  fields (identity and name of the team, name of the manager, `uid` and name of the member) separated by U+001F, which
+  is taken out of the names. The `uid` of the member addresses the report; reports group by team (`TeamOrigin.key`).
+- Removed: `originRemoved = true`, the origin stays. `detachOrigin` ("Keep as a personal task") clears `origin`,
+  `teamUid` and `originRemoved`, without touching `updatedAt`.
+- `setReceivedProgress` sets the progress of an open received task, rounded to the nearest ten, and `startedOn` when it
+  goes above 0. It logs nothing: the log is the manager's.
+- `clearTeamData` leaves the received tasks alone; `Workspaces.hasTeamData` counts them (export 2, `export-import.md`).
 
-### Envoi (`PackBuilder`, pur)
+#### Report
 
-- `PackBuilder.build(snapshot, memberId, packId, exportedAt)` : les tâches
-  d'équipe **à faire** du membre, plus leurs sous-tâches à faire à tout
-  niveau (quel que soit leur assigné) ; `null` s'il n'y en a aucune
-  (`KairosRepository.exportPack` renvoie alors `null`). Une sous-tâche
-  faite côté manager sort donc du paquet, et sera marquée retirée chez le
-  membre. Un paquet **vide** est valide : il marque retirées toutes les
-  tâches reçues auparavant (voir § Interface).
-- Dépendances entre tâches du paquet : `dependencies` ; un bloqueur hors
-  paquet sort en `externalBlockers` (titre, nom de son assigné, sans nom
-  s'il est au backlog).
-- Journal : un événement `sent` par tâche envoyée (valeur : `packId`,
-  membre : destinataire, source `manual`), écrit par `recordPackSent`
-  **après** l'enregistrement du fichier (§ Interface).
+- `ReportBuilder.build(snapshot, originKey, now, timeZone)` gives the report, or `null` when no received task is left
+  for this team. `KairosRepository.buildReport` first gives an identity to the new subtasks that have none, without
+  touching `updatedAt`.
+- `sendReport` (`ExchangeFiles.kt`) saves the file. `KairosRepository.origins` gives one button per team that still has
+  a received task.
 
-### Réception (`PackMerge`, pur)
+#### Integration
 
-- Entrées : l'instantané du membre, le paquet, l'instant ; sortie : un
-  `PackMergePlan` (`created`, `updated`, `removed`, `unchanged`,
-  `dependencyAdds`, `dependencyRemoves`, `skippedDependencies`,
-  `externalBlockers`, `refusal`) appliqué par le dépôt en **une**
-  transaction (`previewPack` calcule le plan sans écrire, `receivePack`
-  l'applique et renvoie `PackReport(plan, applied)`).
-- Refus `OWN_TEAM` : un paquet de sa propre équipe (même identité que
-  `TeamSettings.identity`) n'est pas reçu.
-- Tâche reçue : `space = PERSONAL` (le membre n'a pas d'espace Équipe),
-  `teamUid` = celui du paquet, `origin` = `TeamOrigin` encodée : identité
-  et nom de l'équipe, nom du manager, `uid` et nom du membre désigné, cinq
-  champs séparés par U+001F (retiré des noms à l'écriture). L'`uid` du
-  membre sert à adresser le rapport ; les rapports se regroupent par
-  identité d'équipe (`TeamOrigin.key`).
-- Correspondance par `teamUid` **et** équipe d'origine ; champs du manager
-  écrasés, champs du membre gardés (liste du § 1). Les écritures de
-  réception ne touchent pas `updatedAt` (la date de fin des statistiques du
-  membre en dépend).
-- Retirées : `origin` gardée, `originRemoved = true` (colonne
-  `task.origin_removed`, 0 par défaut) ; jamais de suppression. Les
-  recevoir à nouveau dans un paquet ultérieur remet `originRemoved` à
-  faux.
-- Sous-tâches créées par le membre et déjà remontées (elles ont reçu un
-  `teamUid` au premier rapport) : le paquet suivant qui les contient les
-  **adopte** (origine posée) au lieu de les dupliquer ; un champ que le
-  paquet laisse vide garde la valeur du membre.
-- Dépendances : celles du paquet remplacent les précédentes **entre tâches
-  reçues** de ce manager ; celles que le membre a posées avec ses propres
-  tâches sont gardées. Une dépendance du paquet qui fermerait un cycle avec
-  celles du membre est écartée (`skippedDependencies`). Bloqueurs externes :
-  ni persistés ni bloquants (le membre ne voit pas leur état), ils ne
-  figurent que dans l'aperçu de réception.
-- Le membre règle l'avancement d'une tâche reçue
-  (`KairosRepository.setReceivedProgress`, arrondi à la dizaine comme
-  `setProgress`, `startedOn` posé au-dessus de 0, sans journal : le membre
-  n'a pas d'espace Équipe).
-- `clearTeamData` ne touche pas aux tâches reçues : chez le membre, ce sont
-  des tâches personnelles. `Workspaces.hasTeamData` les compte (export 2).
+- `ReportMerge.plan(snapshot, report, timeZone, now)` gives a `ReportMergePlan`: `member`, `memberArchived`,
+  `lastReportAt`, `updates` (each a list of `ReportChange`: `Status`, `Progress`, `Started`, `Spent`, `Note`),
+  `fromFormerHolder`, `unchanged`, `newSubtasks`, `ignored`, `proposals`, `refusal`. `previewReport` computes it without
+  writing; `integrateReport` applies it and returns `ReportIntegration(plan, applied)`.
+- Refusals (R19): `WRONG_TEAM`, `UNKNOWN_MEMBER`, `FROM_THE_FUTURE` (more than `ReportMerge.FUTURE_TOLERANCE`, one day,
+  after the clock of the manager), `OLDER` (`reportedAt` ≤ `team_member.last_report_at`, set at each integration).
+- The reported total is kept apart (`task.reported_minutes`); `TimeTracking.spentMinutesByTask` adds it to the sessions
+  and the time entered by hand, the one place that calibration, forecasts and statistics read.
+- Log: source `report`, member = who reports; the time has its own `time` event (from → to, in minutes).
 
-### Rapport (`ReportBuilder`, pur)
+#### Notes
 
-- `ReportBuilder.build(snapshot, originKey, now, timeZone)` : les tâches
-  reçues **non retirées** de cette équipe ; `null` s'il n'y en a aucune
-  (`KairosRepository.buildReport` renvoie alors `null`).
-- Par tâche : état ; `doneOn` = jour local de `updatedAt` d'une tâche
-  faite ; avancement (100 pour une tâche faite) ; `startedOn` = celui de la
-  tâche, sinon le jour de la première session, sinon le jour du rapport si
-  un avancement est déclaré ; temps passé total (sessions et temps manuel).
-- Nouvelles sous-tâches du membre : un `teamUid` leur est posé au premier
-  rapport (écriture technique, `updatedAt` inchangé), stable ensuite.
+- `Task.noteOut`: the text that this side sends. `Task.noteIn`: an `ExchangeNote` (`text`, `at`, `from`), the last one
+  received. `ExchangeNote.clean` trims a text and cuts it at `MAX_LENGTH` = 500.
+- `PackBuilder` and `ReportBuilder` send `noteOut`; `PackMerge` (`PackField.NOTE`) and `ReportMerge`
+  (`ReportChange.Note`) set `noteIn`, dated from the file and signed by the manager or the member, or clear it.
+  `PackMergePlan.notes` lists the new ones for the preview.
+- Log of the manager: `TeamEventKind.NOTE`, shown "Note from Léa: …" (source `report`) or "Note sent: …"; the same note
+  sent twice is logged once.
+- `ExchangeNoteSection` (`EditTaskDialog.kt`): the note received, then the field of the one to send.
 
-### Intégration (`ReportMerge`, pur)
+#### Proposals
 
-- Entrées : l'instantané d'équipe du manager, le rapport, le fuseau ;
-  sortie : un `ReportMergePlan` (`member`, `memberArchived`, `updates` en
-  `ReportChange` `Status` / `Progress` / `Started` / `Spent` de → vers,
-  `unchanged`, `newSubtasks`, `ignored`, `fromFormerHolder`, `refusal`) ;
-  `previewReport` le calcule sans écrire, `integrateReport` l'applique en
-  une transaction et renvoie `ReportIntegration(plan, applied)`.
-- Refus : `WRONG_TEAM` (identité d'équipe différente), `UNKNOWN_MEMBER`
-  (fiche du membre supprimée depuis l'envoi), `OLDER` (`reportedAt` ≤ le
-  dernier rapport intégré de ce membre, colonne
-  `team_member.last_report_at`, mise à jour à chaque intégration),
-  `FROM_THE_FUTURE` (`reportedAt` de plus d'un jour après l'instant du
-  manager, `ReportMerge.FUTURE_TOLERANCE` : l'intégrer poserait
-  `last_report_at` dans le futur et ferait refuser tous les vrais rapports
-  suivants ; le contrôle n'a lieu que si `plan` reçoit `now`, ce que font
-  `previewReport` et `integrateReport`).
-- Avancement intégré sans arrondi (borné à 0-100) ; date de commencement :
-  la **plus ancienne** des deux (celle du membre n'est souvent qu'un
-  repli, le jour du rapport, et ne doit pas effacer un commencement connu
-  du manager) ; une tâche rouverte sans avancement repasse à 0.
-- Temps passé : le rapport porte un **total** ; le manager stocke le
-  dernier total reçu (colonne `task.reported_minutes`), que
-  `TimeTracking.spentMinutesByTask` ajoute aux sessions et au temps manuel
-  (point de passage unique : calibration, facteurs d'erreur des
-  prévisions, statistiques). Un total reçu remplace le précédent : pas de
-  double comptage d'un rapport à l'autre. N'étant pas daté, il n'entre pas
-  dans les facteurs de capacité hebdomadaires de `ForecastData`.
-- `doneOn` du rapport sert de date de fin : l'événement `done` est daté de
-  midi local ce jour-là, sans dépasser l'instant courant (jour du rapport à
-  défaut), pour que débit et délais ne dépendent pas du jour
-  d'intégration. Terminer une tâche ferme son chrono et crée l'occurrence
-  suivante d'une récurrente, comme `toggleDone`.
-- Journal : source `report` ; le temps rapporté a son propre événement
-  `time` (de → vers, en minutes). Le membre d'un événement `report` est
-  celui qui rapporte, pas l'assigné actuel : c'est ce qui signale « reçu de
-  l'ancien titulaire ».
-- Nouvelles sous-tâches : créées comme tâches d'équipe du même assigné,
-  journalisées ; une sous-tâche déjà connue (même `uid`) n'est pas recréée,
-  seul son état suit.
+- Member: `Task.proposedTo` holds the key of the team (`TeamOrigin.key`). `TaskEdit.proposal` (`ProposalChange`) sets it
+  when the sheet is saved, only on a personal task that is neither received nor a subtask, and gives the task a
+  `teamUid` if it has none: the identity of the proposal. `ProposalSection` shows one switch per team, one target at a
+  time.
+- Manager: `ReportMergePlan.proposals` gives each one with its state: `NEW`, `IN_TEAM` (a team task has this identity)
+  or `REJECTED` (`TeamSettings.rejectedProposals`). `integrateReport(text, decisions)` applies
+  `ProposalDecision.Add(title)` (an empty title falls back on the proposal's; logged `created`, source `report`) and
+  `ProposalDecision.Reject`, on the `NEW` ones only.
+- The next package that holds the task adopts it like a reported subtask: with an origin, it is no longer a proposal.
 
-### Interface
+#### Interface
 
-- **Envoyer** (`ui/team/ExchangeFiles.kt`, `sendPack`) : section
-  « Échanges » de la fiche d'un membre (`MemberSheetContent`), absente pour
-  « moi » ; bouton « Envoyer ses tâches… » absent pour un membre archivé ;
-  rappel que le fichier n'est pas chiffré ; date du dernier rapport intégré
-  (`lastReportAt`) ou « Aucun rapport intégré pour l'instant ».
-  - `KairosRepository.preparePack` prépare le paquet **sans écrire**
-    (`PreparedPack` : texte, `packId`, membre, `uid` envoyés,
-    `previouslySent`) ; `FileService.saveText` enregistre
-    `kairos-paquet-<membre>-AAAAMMJJ-HHMM.json` (`fileSlug`, `fileStamp`) ;
-    **seulement si le fichier est écrit**, `recordPackSent` journalise
-    l'envoi (événements `sent` sur les tâches d'équipe portant encore ces
-    `uid`). Annuler la boîte d'enregistrement ne laisse aucune trace.
-    `exportPack` (préparer puis journaliser aussitôt) reste pour les tests
-    et le jeu du self-test.
-  - Membre sans tâche à faire : jamais servi → « n'a aucune tâche à faire »,
-    aucun fichier ; déjà servi (`previouslySent` : un événement `sent` pour
-    lui) → le **paquet vide** est enregistré (« il retire les tâches
-    envoyées à Léa ») : sans lui, un membre dont tout le travail est
-    réaffecté ne l'apprendrait jamais.
-- **Onglet « Échanges »** (`ui/team/ExchangeHub.kt`, `ExchangeHub`) :
-  `TeamMembersScreen` met une `SecondaryTabRow` (« Membres », « Échanges »)
-  au-dessus de son contenu, seulement s'il y a des membres ; l'onglet
-  choisi est `NavState.exchangesTab` (le guide peut ainsi ouvrir
-  l'onglet ; `TeamMembersScreen(…, nav)`, valeur propre par défaut pour les
-  captures). Le contenu d'avant est inchangé sous « Membres ».
-  - **État par membre** : `ExchangeStatus.of(members, events)`
-    (`core/team/exchange/ExchangeStatus.kt`, pur) → `MemberExchange(member,
-    lastPackAt, lastReportAt, awaitingReport)` pour les membres actifs hors
-    « moi », ordre de `TeamMembers.active`. `lastPackAt` = date du plus récent
-    événement `sent` dont `memberId` est le membre ; `lastReportAt` = celui de
-    la fiche ; `awaitingReport` ⇔ `lastPackAt != null` et (`lastReportAt ==
-    null` ou `lastReportAt < lastPackAt`).
-  - « Envoyer ses tâches… » appelle `sendPack` (inchangé) ; « Recevoir un
-    rapport… » lit le fichier (`FileService.openText`), `readImportedFile`
-    puis `ExchangePreviewDialog` / `applyExchange`, comme la carte Données.
-    Un `ImportedFile.Full` n'est pas appliqué (message
-    `exchange_hub_full_file`, jamais un remplacement de toutes les données
-    depuis l'écran Équipe).
-- **Importer** (carte Données, `SettingsScreen`) : `readImportedFile`
-  aiguille par `TeamExchangeCodec.detect` ; un export complet garde son
-  dialogue « Remplacer toutes les données ? » (`export-import.md`), un
-  paquet ou un rapport ouvre un **aperçu** (`ExchangePreview`, calculé par
-  `previewPack` / `previewReport`, sans écriture).
-  - Confirmer (`applyExchange`) : sauvegarde `avant-reception-paquet-…json`
-    ou `avant-integration-rapport-…json` (`BackupStore`), puis
-    `receivePack` ou `integrateReport` ; sauvegarde en échec → rien n'est
-    reçu ni intégré. Message de bilan dans la snackbar.
-  - Aperçu de paquet : « Recevoir N tâches de Corentin (Équipe
-    Plateforme) ? » (N = créées + mises à jour + inchangées non retirées),
-    « Mettre à jour les tâches reçues de … ? » quand il n'y a que des
-    retraits ; listes Nouvelles, Mises à jour (champs changés), Retirées
-    (« elles ne sont pas supprimées »), inchangées, dépendances ajoutées /
-    retirées / écartées (boucle), bloqueurs externes « à titre
-    d'information », avertissement si les tâches déjà reçues visaient un
-    autre membre. Un paquet sans changement visible (`isNoop` ou sans
-    `visibleUpdates`) n'offre que « Fermer » : « Rien à changer ».
-  - Aperçu de rapport : « Intégrer le rapport de Léa ? », date du rapport,
-    changements de → vers (statut, avancement, commencement, temps passé),
-    « Avancement reçu de l'ancien titulaire », nouvelles sous-tâches,
-    lignes ignorées et pourquoi, avertissement membre archivé.
-  - Refus (`OWN_TEAM`, `WRONG_TEAM`, `UNKNOWN_MEMBER`, `OLDER`) : titre
-    « Paquet non reçu » / « Rapport non intégré », la raison, « Fermer ».
-  - Dialogue `Dialog` + `Surface` à coins de 28 dp et liste défilante, sur
-    le modèle d'`EditTaskDialog` plutôt qu'`AlertDialog` : celui-ci ne se
-    dessine pas dans la scène hors écran du self-test, qui capture donc
-    `ExchangePreviewCard` (public pour cela, comme `ExchangePreview`,
-    `ImportedFile` et `readImportedFile`).
-- **Renvoyer l'avancement** (carte Données, `sendReport`) : un bouton par
-  origine de `KairosRepository.origins()` (« Renvoyer l'avancement… »
-  s'il n'y en a qu'une, « Renvoyer l'avancement à Corentin (Équipe
-  Plateforme)… » sinon), invisible sans tâche reçue non retirée ;
-  `buildReport` puis `kairos-rapport-<membre>-AAAAMMJJ-HHMM.json`.
-- **Marques** (`ReceivedMark`, `day/TaskRow.kt`) : sur les lignes de la vue
-  Jour et dans la fiche d'édition, badge neutre `Groups` « de Corentin » ;
-  retirée : « retirée par Corentin » en contour avec icône d'alerte (forme,
-  pas couleur : design system § Pas d'ambre). La phrase complète (« tâche
-  reçue de Corentin ») est la description pour les lecteurs d'écran.
-- **Édition d'une tâche reçue** (`EditTaskDialog`, `ReceivedTaskSheet`) :
-  la marque, une aide (« titre, description… sont remplacés à chaque
-  nouveau paquet ; l'avancement est le tien »), le curseur d'avancement
-  (`ProgressField`, extrait de la fiche d'équipe) qui appelle
-  `setReceivedProgress`. Une tâche retirée offre « Garder comme tâche
-  personnelle » (`KairosRepository.detachOrigin` : `origin`, `teamUid` à
-  `null`, `originRemoved` à faux, `updatedAt` inchangé ; un paquet ultérieur
-  qui la contiendrait en recréerait une autre), au-dessus de la rangée
-  Supprimer / Annuler / Enregistrer (quatre boutons débordaient à 360 dp).
-- Journal (`TaskHistory`) : « Envoyée dans un paquet » (`sent`), « Temps
-  passé rapporté : N min » (`time`).
-- Registre : **tutoiement** côté membre (Réglages, aperçu de paquet,
-  fiche d'une tâche reçue), comme le reste de l'espace Perso ;
-  **vouvoiement** côté manager, comme le reste de l'espace Équipe.
-- Self-test : jeu `ExchangeSeed` (manager Claire, membre Alex, deux paquets
-  et un rapport) ; captures `team-exchange-pack`, `team-exchange-report`,
-  `team-exchange-sheet` (et `-narrow` à 360 dp), `exchange-day`,
-  `exchange-day-narrow`, `exchange-settings`.
-- Tests : `TeamExchangeUiTest` (aiguillage, aperçus, sauvegarde préalable
-  et son échec, refus, envoi et annulation, paquet vide, marques, garder,
-  base solo sans marque ni bouton), `FileSlugTest`.
+- **Previews** (`ExchangeDialogs.kt`): `readImportedFile` recognises the file; `ExchangePreviewDialog` shows the plan;
+  `applyExchange` makes the backup (`avant-reception-paquet-….json`, `avant-integration-rapport-….json`), applies, and
+  sums up in the snackbar. The title counts the tasks created, updated and unchanged; it becomes "Update the tasks
+  received from …?" when the package only removes some. A refused file, or a package without a visible change, only has
+  "Close".
+- **Exchanges tab** (`ExchangeHub.kt`): `SecondaryTabRow` of `TeamMembersScreen`; the tab chosen is
+  `NavState.exchangesTab`, so that the guided tour can open it. `ExchangeStatus.of(members, events)` gives the state of
+  each member.
+- **Member sheet** (`MemberSheetContent.kt`): section "Exchanges", absent for "me"; the button is absent for an archived
+  member; date of the last report integrated.
+- **Marks** (`ReceivedMark`, `TaskRow.kt`): neutral badge "from Corentin"; for a removed task, "removed by Corentin"
+  outlined, with a warning icon.
+- **Sheet of a received task** (`ReceivedTaskSheet`): the mark, a help text, the progress slider, "Keep as a personal
+  task" above the row of buttons (four in a row overflowed at 360 dp).
+- **Captures**: `ExchangeSeed` (manager Claire, member Alex, two packages and a report) feeds `team-exchange-pack`,
+  `team-exchange-report`, `team-exchange-sheet`, `team-exchanges`, `exchange-day` and `exchange-settings` of the
+  self-test. `ExchangePreviewCard`, `ExchangePreview`, `ImportedFile` and `readImportedFile` are public for it.
 
-### Décisions et alternatives écartées
+### Data model and migrations
 
-- **Fusion ciblée plutôt que remplacement** : l'import complet remplace
-  tout (`export-import.md`) parce qu'une fusion générale créerait des
-  doublons indétectables ; ici, les `teamUid` rendent chaque tâche
-  identifiable d'une base à l'autre, et chaque champ a un seul
-  propriétaire (manager ou membre) : il n'y a pas de conflit à arbitrer.
-- **Propriété des champs plutôt que « le plus récent gagne »** : les
-  horloges de deux appareils ne sont pas comparables, et une règle par
-  champ est prévisible pour les deux personnes.
-- **Tâches reçues en espace Perso chez le membre** : le membre n'a pas à
-  activer un mode manager pour recevoir du travail ; l'espace Équipe reste
-  l'outil du manager.
-- **Même bouton « Importer »** : pas de nouvelle entrée dans l'interface
-  solo ; le fichier dit ce qu'il est.
-- **Total de temps plutôt que sessions** : le manager n'a pas besoin du
-  détail horaire de son équipe, et le rapport en dit moins sur la journée
-  du membre.
-- **Refus des rapports plus anciens** : intégrer un vieux rapport après un
-  récent ferait reculer l'avancement.
-- **Origine à cinq champs dans une colonne texte** plutôt qu'une table
-  d'origines : une tâche reçue porte tout ce qu'il faut pour l'afficher et
-  adresser le rapport, sans jointure ni nettoyage d'orphelins.
-- **Bloqueurs externes non stockés** : le membre ne peut ni les voir
-  évoluer ni les débloquer ; les garder figés induirait en erreur.
-- **Deux nouveaux événements (`sent`, `time`)** plutôt qu'une réutilisation
-  de `report` : le journal du manager distingue l'envoi, l'état et le
-  temps.
+- `5.sqm` (schema 6): `task.origin`, `task.origin_removed` (0 by default), `task.reported_minutes`,
+  `team_member.last_report_at`.
+- `9.sqm` (schema 10): `task.note_out` (empty by default), `task.note_in` ("instant␟author␟text"), `task.proposed_to`.
+- The export carries them (`export-import.md`), absent while they are empty.
 
-- **Onglet « Échanges » plutôt que sixième destination ou nouveau
-  réglage** (2026-10-01) : la limite MD3 est de cinq destinations par espace
-  (`navigation-theme.md`), et l'envoi, la réception et l'état par membre se
-  lisent ensemble. Un onglet de l'écran Équipe (`SecondaryTabRow`, comme la
-  fiche d'une tâche) les rassemble sans toucher à la navigation. La fiche du
-  membre garde sa section « Échanges » (envoyer depuis la fiche reste le
-  geste le plus direct), et « Importer » des Réglages reste l'entrée du
-  membre : l'onglet ne remplace rien, il centralise.
-- **« En attente de son rapport » se déduit du journal** (2026-10-01) :
-  dernier événement `sent` du membre contre `lastReportAt`, sans colonne ni
-  réglage de plus (`ExchangeStatus`, pur). Écarté : une colonne
-  `last_pack_at` sur `team_member` (migration, export et bases solo
-  concernés pour une information déjà dans le journal). Limite : le journal
-  porte l'envoi **par tâche** (`sent`) ; un paquet vide (retraits) n'en écrit
-  aucun (`recordPackSent` ne journalise rien sans tâche), il ne déclenche donc pas l'attente.
-- **Signal par la forme, jamais par la teinte** : « En attente » est un
-  `Flag` à contour et icône `Schedule` (pas `Warning` : ce n'est pas un
-  risque), comme les autres états à surveiller de l'espace Équipe.
-- **« Recevoir un rapport… » n'applique jamais un export complet**
-  (2026-10-01) : le remplacement de toutes les données reste dans Réglages →
-  Données, avec sa confirmation, loin d'un écran où l'on ne s'y attend pas.
-  Un paquet reçu par ce bouton est traité comme par « Importer » (aperçu,
-  refus `OWN_TEAM`).
-- **Le membre reste servi par l'Accueil et la visite** : rien n'est ajouté à
-  son espace Perso (pas de nouveau bouton) ; l'Accueil et la dernière étape
-  de la visite de Kairos disent où importer et renvoyer (`accueil.md`).
+### Interfaces
 
-### Impacts sur les specs existantes (reportés)
+- Repository: `preparePack`, `recordPackSent`, `exportPack`, `previewPack`, `receivePack`, `origins`,
+  `setReceivedProgress`, `detachOrigin`, `buildReport`, `previewReport`, `integrateReport`.
+- Files: `kairos-paquet-<member>-YYYYMMDD-HHMM.json`, `kairos-rapport-<member>-YYYYMMDD-HHMM.json`.
+- Strings: `exchange_*`, `hub_*`, `received_*`, `proposal_*`, `event_sent`, `event_time`, `event_note_*`.
 
-- `export-import.md` : aiguillage de « Importer » par `format`, bouton
-  « Renvoyer l'avancement… ».
-- `modele-donnees.md` : `team_member.uid`, `team_member.last_report_at`,
-  `task.reported_minutes`, `task.origin`, `task.origin_removed`.
-- `vue-jour.md` : marque des tâches reçues et retirées.
-- `temps-reel-chrono.md` / `statistiques.md` : temps rapporté compté dans le
-  temps passé des tâches d'équipe.
-- `accueil.md` : bouton « ? », page Accueil, visite guidée (onglet « Échanges »
-  de la visite de l'espace Équipe) ; `navigation-theme.md` : « ? » et écran
-  secondaire `Secondary` ; `equipe.md` : écran Équipe à deux onglets.
+### Traceability
 
-### Arbitrage du 12/10 (passe QA)
+| Req. | Code | Tests |
+|------|------|-------|
+| R1, R2 | `PackBuilder.kt::build`; `ExchangeFiles.kt::sendPack` | `PackBuilderTest`, `TeamExchangeTest`, `TeamExchangeUiTest`, `FileSlugTest` |
+| R3, R4 | `KairosRepository.kt::preparePack`, `KairosRepository.kt::recordPackSent`; `ExchangeFiles.kt::sendPack` | `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R5, R6 | `ExchangeDialogs.kt::readImportedFile`; `PackMerge.kt::plan`; `KairosRepository.kt::receivePack`; `TaskRow.kt::ReceivedMark` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R7, R8, R10 | `PackMerge.kt::plan` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R9, R11 | `PackMerge.kt::plan`; `KairosRepository.kt::detachOrigin`, `KairosRepository.kt::setReceivedProgress` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R12 to R14 | `ReportBuilder.kt::build`; `KairosRepository.kt::buildReport`; `ExchangeFiles.kt::sendReport` | `ReportBuilderTest`, `TeamExchangeCodecTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R15 to R19 | `ReportMerge.kt::plan`; `KairosRepository.kt::integrateReport`; `TimeTracking.kt::spentMinutesByTask` | `ReportMergeTest`, `ReportedTimeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R20 | `ExchangeDialogs.kt::applyExchange`; `Replace.kt::saveBackup` | `TeamExchangeUiTest` |
+| R21 to R23 | `ExchangeNote.kt`; `PackMerge.kt`; `ReportMerge.kt`; `EditTaskDialog.kt` | `ExchangeNotesTest`, `ProposalsTest`, `TeamExchangeCodecTest` |
+| R24 to R26 | `ReportBuilder.kt::proposals`; `ReportMerge.kt`; `KairosRepository.kt::integrateReport`; `EditTaskDialog.kt` | `ProposalsTest`, `TeamExchangeUiTest` |
+| R27, R28 | `ExchangeStatus.kt::of`; `ExchangeHub.kt::ExchangeHub`; `TeamMembersScreen.kt` | `ExchangeStatusTest`, `M6GuideUiTest` |
+| R29 | `TeamExchangeCodec.kt::detect`; `StorageBanner.kt::importErrorMessage` | `TeamExchangeCodecTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
 
-- Un avancement rapporté à 100 % (ou borné à 100 % depuis une valeur aberrante)
-  **ne termine pas** la tâche : l'état « fait » ne vient que du statut du rapport
-  (`ReportMerge`), jamais du pourcentage. Une tâche « En cours à 100 % » est un
-  état valide (le membre n'a pas encore clos), le manager la voit et peut la
-  terminer depuis le Suivi.
+### Decisions and pitfalls
+
+Taken with milestone E6 (2026-09-30 to 2026-10-01), unless a date says otherwise.
+
+- **A targeted merge, not a replacement**: a full import replaces everything because a general merge would make
+  duplicates that nobody can detect. Here the identities tell each task from one database to the other, and each field
+  has one owner.
+- **Owners of fields, not "the latest wins"**: the clocks of two devices cannot be compared, and a rule per field is
+  foreseeable for both people.
+- **Received tasks are personal tasks**: a member does not have to turn a manager's mode on to receive work.
+- **The same "Import" button**: no new entry in the solo interface; the file says what it is.
+- **A total of time, not the sessions**: the manager does not need the hours of their team, and the report says less
+  about the member's day.
+- **An older report is refused**: integrated after a recent one, it would take the progress back. One dated in the
+  future too: it would put `last_report_at` ahead, and every true report that follows would be refused.
+- **An origin of five fields in one text column**, not a table of origins: a received task carries all it takes to show
+  it and to address the report, without a join or orphans to clean.
+- **Two events of their own (`sent`, `time`)**, not `report` for everything: the log tells the sending, the state and
+  the time apart.
+- **A tab "Exchanges", not a sixth destination or a setting** (2026-10-01): Material 3 allows five destinations per
+  space (`navigation-theme.md`), and sending, receiving and the state of each member read together. The member sheet
+  keeps its section, and "Import" stays the member's way in.
+- **"Waiting for their report" comes from the log** (2026-10-01): a `last_pack_at` column would have meant a migration
+  and an export for what the log already says. Limit: an empty package logs nothing, so it starts no wait.
+- **"Receive a report…" never applies a full export** (2026-10-01): replacing all the data stays in Settings → Data,
+  with its confirmation.
+- **The preview is a `Dialog` with a `Surface`**, not an `AlertDialog`, which does not draw in the off-screen scene of
+  the self-test.
+- **100% does not mean done** (2026-10-12): a task "in progress at 100%" is a valid state, which the manager sees and
+  can finish.
+- **One note per side; the one received is overwritten or cleared by each exchange** (3.9.0): kept, it could show an
+  instruction that is out of date. Dated from the file: a date of entry would take one more piece of data out.
+- **The identity of a proposal is the `teamUid` of the member's task** (3.9.0): one of its own would have needed one
+  more attachment. "Later" by default, so nothing is created without a choice; the refusal stays with the manager, since
+  telling the member would take a package.
+
+### Open questions
+
+None.

@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Intégration d'un rapport côté manager (docs/spec/equipe-echanges.md § Intégration). */
+/** Intégration d'un rapport côté manager (docs/spec/equipe-echanges.md § Integration). */
 class ReportMergeTest {
     private val utc = TimeZone.UTC
     private val lea = member(1, uid = "member-lea", name = "Léa")
@@ -80,6 +80,7 @@ class ReportMergeTest {
         assertEquals(listOf(ReportChange.Started(LocalDate(2026, 10, 1), LocalDate(2026, 9, 20))), earlier.changes)
     }
 
+    /** equipe-echanges R16: only the fields of the member change. */
     @Test
     fun onlyTheMembersFieldsAreApplied() {
         val task = teamTask(10, assignee = 1, progress = 40).copy(description = "d", deadline = LocalDate(2026, 10, 9), estimatedMinutes = 60, taskType = "Dev")
@@ -119,6 +120,7 @@ class ReportMergeTest {
         assertEquals(listOf(task), plan.unchanged)
     }
 
+    /** equipe-echanges R19: a report dated more than a day in the future is refused. */
     @Test
     fun aReportFromTheFutureIsRefusedSoItNeverBlocksTheRealOnes() {
         val s = managerSnapshot(listOf(teamTask(10, assignee = 1)), listOf(lea, marc))
@@ -132,6 +134,7 @@ class ReportMergeTest {
         assertTrue(ReportMerge.plan(s, report(listOf(line("t10", progress = 90)), at = Instant.parse("2026-12-24T12:00:00Z")), utc).accepted)
     }
 
+    /** equipe-echanges R19: a report not later than the last one is refused. */
     @Test
     fun anOlderOrEqualReportIsRefused() {
         val last = Instant.parse("2026-09-28T10:00:00Z")
@@ -144,6 +147,7 @@ class ReportMergeTest {
         assertTrue(ReportMerge.plan(s, report(listOf(line("t10", progress = 90)), at = Instant.parse("2026-09-28T10:00:01Z")), utc).accepted)
     }
 
+    /** equipe-echanges R19: a report for another team is refused. */
     @Test
     fun aReportForAnotherTeamIsRefused() {
         val s = snapshot(teamTask(10, assignee = 1))
@@ -154,12 +158,14 @@ class ReportMergeTest {
         assertEquals(ReportRefusal.WRONG_TEAM, ReportMerge.plan(KairosSnapshot(settings = Settings()), report(), utc).refusal)
     }
 
+    /** equipe-echanges R19: a report from a member whose record is gone is refused. */
     @Test
     fun anUnknownMemberIsRefused() {
         val plan = ReportMerge.plan(snapshot(teamTask(10, assignee = 1)), report(member = "member-inconnu"), utc)
         assertEquals(ReportRefusal.UNKNOWN_MEMBER, plan.refusal)
     }
 
+    /** equipe-echanges R18: the progress of a reassigned task is integrated and flagged. */
     @Test
     fun aReassignedTaskIsIntegratedAndFlagged() {
         val s = snapshot(teamTask(10, assignee = 2, progress = 0), teamTask(11, assignee = null))
@@ -172,6 +178,7 @@ class ReportMergeTest {
         assertEquals(2L, plan.updates.first().after.assigneeId)
     }
 
+    /** equipe-echanges R18: a task deleted since is ignored and listed. */
     @Test
     fun anUnknownTaskIsIgnoredAndListed() {
         val plan = ReportMerge.plan(snapshot(teamTask(10, assignee = 1)), report(listOf(line("disparue", progress = 50), line("t10", progress = 10))), utc)
@@ -186,6 +193,7 @@ class ReportMergeTest {
         assertEquals(IgnoredReason.UNKNOWN_TASK, plan.ignored.single().reason)
     }
 
+    /** equipe-echanges R18: the report of an archived member is integrated with a warning. */
     @Test
     fun anArchivedMemberIsIntegratedWithAWarning() {
         val s = managerSnapshot(listOf(teamTask(10, assignee = 1, progress = 0)), listOf(member(1, uid = "member-lea", archived = true)))
@@ -223,6 +231,7 @@ class ReportMergeTest {
         )
     }
 
+    /** equipe-echanges R13: reported twice, a subtask is created once. */
     @Test
     fun aSubtaskReportedTwiceIsNotCreatedTwice() {
         val known = teamTask(20, uid = "s1", assignee = 1, parentId = 10)
@@ -237,6 +246,7 @@ class ReportMergeTest {
         assertEquals(100, done.updates.single().after.progressPercent)
     }
 
+    /** equipe-echanges R17: the total of a report replaces the previous one. */
     @Test
     fun theReportedTimeIsATotalThatReplacesThePreviousOne() {
         val first = ReportMerge.plan(snapshot(teamTask(10, assignee = 1)), report(listOf(line("t10", spent = 360))), utc).updates.single().after

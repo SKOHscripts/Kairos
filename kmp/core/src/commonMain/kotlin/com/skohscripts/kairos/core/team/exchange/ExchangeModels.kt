@@ -72,7 +72,7 @@ data class ReportTask(
 data class ReportSubtask(val uid: String, val parentUid: String, val title: String, val status: TaskStatus = TaskStatus.TODO)
 
 /**
- * Tâche proposée par le membre au manager (docs/spec/equipe-echanges.md § Propositions, issue #121) : [uid] = `teamUid` de sa
+ * Tâche proposée par le membre au manager (docs/spec/equipe-echanges.md § Proposals, issue #121) : [uid] = `teamUid` de sa
  * tâche personnelle, stable ; seulement le titre, la description, la durée estimée et le type (jamais ses champs privés).
  */
 data class ReportProposal(

@@ -19,13 +19,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Réception d'un paquet côté membre (docs/spec/equipe-echanges.md § Réception). */
+/** Réception d'un paquet côté membre (docs/spec/equipe-echanges.md § Reception). */
 class PackMergeTest {
     private val now = Instant.parse("2026-10-01T09:00:00Z")
 
     private fun plan(tasks: List<Task>, pack: TeamPack, deps: List<com.skohscripts.kairos.core.model.TaskDependency> = emptyList(), settings: Settings = Settings()) =
         PackMerge.plan(KairosSnapshot(tasks = tasks, dependencies = deps, settings = settings), pack, now)
 
+    /** equipe-echanges R6: a received task is a personal task that keeps where it comes from. */
     @Test
     fun receivingCreatesPersonalTasksMarkedWithTheirOrigin() {
         val p = pack(
@@ -75,6 +76,7 @@ class PackMergeTest {
         assertEquals(100, t.progressPercent)
     }
 
+    /** equipe-echanges R8: the same package a second time changes nothing. */
     @Test
     fun receivingTheSamePackTwiceChangesNothing() {
         val p = pack(listOf(packTask("a"), packTask("b", parent = "a")), deps = listOf(PackDependency("b", "a")))
@@ -90,6 +92,7 @@ class PackMergeTest {
         assertTrue(second.isNoop)
     }
 
+    /** equipe-echanges R7: a later package replaces the fields of the manager and keeps those of the member. */
     @Test
     fun anUpdateOverwritesTheManagersFieldsAndKeepsTheMembers() {
         val mine = received(5, "a", title = "Ancien titre").copy(
@@ -128,6 +131,7 @@ class PackMergeTest {
         assertEquals(mine.updatedAt, after.updatedAt)
     }
 
+    /** equipe-echanges R9: a task missing from the package is marked, never deleted. */
     @Test
     fun removedTasksAreFlaggedNotDeleted() {
         val tasks = listOf(received(1, "a"), received(2, "b"), personal(3))
@@ -191,6 +195,7 @@ class PackMergeTest {
         assertEquals(1L, u.after.parentId)
     }
 
+    /** equipe-echanges R10: the package of the team managed here is refused. */
     @Test
     fun ownTeamPackIsRefused() {
         val settings = Settings(team = TeamSettings(enabled = true, identity = ExchangeFixtures.TEAM_UID))
@@ -202,6 +207,7 @@ class PackMergeTest {
 
     // --- Dépendances ---------------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R7: the dependencies of the package replace the previous ones, not those of the member. */
     @Test
     fun theDependenciesOfThePackReplaceThoseBetweenReceivedTasksAndKeepTheMembers() {
         val tasks = listOf(received(1, "a"), received(2, "b"), received(3, "c"), personal(4))
@@ -241,6 +247,7 @@ class PackMergeTest {
 
     // --- Informations ----------------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R2: such a blocker is shown to the member and creates nothing. */
     @Test
     fun externalBlockersAreReadOnlyInformationOfThePlan() {
         val p = pack(listOf(packTask("a")), external = listOf(ExternalBlocker("a", "API v2", "Marc"), ExternalBlocker("nope", "x", null)))

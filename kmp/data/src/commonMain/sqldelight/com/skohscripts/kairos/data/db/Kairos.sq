@@ -52,7 +52,7 @@ CREATE TABLE task (
     -- (« instant␟auteur␟texte », NULL = aucune). Même ordre que 9.sqm.
     note_out TEXT NOT NULL DEFAULT '',
     note_in TEXT,
-    -- Tâche proposée au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Propositions) : sa clé ; NULL = non.
+    -- Tâche proposée au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Proposals) : sa clé ; NULL = non.
     proposed_to TEXT,
     -- Habitude (docs/spec/habitudes.md) : date de déclaration (instant, NULL = pas une habitude) et phrase « Après… », recopiées
     -- d'occurrence en occurrence ; réponse 1 à 7 à la question d'automatisme posée à la coche de cette occurrence. Même ordre que 16.sqm.

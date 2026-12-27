@@ -1832,7 +1832,7 @@ class KairosRepository(
     }
 
     /**
-     * Décisions du manager sur les propositions `NEW` du rapport (docs/spec/equipe-echanges.md § Propositions) : « Ajouter »
+     * Décisions du manager sur les propositions `NEW` du rapport (docs/spec/equipe-echanges.md § Proposals) : « Ajouter »
      * crée la tâche d'équipe au backlog avec l'identité de la proposition (événement `created`, source `report`) ; « Refuser »
      * retient l'identité dans `TeamSettings.rejectedProposals`. Sans décision, rien.
      */
@@ -1860,7 +1860,7 @@ class KairosRepository(
 
     /**
      * Côté membre : la proposition de [task] au manager de l'équipe [originKey] (`null` : retirée), docs/spec/equipe-echanges.md
-     * § Propositions. Seulement une tâche personnelle, sans origine ni mère ; une identité (`teamUid`) lui est posée si elle n'en a
+     * § Proposals. Seulement une tâche personnelle, sans origine ni mère ; une identité (`teamUid`) lui est posée si elle n'en a
      * pas : celle de la proposition, que le paquet suivant rattachera.
      */
     @OptIn(ExperimentalUuidApi::class)
@@ -2864,7 +2864,7 @@ data class TaskEdit(
      * `null` = inchangée.
      */
     val noteOut: String? = null,
-    /** Proposition au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Propositions) ; `null` = inchangée. */
+    /** Proposition au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Proposals) ; `null` = inchangée. */
     val proposal: ProposalChange? = null,
     /** Habitude de la série (docs/spec/habitudes.md) : déclarée ou retirée, avec sa phrase « Après… » ; `null` = inchangée. */
     val habit: HabitChange? = null,

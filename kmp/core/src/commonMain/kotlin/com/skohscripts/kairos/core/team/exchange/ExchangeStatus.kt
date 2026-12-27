@@ -8,7 +8,7 @@ import kotlin.time.Instant
 
 /**
  * Où en est l'échange de fichiers avec un membre, vu du manager (onglet « Échanges »,
- * docs/spec/equipe-echanges.md § Onglet « Échanges »).
+ * docs/spec/equipe-echanges.md § Exchanges tab).
  *
  * [lastPackAt] : instant du dernier paquet envoyé à ce membre (`null` = jamais) ;
  * [lastReportAt] : celui du dernier rapport intégré ; [awaitingReport] : un paquet est

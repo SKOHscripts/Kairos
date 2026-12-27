@@ -20,6 +20,7 @@ class PackBuilderTest {
 
     private fun build(snapshot: KairosSnapshot, memberId: Long = 1) = PackBuilder.build(snapshot, memberId, "pack-1", stamp)
 
+    /** equipe-echanges R1: the package holds the open team tasks of the member and their open subtasks. */
     @Test
     fun theMembersOpenTeamTasksAndTheirSubtasksAreSent() {
         val tasks = listOf(
@@ -49,6 +50,7 @@ class PackBuilderTest {
         assertEquals(PackMember("member-1", "Léa"), pack.member)
     }
 
+    /** equipe-echanges R1: the dependencies of the package are those between two of its tasks. */
     @Test
     fun dependenciesStayBetweenTheTasksOfThePack() {
         val tasks = listOf(teamTask(10, assignee = 1), teamTask(11, assignee = 1), teamTask(15, assignee = 1, status = TaskStatus.DONE))
@@ -59,6 +61,7 @@ class PackBuilderTest {
         assertTrue(pack.externalBlockers.isEmpty())
     }
 
+    /** equipe-echanges R2: a blocker outside the package is named with who holds it. */
     @Test
     fun aBlockerHeldByAnotherMemberIsAnExternalBlocker() {
         val tasks = listOf(

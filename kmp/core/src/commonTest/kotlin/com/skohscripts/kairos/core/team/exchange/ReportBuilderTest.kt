@@ -49,6 +49,7 @@ class ReportBuilderTest {
         assertNull(build(KairosSnapshot(tasks = listOf(received(1, "a", removed = true)))))
     }
 
+    /** equipe-echanges R12: the time spent is one total, sessions and time entered by hand. */
     @Test
     fun spentTimeIsTheTotalOfSessionsAndManualTime() {
         val task = received(1, "a").copy(manualTimeSpentMinutes = 30)
@@ -64,6 +65,7 @@ class ReportBuilderTest {
         assertEquals(60 + 45 + 60 + 30, build(snapshot)!!.tasks.single().spentMinutes)
     }
 
+    /** equipe-echanges R12: the report holds the status, the progress and the start date of the member. */
     @Test
     fun stateProgressAndStartAreTheMembers() {
         val snapshot = KairosSnapshot(
@@ -90,6 +92,7 @@ class ReportBuilderTest {
         assertEquals(TaskStatus.TODO, byUid.getValue("idle").status)
     }
 
+    /** equipe-echanges R13: the subtasks that the member created under a received task are reported. */
     @Test
     fun newSubtasksAreTheMembersOwnUnderAReceivedTask() {
         val snapshot = KairosSnapshot(
@@ -117,6 +120,7 @@ class ReportBuilderTest {
         assertEquals(listOf(6L), ReportBuilder.subtasksNeedingUid(snapshot, "team-1").map { it.id })
     }
 
+    /** equipe-echanges R14: the report is built from the received tasks alone. */
     @Test
     fun nothingPersonalLeavesTheMembersBase() {
         val snapshot = KairosSnapshot(

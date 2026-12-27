@@ -42,7 +42,7 @@ data class UpdatedReceivedTask(
 }
 
 /**
- * Plan de réception d'un paquet, côté membre (docs/spec/equipe-echanges.md § Réception) : ce que
+ * Plan de réception d'un paquet, côté membre (docs/spec/equipe-echanges.md § Reception) : ce que
  * `KairosRepository.receivePack` écrira, en une transaction. Sert aussi d'aperçu (« Recevoir 7 tâches de Corentin ? »).
  *
  * - [created] : nouvelles tâches ; [updated] : tâches reçues réécrites (champs du manager seulement) ;
@@ -84,7 +84,7 @@ data class PackMergePlan(
 }
 
 /**
- * Fusion d'un paquet dans la base d'un membre (docs/spec/equipe-echanges.md § Réception). Pur.
+ * Fusion d'un paquet dans la base d'un membre (docs/spec/equipe-echanges.md § Reception). Pur.
  *
  * Chaque champ a **un seul propriétaire** : le manager (titre, description, priorité, points, catégorie, échéance,
  * durée estimée, dépendances du paquet) ou le membre (statut, avancement, temps passé, sessions, heure fixe, date

@@ -72,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.skohscripts.kairos.ui.theme.KairosOutlinedCard
 
 /**
- * Onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md § Onglet « Échanges ») : tout ce qui concerne
+ * Onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md § Exchanges tab) : tout ce qui concerne
  * les fichiers entre le manager et ses membres au même endroit. De haut en bas : les quatre étapes du partage, le
  * bouton « Recevoir un rapport… » (même aperçu et même sauvegarde préalable que « Importer » des Réglages), puis une
  * carte par membre actif (hors « moi ») avec la date de son dernier paquet et de son dernier rapport, le signal

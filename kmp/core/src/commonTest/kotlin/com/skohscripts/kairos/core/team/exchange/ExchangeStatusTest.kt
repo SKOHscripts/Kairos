@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** État d'échange par membre (docs/spec/equipe-echanges.md § Onglet « Échanges »). */
+/** État d'échange par membre (docs/spec/equipe-echanges.md § Exchanges tab). */
 class ExchangeStatusTest {
     private fun event(id: Long, memberId: Long?, at: Instant, kind: TeamEventKind = TeamEventKind.SENT) =
         TeamEvent(id, taskId = 100 + id, taskTitle = "T$id", memberId = memberId, kind = kind, source = TeamEventSource.MANUAL, at = at)
@@ -26,6 +26,7 @@ class ExchangeStatusTest {
         assertFalse(status.awaitingReport)
     }
 
+    /** equipe-echanges R27: a package sent and no report since: the report is awaited. */
     @Test
     fun aPackWithoutReportIsAwaitingOne() {
         val status = ExchangeStatus.of(listOf(member(1)), listOf(event(1, 1, stamp), event(2, 1, later))).single()
@@ -39,6 +40,7 @@ class ExchangeStatusTest {
         assertFalse(ExchangeStatus.of(listOf(reported), listOf(event(1, 1, stamp))).single().awaitingReport)
     }
 
+    /** equipe-echanges R27: a new package after the report starts a new wait. */
     @Test
     fun aNewerPackReopensTheWait() {
         val reported = member(1, lastReportAt = stamp)
