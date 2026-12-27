@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.12.0](https://github.com/SKOHscripts/Kairos/compare/v4.11.0...v4.12.0) (2026-12-27)
+
+
+### Features
+
+* **ui:** soften the text of the Cadran style, the ink of the suite [[#389](https://github.com/SKOHscripts/Kairos/issues/389)] ([4bc6239](https://github.com/SKOHscripts/Kairos/commit/4bc6239dd86ee86275b17c59daaa9eb88e81082d))
+
+
+### Bug fixes
+
+* **desktop:** keep the data when the .msi is updated or removed [[#395](https://github.com/SKOHscripts/Kairos/issues/395)] ([2711134](https://github.com/SKOHscripts/Kairos/commit/271113487c5d559c172ddf84a2cd0c4c2e103181))
+
+
+### Specs and documentation
+
+* **site:** say where the data is and how to update on Windows [[#395](https://github.com/SKOHscripts/Kairos/issues/395)] ([e90f829](https://github.com/SKOHscripts/Kairos/commit/e90f829b9fe5e9b94bb8f76c18ef3e270297fe5a))
+
+
+### CI
+
+* **release:** run the workflows on actions that use Node.js 24 [[#388](https://github.com/SKOHscripts/Kairos/issues/388)] ([f1fe374](https://github.com/SKOHscripts/Kairos/commit/f1fe374cdf4b7f199179e426157ca6cd8606be4f))
+
 ## [4.11.0](https://github.com/SKOHscripts/Kairos/compare/v4.10.0...v4.11.0) (2026-12-24)
 
 
