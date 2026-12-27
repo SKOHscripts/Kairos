@@ -5,7 +5,7 @@ Files covered: `packaging/windows/keep-data.ps1`, `kmp/desktopApp/build.gradle.k
 the built `.msi`), `kmp/tools/validate_identity.py` (frozen names), `.github/workflows/windows-data.yml`. Tests:
 `packaging/windows/test-data.ps1`, on a Windows machine of GitHub Actions; `kmp/tools/test_validate_identity.py`._
 
-Status: implemented on 2026-12-27, for 4.12.0. Ticket: #395, whose rest is under § Out of scope / deferred.
+Status: R1 to R6 implemented on 2026-12-27, for 4.12.0; R7 and R8 specified the same day, not implemented. Ticket: #395.
 
 ## 1. Business need
 
@@ -36,6 +36,12 @@ Whoever installs Kairos on Windows with the `.msi`, in their own account and wit
 - **R5.** When the installer puts Kairos on a machine, the program goes to `%LOCALAPPDATA%\Kairos-app` and nothing goes to
   the data folder, `%LOCALAPPDATA%\Kairos`.
 - **R6.** When the correction does not recognise the installer that jpackage wrote, the build fails and no `.msi` comes out.
+- **R7.** When the Microsoft Store version or a portable copy starts on Windows, a version up to 4.11.0 that the `.msi`
+  left on the machine becomes harmless: removing it afterwards keeps every file of the data folder as it was, byte for
+  byte, and only its program leaves.
+- **R8.** When Kairos cannot make it harmless, it says so: in the diagnostic log, and, if the program of an old version
+  is in the data folder, in a banner above every screen: "An older Kairos is still installed on this computer: removing
+  it would delete your tasks. Before you remove it, install the .msi of version 4.12.0 or later over it."
 
 ### Business rules and data
 
@@ -43,21 +49,38 @@ Whoever installs Kairos on Windows with the `.msi`, in their own account and wit
   `data-location.txt`. They do not move: the Microsoft Store version and the portable copies use the same folder.
 - The folder of the program and the registry key that the correction deletes are frozen (`distribution.md` § Identité de
   l'app): an installer that changed them would no longer protect the data.
+- To make the old versions harmless, the Microsoft Store version and the portable copies remove one named value of the
+  registry, under each version up to 4.11.0: the one by which it finds the folder to empty. They remove no key, no other
+  value, and nothing that belongs to a corrected version or to another program.
 
 ### Errors and edge cases
 
 - **Kairos is open during the update**: the data stay. Windows puts the new version, whose shortcuts work at once, and asks
   for a restart of the machine to delete the files of the old program that were in use (code 3010).
-- **The update fails in an account without administrator rights**, the case of nearly everybody: Windows Installer puts the
-  files of the previous version back, but cannot write in the registry of the machine, so that version is no longer among the
-  installed applications. Started again, the installer works and keeps the data; it no longer knows the previous version, and
-  leaves its program (`app`, `runtime`, `Kairos.exe`) in the data folder, where it can be deleted by hand.
+- **The update fails in an account without administrator rights**, the case of nearly everybody: Windows Installer puts
+  the files of the previous version back, but cannot write in the registry of the machine, so that version is no longer
+  among the installed applications. Started again, the installer works and keeps the data; it no longer knows the
+  previous version, and leaves its program (`app`, `runtime`, `Kairos.exe`) in the data folder, where it can be deleted
+  by hand. If the new version is removed one day, most of its own program stays too, in `Kairos-app` (233 files of 238),
+  since Windows still counts the old version among the users of these files. It can be deleted by hand as well.
 - **The installer is stopped half way**: the data stay. Started again, it finishes.
 - **The registry key cannot be deleted**: Windows refuses the update (code 1603) and the previous version stays.
 - **An installer up to 4.11.0 is put over a corrected version**: the data stay, but they are in danger again until a
   corrected version replaces it.
-- **An old version is removed first, or replaced by another one up to 4.11.0**: the data are deleted. Nothing published
-  later can prevent it; the installation page and the notes of the version say so.
+- **An old version is replaced by another one up to 4.11.0, or removed first**, before 4.12.0 or later was installed
+  over it and before R7 made it harmless: the data are deleted. Nothing published later can prevent it; the installation
+  page and the notes of the version say so.
+- **An old version made harmless by R7 is repaired, or installed again**: it notes its folder again, and the next start
+  of the Microsoft Store version or of the portable copy makes it harmless again.
+- **The old version is open when the Microsoft Store version or the portable copy starts**: only one Kairos opens at a
+  time, so the window of the old version comes to the front and the other one stops, but not before it has made the old
+  version harmless. Nothing says whether that worked, since the window and the log are those of the old version: the
+  next start does it again, and says it (R8).
+- **Kairos is closed before it is done**, one or two seconds after the tasks appear: the next start does it.
+- **Windows refuses to remove the value, or a policy forbids `reg.exe`**: R8. If the program of an old version is not in
+  the data folder, only the log says it: Kairos then cannot tell whether there is an old version, and nearly everybody
+  who read the banner would look for one that they do not have. A portable copy unzipped into the data folder has its
+  own marker, and is not taken for an old version.
 - **The program of a version up to 4.11.0 was put in another folder**: the data stay, and so does that program, since the old
   version has forgotten where it is. It can be deleted by hand.
 - **Kairos was pinned to the taskbar**: the pin holds the path of the old program, and has to be made again. The shortcuts of
@@ -91,6 +114,16 @@ the machine, an administrator, then in an account without rights (`packaging/win
 - R5: "machine neuve".
 - R6: "installeur inattendu": an installer already corrected is refused (code 1). The frozen names:
   `kmp/tools/test_validate_identity.py::ValidateIdentityTest::test_the_windows_program_stays_out_of_the_data_folder`.
+- R7: "copie portable", beside 3.0.0, in both accounts, and "version du Microsoft Store", beside 4.11.0, in the
+  administrator account only, since registering a package without its signature takes a setting of the machine. The
+  version of the branch is opened once. The registry, read from outside Kairos, has then lost the value of each of the
+  two old versions noted in it, and nothing else, the same value of a corrected version included. The old version is
+  removed: the data are identical file by file, and nothing else is left in their folder. The Microsoft Store version,
+  opened again, finds the same tasks; removed in its turn, it leaves the data as they are. Before all this, it is
+  started while 4.11.0 is open: the log only shows 4.11.0, and the value is gone all the same (the test then puts it
+  back).
+- R8: "copie portable", opened first when Windows refuses to remove the value: the log says so, and the registry is as
+  before.
 - Seen failing first, on 2026-12-27: the installer before the correction loses 8 files of 8 from each of the four versions
   (run 52127386997), and a corrected installer that still emptied its folder loses them when that folder is the one of the
   data (run 52132280183).
@@ -102,9 +135,6 @@ the machine, an administrator, then in an account without rights (`packaging/win
 
 ### Out of scope / deferred
 
-- **An old `.msi` left beside the Microsoft Store version or a portable copy**: removing it still deletes the data that both
-  share. The way out is to install the corrected `.msi` over it, then to remove that one. Making the old one harmless from the
-  Store version and from the portable copies is the rest of #395.
 - The betas called "Kairos Preview", up to 4.1: their program had its own folder, so their removal deletes no data.
 
 ## 2. Technical solution
@@ -136,11 +166,13 @@ the machine, an administrator, then in an account without rights (`packaging/win
 - **Gradle**: `installationPath = "Kairos-app"` (jpackage `--install-dir`, R5). Every task that writes a `.msi` then runs the
   script on it, so the release, the test build and a build on one's own machine give the same installer, and their
   workflows have nothing to do.
-- **CI**: `windows-data.yml` builds the installer twice, as the version of the branch and as 99.0.0, and gives both to
-  `test-data.ps1`, then to `test-data-standard.ps1`, which runs the same cases in an account that it creates. One Windows
-  job, on a pull request that changes what makes the installer: `packaging/windows/`, the Gradle build of the desktop
-  application, the version number, the versions of the tools, the data folder, or the workflow. When it fails, the journals
-  of Windows Installer are kept 7 days.
+- **CI**: `windows-data.yml` builds the installer twice, as the version of the branch and as 99.0.0, and, as the release
+  does, the portable copy and the folder of the Microsoft Store package. It gives them to `test-data.ps1`, then to
+  `test-data-standard.ps1`, which runs the same cases in an account that it creates. One Windows job, on a pull request
+  that changes what makes the installer or what disarms an old one: `packaging/windows/`, the manifest of the Microsoft
+  Store and `make_msix.py`, the Gradle build of the desktop application, the version number, the versions of the tools,
+  the data folder, the start of the application, `OldInstaller`, what runs its commands, what recognises a portable
+  copy, or the workflow. When it fails, the journals of Windows Installer are kept 7 days.
 
 ### Data model and migrations
 
@@ -149,9 +181,11 @@ None: the data do not move.
 ### Interfaces
 
 - `keep-data.ps1 -Msi <file>`, for Windows PowerShell 5.1: corrects the file in place; code 1 and a message otherwise.
-- `test-data.ps1 -Msi <file> -Next <file> [-From <versions>]`, for PowerShell 7: refuses to run outside GitHub Actions,
-  since it empties the data folder between two cases.
-- `test-data-standard.ps1 -Msi <file> -Next <file>`: the same, in an account without administrator rights that it creates.
+- `test-data.ps1 -Msi <file> -Next <file> -Portable <folder> [-Store <folder>] [-From <versions>]`, for PowerShell 7:
+  refuses to run outside GitHub Actions, since it empties the data folder between two cases. `-Store` is the folder that
+  `make_msix.py` writes; without it, the case of the Microsoft Store version is not run.
+- `test-data-standard.ps1 -Msi <file> -Next <file> -Portable <folder>`: the same, in an account without administrator
+  rights that it creates.
 
 ### Traceability
 
