@@ -5,7 +5,7 @@ Files covered: `packaging/windows/keep-data.ps1`, `kmp/desktopApp/build.gradle.k
 the built `.msi`), `kmp/tools/validate_identity.py` (frozen names), `.github/workflows/windows-data.yml`. Tests:
 `packaging/windows/test-data.ps1`, on a Windows machine of GitHub Actions; `kmp/tools/test_validate_identity.py`._
 
-Status: specified on 2026-12-27, not implemented. Ticket: #395.
+Status: implemented on 2026-12-27, for 4.12.0. Ticket: #395, whose rest is under § Out of scope / deferred.
 
 ## 1. Business need
 

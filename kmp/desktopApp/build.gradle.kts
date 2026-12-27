@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 
 // desktopApp : application de bureau Windows / Linux / macOS (JVM), installeurs
 // jpackage et image portable (docs/spec/distribution.md § Bureau).
@@ -68,6 +69,8 @@ compose.desktop {
                 // Identifiant de mise à niveau FIXE par produit : chaque version
                 // remplace la précédente au lieu de s'installer à côté.
                 upgradeUuid = "5b0e2d7c-8a41-4f6b-b3c9-1e7d6a2f4c08"
+                // À côté des données (%LOCALAPPDATA%\Kairos), jamais dedans : docs/spec/windows-data.md.
+                installationPath = "Kairos-app"
             }
             linux {
                 iconFile.set(project.file("icons/kairos.png"))
@@ -91,6 +94,24 @@ compose.desktop {
         }
         buildTypes.release.proguard {
             isEnabled = false
+        }
+    }
+}
+
+// Le .msi que jpackage écrit effacerait les données en remplaçant une version publiée : corrigé aussitôt, partout où il se
+// construit (docs/spec/windows-data.md).
+interface Commands {
+    @get:Inject
+    val exec: ExecOperations
+}
+val commands = objects.newInstance<Commands>()
+val keepData = rootProject.file("../packaging/windows/keep-data.ps1")
+tasks.withType<AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Msi) {
+        inputs.file(keepData)
+        doLast {
+            val msi = destinationDir.get().asFile.listFiles().orEmpty().single { it.extension == "msi" }
+            commands.exec.exec { commandLine("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", keepData.path, "-Msi", msi.path) }
         }
     }
 }
