@@ -31,6 +31,17 @@ class ValidateIdentityTest(unittest.TestCase):
         self.assertIn("paquet Linux", errors[0])
         self.assertIn("anciens noms", errors[1])
 
+    def test_the_windows_program_stays_out_of_the_data_folder(self):
+        """windows-data R5, R6: the program back in the data folder, or a correction that misses the published versions, is caught."""
+        gradle = self.root / vi.DESKTOP / "build.gradle.kts"
+        gradle.write_text(gradle.read_text(encoding="utf-8").replace('installationPath = "Kairos-app"', 'installationPath = "Kairos"'), encoding="utf-8")
+        script = self.root / "packaging/windows/keep-data.ps1"
+        script.write_text(script.read_text(encoding="utf-8").replace("Corentin Michel", "Kairos"), encoding="utf-8")
+        errors = vi.check(self.root)
+        self.assertEqual(2, len(errors))
+        self.assertIn("dossier du programme", errors[0])
+        self.assertIn("clé de registre", errors[1])
+
 
 if __name__ == "__main__":
     unittest.main()

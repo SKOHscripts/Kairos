@@ -10,7 +10,8 @@ publié sur chaque cible. Fichiers couverts : `kmp/gradle.properties`
 `.github/workflows/kmp-release.yml` et `.github/workflows/pages.yml` (sa
 partie version web). Les services de fichiers et de sauvegarde de chaque plateforme
 sont décrits par `export-import.md` ; F-Droid, fiches Fastlane et
-page de téléchargement par `publication.md`._
+page de téléchargement par `publication.md` ; ce qui garde les données quand le `.msi` se met à jour ou se
+retire (`packaging/windows/`, `windows-data.yml`), par `windows-data.md`._
 
 État : **jalon M7** (`3.0.0`, bascule : version de référence du dépôt).
 
@@ -72,11 +73,14 @@ remplacer ; une version stable s'installe par-dessus la précédente.
   après un redémarrage), voir `temps-reel-chrono.md`.
 - **Bureau** : un installeur par OS (`.msi`, `.deb`, `.dmg`), qui n'exige pas
   de droits administrateur sous Windows, et un **zip portable** par OS : on
-  dézippe, on lance, rien n'est installé.
+  dézippe, on lance, rien n'est installé. Mettre à jour ou retirer le `.msi` garde les données depuis la 4.12.0 ;
+  jusqu'à la 4.11.0, il les effaçait (`windows-data.md`).
 - **Microsoft Store** (#215, décision du propriétaire du 2026-11-25) : Kairos s'y installe sous le nom réservé
   **« Kairos Planner »** (« Kairos » était pris), sans avertissement SmartScreen et sans droits administrateur. Le Store
   le met à jour : Kairos ne cherche alors pas lui-même de nouvelle version. Il lit et écrit **les mêmes données** que
-  l'installeur `.msi` (même dossier), et une désinstallation ne les efface pas. Seules les versions finales vont au Store.
+  l'installeur `.msi` (même dossier), et une désinstallation ne les efface pas. Mais un `.msi` jusqu'à la 4.11.0 resté à côté
+  les efface quand on le retire : installer d'abord la 4.12.0 par-dessus (`windows-data.md`). Seules les versions finales vont
+  au Store.
 - **Arch Linux** (4.0.0, choix du propriétaire du 2026-11-02) : un paquet AUR **`kairos-bin`**
   (`yay -S kairos-bin`, ou tout assistant AUR), qui reprend le `.deb` de la release. Kairos apparaît dans le menu des
   applications et se lance par la commande `kairos`. Chaque version stable arrive par `yay -Syu` peu après son tag,
@@ -375,6 +379,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
 | Nom de l'app (bureau, `appName` de `desktopApp/build.gradle.kts` et `Main.kt`) | `Kairos` | nom de l'image et du lanceur, icône `lib/Kairos.png`, raccourcis portables (`kairos.desktop`, `Kairos.lnk`) |
 | Paquet Linux (`.deb`) | `kairos` | le nouveau paquet s'installe à côté de l'ancien |
 | Upgrade code Windows (`.msi`) | `5b0e2d7c-8a41-4f6b-b3c9-1e7d6a2f4c08` | le `.msi` s'installe à côté au lieu de remplacer |
+| Dossier du programme Windows (`.msi`, `installationPath`) | `%LOCALAPPDATA%\Kairos-app` | dans le dossier des données, un retrait les effacerait (`windows-data.md`) |
+| Clé de registre des `.msi` publiés (`packaging/windows/keep-data.ps1`) | `HKCU\Software\Corentin Michel\Kairos` | remplacer une version jusqu'à la 4.11.0 effacerait de nouveau les données |
 | Bundle macOS | `com.skohscripts.kairos` | deuxième application, réglages système à part |
 | `applicationId` Android | `com.skohscripts.kairos` | deuxième app, données à part, F-Droid perd le suivi |
 | Nom Android (`app_name`) | `Kairos` | nom affiché |
@@ -475,7 +481,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
 - **Dossier de données** : `--data-dir=` puis `KAIROS_DATA_DIR` s'ils sont
   donnés, puis le dossier choisi dans les Réglages (`bureau-avance.md`, 3.9.0),
   sinon la racine Kairos de `platformdirs` + `v3` :
-  - Windows : `%LOCALAPPDATA%\Kairos\v3` ;
+  - Windows : `%LOCALAPPDATA%\Kairos\v3` (le programme du `.msi` est à côté, dans `%LOCALAPPDATA%\Kairos-app`, depuis la
+    4.12.0 : `windows-data.md`) ;
   - macOS : `~/Library/Application Support/Kairos/v3` ;
   - Linux : `$XDG_DATA_HOME/Kairos/v3`, par défaut `~/.local/share/Kairos/v3`.
 - **Instance unique** : `FileChannel.tryLock` sur `instance.lock` (libéré par
@@ -531,7 +538,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
     4.1 : finale `X.Y.Z`, préversion produit distinct `Kairos Preview` (`kairos-preview`, `….preview`, autre
     `upgradeUuid`) en `1.0.<versionCode>` ;
   - Windows : installation **par utilisateur** (`perUserInstall`, sans droit
-    administrateur), raccourci et menu ; `upgradeUuid` fixe par produit ;
+    administrateur) dans `%LOCALAPPDATA%\Kairos-app` (`installationPath`), raccourci et menu ; `upgradeUuid` fixe par
+    produit ; chaque `.msi` est corrigé dès qu'il est écrit, pour garder les données (`windows-data.md`) ;
   - icônes `desktopApp/icons/kairos.{ico,png,icns}` (`tools/make_app_icons.py`) ;
   - ProGuard désactivé.
 
@@ -835,6 +843,9 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   en retard sur son `main`, décision 0003 de SKOHscripts/wip ; depuis le 2026-12-15, #329, `suite.json` à la racine,
   `{"compatible": {"hermes": "*"}}` tant que Kairos ne dépend pas de HERMES, validé par
   `wip/tools/versions.py suite --tool kairos`, décision 0005 de SKOHscripts/wip) et `version` (§ Version attendue).
+- `windows-data.yml` (« Kairos Windows », 2026-12-27, #395 ; PR qui change ce qui fait l'installeur Windows, numéro de version
+  compris, et lancement manuel) : construit le `.msi`, lui fait remplacer des versions publiées puis le retire, et échoue dès
+  qu'un fichier des données manque ou change (`windows-data.md`).
 - `labels.yml` (« Kairos labels », chaque lundi et à la demande, 2026-12-14, #312) : applique les labels communs de la
   suite (`wip/.github/labels.json`, à l'épingle) avec le script apply_labels.py du sous-module `wip` et le `GITHUB_TOKEN` du dépôt
   (`issues: write`) ; crée ou met à jour, ne supprime jamais (les labels de domaine restent).

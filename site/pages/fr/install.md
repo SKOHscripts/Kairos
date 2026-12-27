@@ -9,7 +9,7 @@ bon fichier pour ton système. Tous les fichiers, et leurs sommes de contrôle
 |---|---|---|
 | Android 8 ou plus récent | `Kairos-android.apk`, ou [F-Droid](https://f-droid.org/packages/com.skohscripts.kairos/) | Le même APK signé que sur F-Droid : on passera de l’un à l’autre sans désinstaller. |
 | Windows 10 ou 11 | [Microsoft Store](https://apps.microsoft.com/detail/9MX45HFZ42TF) (« Kairos Planner ») | Signé par Microsoft, sans avertissement SmartScreen, mis à jour par le Store. Mêmes données que le `.msi`. |
-| Windows 10 ou 11 | `Kairos-windows-x64.msi` | Installation pour l’utilisateur courant, sans droit administrateur. |
+| Windows 10 ou 11 | `Kairos-windows-x64.msi` | Installation pour l’utilisateur courant, sans droit administrateur. Tu viens de la 4.11.0 ou d’une plus ancienne : [lis ceci d’abord](#tes-données). |
 | Windows, poste verrouillé | `Kairos-windows-x64-portable.zip` | Dézipper, lancer `Kairos.exe` : rien n’est installé. Kairos propose ses raccourcis (menu Démarrer, Bureau). |
 | Linux (x86-64) | `Kairos-linux-x64.deb`, ou `Kairos-linux-x64-portable.tar.gz` | Version portable : Kairos propose de s’ajouter au menu des applications, avec son icône. |
 | Arch Linux (x86-64) | [AUR `kairos-bin`](https://aur.archlinux.org/packages/kairos-bin) : `yay -S kairos-bin` | Mis à jour par ton gestionnaire de paquets (`yay -Syu`), comme le reste du système. |
@@ -38,6 +38,30 @@ le bureau, Kairos vérifie toutes les 6 heures s’il existe une nouvelle versio
 et l’annonce dans un bandeau (« Télécharger » ouvre sa page) ; réglage dans
 Réglages → Général → Mises à jour. Installé depuis l’AUR, Kairos laisse ce soin à ton
 gestionnaire de paquets et ne vérifie jamais lui-même. La version web en ligne est toujours la dernière ; sur ton propre serveur, c’est celle de l’image que tu lances.
+
+## Tes données
+
+Sur le bureau, tes tâches et leurs sauvegardes ont leur propre dossier :
+
+- **Windows** : `%LOCALAPPDATA%\Kairos`, le même pour le `.msi`, la version du
+  Microsoft Store et la copie portable ;
+- **macOS** : `~/Library/Application Support/Kairos` ;
+- **Linux** : `~/.local/share/Kairos`.
+
+Mettre Kairos à jour ou le retirer n’y touche pas. Réglages → Données montre ce
+dossier et permet d’en choisir un autre.
+
+**Windows, depuis la 4.11.0 ou une version plus ancienne.** Jusqu’à la 4.11.0,
+mettre à jour ou retirer le `.msi` effaçait ce dossier, et tes tâches avec.
+Depuis la 4.12.0, le programme est ailleurs, dans
+`%LOCALAPPDATA%\Kairos-app`, et tes tâches restent. Installe la 4.12.0 ou une
+plus récente **par-dessus** ta version, et :
+
+- ne retire jamais l’ancienne version avant, même si tu utilises maintenant
+  celle du Microsoft Store ou une copie portable : installe le nouveau `.msi`
+  par-dessus, puis retire-le si tu veux ;
+- ne réinstalle pas la 4.11.0 ni une plus ancienne ;
+- si Kairos était épinglé à la barre des tâches, épingle-le de nouveau.
 
 ## Ton propre serveur (Docker)
 

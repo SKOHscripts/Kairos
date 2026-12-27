@@ -1,0 +1,213 @@
+# L'installeur Windows garde les données (docs/spec/windows-data.md) : installe pour de vrai des versions publiées, les met
+# à jour vers l'installeur de la branche, le retire, et compare chaque fichier avant et après. Vide le dossier des données
+# entre deux cas : machine de CI seulement.
+param(
+    # L'installeur de la branche, et le même construit sous un numéro plus grand.
+    [Parameter(Mandatory)][string]$Msi,
+    [Parameter(Mandatory)][string]$Next,
+    # Les deux dernières versions d'avant la correction, la plus téléchargée, la première.
+    [string[]]$From = @('4.11.0', '4.10.0', '4.6.1', '3.0.0')
+)
+$ErrorActionPreference = 'Stop'
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Ce test efface les données de Kairos : machine de CI seulement.' }
+
+$data = "$env:LOCALAPPDATA\Kairos"
+$app = "$env:LOCALAPPDATA\Kairos-app"
+$journal = "$data\v3\diagnostics.log"
+$work = "$env:RUNNER_TEMP\windows-data"
+$seed = "$work\seed"
+$program = @{}
+$failures = [Collections.Generic.List[string]]::new()
+New-Item -ItemType Directory -Force "$work\logs" | Out-Null
+
+function Confirm-That([bool]$ok, [string]$what) {
+    Write-Host "$($ok ? 'ok   ' : 'ÉCHEC') $what"
+    if (-not $ok) { $failures.Add("$case, $what") }
+}
+
+# « /qr » passe par la préparation des pages de l'installeur, comme un double-clic, sans attendre qu'on y réponde.
+function Invoke-Msi([string]$verb, [string]$file, [int]$expected, [string]$step, [string]$options = '/qn') {
+    $arguments = "/$verb `"$file`" $options /norestart /l*v `"$work\logs\$case, $step.log`""
+    $code = (Start-Process msiexec.exe $arguments -Wait -PassThru).ExitCode
+    Confirm-That ($code -eq $expected) "$step : code $code (attendu : $expected)"
+}
+
+# Chaque fichier d'un dossier, par son chemin relatif, et son empreinte ; sauf ceux dont le chemin répond à $except.
+function Get-Files([string]$folder, [string]$except = '^$') {
+    $files = @{}
+    if (Test-Path $folder -PathType Container) {
+        foreach ($file in Get-ChildItem $folder -Recurse -File -Force) {
+            $path = $file.FullName.Substring($folder.Length + 1)
+            if ($path -notmatch $except) { $files[$path] = (Get-FileHash $file.FullName).Hash }
+        }
+    }
+    $files
+}
+
+function Confirm-Same([hashtable]$before, [hashtable]$after, [string]$what) {
+    $lost = @($before.Keys | Where-Object { -not $after.ContainsKey($_) } | Sort-Object)
+    $changed = @($before.Keys | Where-Object { $after.ContainsKey($_) -and $after[$_] -ne $before[$_] } | Sort-Object)
+    $added = @($after.Keys | Where-Object { -not $before.ContainsKey($_) } | Sort-Object)
+    $same = $before.Count -gt 0 -and $lost.Count + $changed.Count + $added.Count -eq 0
+    $detail = $same ? 'identiques' : "$($lost.Count) perdus, $($changed.Count) changés, $($added.Count) en trop : $($lost + $changed + $added | Select-Object -First 8 | Join-String -Separator ', ')"
+    Confirm-That $same "$what : $($before.Count) fichiers, $detail"
+}
+
+function Get-Installed {
+    $keys = foreach ($hive in 'HKCU:', 'HKLM:') { Get-ChildItem "$hive\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue }
+    $keys | Where-Object { $_.GetValue('DisplayName') -eq 'Kairos' } | Select-Object -ExpandProperty PSChildName -Unique
+}
+
+# Ce qu'ouvrent les raccourcis du menu Démarrer et du Bureau.
+function Get-Shortcuts {
+    $shell = New-Object -ComObject WScript.Shell
+    $targets = foreach ($link in "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Kairos\Kairos.lnk", "$env:USERPROFILE\Desktop\Kairos.lnk") {
+        if (Test-Path $link) { $shell.CreateShortcut($link).TargetPath } else { 'absent' }
+    }
+    $targets -join ' | '
+}
+
+# Ouvre Kairos, attend dans son journal que la base soit ouverte, ferme sa fenêtre, et rend les lignes de cette ouverture.
+function Start-Kairos([string]$exe) {
+    $seen = @(Get-Content $journal -ErrorAction SilentlyContinue).Count
+    Start-Process $exe
+    foreach ($second in 1..120) {
+        Start-Sleep 1
+        $lines = @(Get-Content $journal -ErrorAction SilentlyContinue | Select-Object -Skip $seen)
+        if ($lines -match 'db\.open') { break }
+    }
+    Start-Sleep 5
+    Get-Process Kairos -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [void]$_.CloseMainWindow() }
+    Get-Process Kairos -ErrorAction SilentlyContinue | Wait-Process -Timeout 30 -ErrorAction SilentlyContinue
+    Get-Process Kairos -ErrorAction SilentlyContinue | Stop-Process -Force
+    $lines -join ' | '
+}
+
+# Les données d'une personne, dans le dossier où une version publiée vient de s'installer : écrites par elle, puis recopiées.
+function New-Data {
+    if (Test-Path $seed) { Copy-Item "$seed\*" $data -Recurse; return }
+    New-Item -ItemType Directory "$data\v3\backups", "$data\secrets\exemple" | Out-Null
+    Set-Content "$data\v3\diagnostics.on" 'on'
+    Write-Host (Start-Kairos "$data\Kairos.exe")
+    if (-not (Test-Path "$data\v3\kairos.db")) { throw 'Kairos n''a pas créé sa base.' }
+    Set-Content "$data\v3\backups\exemple.json" '{}'
+    Set-Content "$data\secrets\exemple\secrets.bin" 'exemple'
+    # Un dossier choisi dans les Réglages (bureau-avance.md) : ici le même, l'ouverture suivante dira « folder=chosen ».
+    Set-Content "$data\data-location.txt" "$data\v3"
+    New-Item -ItemType Directory $seed | Out-Null
+    Get-ChildItem $data | Where-Object Name -notin 'Kairos.exe', 'app', 'runtime' | Copy-Item -Destination $seed -Recurse
+}
+
+# Installe $file : les données $kept ne changent pas, le programme est complet et seul, et ouvre la même base.
+function Confirm-Install([string]$file, [hashtable]$kept, [string]$step) {
+    Invoke-Msi i $file 0 $step '/qr'
+    Confirm-Same $kept (Get-Files $data) "$step, données"
+    Confirm-Same $program[$file] (Get-Files $app) "$step, programme"
+    Confirm-That (@(Get-Installed).Count -eq 1) "$step, une seule version installée"
+    $links = Get-Shortcuts
+    Confirm-That ($links -eq "$app\Kairos.exe | $app\Kairos.exe") "$step, raccourcis : $links"
+    $opened = Start-Kairos "$app\Kairos.exe"
+    Confirm-That ($opened -match 'folder=chosen' -and $opened -match 'db\.open schema') "$step, même base : $opened"
+}
+
+# Un cas part d'une machine sans Kairos ; une erreur l'arrête, pas les suivants.
+function Test-Case([string]$name, [scriptblock]$steps) {
+    $script:case = $name
+    Write-Host "::group::$name"
+    try {
+        foreach ($product in @(Get-Installed)) { Start-Process msiexec.exe "/x $product /qn /norestart" -Wait }
+        Remove-Item $data, $app -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item 'HKCU:\Software\Corentin Michel\Kairos' -Recurse -ErrorAction SilentlyContinue
+        & $steps
+    } catch { Confirm-That $false "arrêt : $_" }
+    Write-Host '::endgroup::'
+}
+
+# windows-data R5 : le programme a son dossier, celui des données n'est pas touché.
+foreach ($file in $Msi, $Next) {
+    Test-Case "machine neuve, $(Split-Path $file -Leaf)" {
+        Invoke-Msi i $file 0 'installation'
+        $program[$file] = Get-Files $app
+        Confirm-That ($program[$file].ContainsKey('Kairos.exe')) "programme dans Kairos-app, $($program[$file].Count) fichiers"
+        Confirm-That (-not (Test-Path $data)) 'rien dans le dossier des données'
+    }
+}
+
+foreach ($version in $From) {
+    Test-Case "depuis la $version" {
+        $old = "$work\Kairos-$version.msi"
+        curl.exe -sSfL --retry 3 -o $old "https://github.com/SKOHscripts/Kairos/releases/download/v$version/Kairos-windows-x64.msi"
+        if ($LASTEXITCODE) { throw "téléchargement de la $version" }
+        Invoke-Msi i $old 0 'installation'
+        New-Data
+        # windows-data R1 : mise à jour depuis une version publiée.
+        Confirm-Install $Msi (Get-Files $seed) 'mise à jour'
+        Confirm-That (-not (Test-Path "$data\app") -and -not (Test-Path "$data\runtime")) 'mise à jour, ancien programme retiré'
+        # windows-data R3 : retrait.
+        $kept = Get-Files $data
+        Invoke-Msi x $Msi 0 'retrait'
+        Confirm-Same $kept (Get-Files $data) 'retrait, données'
+        Confirm-That (-not (Test-Path $app)) 'retrait, programme retiré'
+    }
+}
+
+# windows-data R4 : d'une version corrigée à une plus récente, puis à une plus ancienne, dans le même dossier.
+Test-Case 'entre versions corrigées' {
+    Invoke-Msi i $Msi 0 'installation'
+    Copy-Item $seed $data -Recurse
+    Confirm-Install $Next (Get-Files $data) 'version suivante'
+    Confirm-Install $Msi (Get-Files $data) 'retour'
+    # windows-data R3 : réparation, retrait, nouvelle installation.
+    $kept = Get-Files $data
+    Invoke-Msi f $Msi 0 'réparation'
+    Confirm-Same $kept (Get-Files $data) 'réparation, données'
+    Confirm-Same $program[$Msi] (Get-Files $app) 'réparation, programme'
+    Invoke-Msi x $Msi 0 'retrait'
+    Confirm-Install $Msi $kept 'nouvelle installation'
+}
+
+# windows-data R3, R4 : l'installeur laisse choisir son dossier ; même de celui des données, seul le programme s'en va.
+Test-Case 'programme dans le dossier des données' {
+    $chosen = "/qn INSTALLDIR=`"$data`""
+    Invoke-Msi i $Msi 0 'installation' $chosen
+    Confirm-That (Test-Path "$data\Kairos.exe") 'programme dans le dossier choisi'
+    Copy-Item "$seed\*" $data -Recurse
+    Invoke-Msi x $Msi 0 'retrait'
+    Confirm-Same (Get-Files $seed) (Get-Files $data) 'retrait, données'
+    Invoke-Msi i $Msi 0 'nouvelle installation' $chosen
+    Invoke-Msi i $Next 0 'version suivante'
+    Confirm-Same (Get-Files $seed) (Get-Files $data) 'version suivante, données'
+}
+
+# windows-data R6 : un installeur qui n'est pas celui que la correction attend (ici, un installeur déjà corrigé) est refusé.
+Test-Case 'installeur inattendu' {
+    Copy-Item $Msi "$work\inattendu.msi"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\keep-data.ps1" -Msi "$work\inattendu.msi" *>&1 | Write-Host
+    Confirm-That ($LASTEXITCODE -eq 1) "correction refusée, code $LASTEXITCODE (attendu : 1)"
+}
+
+# windows-data R2 : un fichier qui porte le nom du dossier du programme fait échouer la mise à jour. En dernier : dans un compte
+# sans droits, Windows ne remet pas tout ce qu'il savait de la version d'avant, et la suite en porterait la trace.
+Test-Case 'mise à jour en échec' {
+    Invoke-Msi i "$work\Kairos-$($From[0]).msi" 0 'installation'
+    New-Data
+    $before = Get-Files $data
+    $links = Get-Shortcuts
+    Set-Content $app 'obstacle'
+    Invoke-Msi i $Msi 1603 'mise à jour'
+    Remove-Item $app
+    Confirm-Same $before (Get-Files $data) 'ancien programme et données'
+    Confirm-That ((Get-Shortcuts) -eq $links) "raccourcis : $links"
+    Write-Host "Version d'avant dans les applications installées : $(@(Get-Installed).Count -eq 1)"
+    $opened = Start-Kairos "$data\Kairos.exe"
+    Confirm-That ($opened -match 'db\.open schema') "version d'avant, même base : $opened"
+    $kept = Get-Files $data '^(app|runtime)\\|^Kairos\.exe$'
+    Invoke-Msi i $Msi 0 'nouvel essai'
+    Confirm-Same $kept (Get-Files $data '^(app|runtime)\\|^Kairos\.exe$') 'nouvel essai, données'
+    Invoke-Msi x $Msi 0 'retrait'
+    Confirm-Same $kept (Get-Files $data '^(app|runtime)\\|^Kairos\.exe$') 'retrait, données'
+}
+
+$failures | ForEach-Object { Write-Host "::error::$_" }
+Write-Host "$($failures.Count) échec(s)."
+exit [int]($failures.Count -gt 0)
