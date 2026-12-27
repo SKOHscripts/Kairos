@@ -8,7 +8,7 @@ in the [GitHub releases](https://github.com/SKOHscripts/Kairos/releases).
 |---|---|---|
 | Android 8 or later | `Kairos-android.apk`, or [F-Droid](https://f-droid.org/packages/com.skohscripts.kairos/) | The same signed APK as on F-Droid: you can switch from one to the other without uninstalling. |
 | Windows 10 or 11 | [Microsoft Store](https://apps.microsoft.com/detail/9MX45HFZ42TF) ("Kairos Planner") | Signed by Microsoft, no SmartScreen warning, updated by the Store. Same data as the `.msi`. |
-| Windows 10 or 11 | `Kairos-windows-x64.msi` | Per-user install, no administrator rights needed. |
+| Windows 10 or 11 | `Kairos-windows-x64.msi` | Per-user install, no administrator rights needed. Coming from 4.11.0 or older: [read this first](#your-data). |
 | Windows, locked-down PC | `Kairos-windows-x64-portable.zip` | Unzip, run `Kairos.exe`: nothing is installed. Kairos offers to add its shortcuts (Start menu, Desktop). |
 | Linux (x86-64) | `Kairos-linux-x64.deb`, or `Kairos-linux-x64-portable.tar.gz` | Portable version: Kairos offers to add itself to the applications menu, with its icon. |
 | Arch Linux (x86-64) | [AUR `kairos-bin`](https://aur.archlinux.org/packages/kairos-bin): `yay -S kairos-bin` | Updated by your package manager (`yay -Syu`), like the rest of the system. |
@@ -35,6 +35,29 @@ checks every 6 hours for a new version and announces it in a banner
 ("Download" opens its page); setting in Settings → General → Updates. Installed from the AUR,
 Kairos leaves this to your package manager and never checks itself. The online web version is
 always the latest; on your own server, it is the version of the image you run.
+
+## Your data
+
+On the desktop, your tasks and their backups are in a folder of their own:
+
+- **Windows**: `%LOCALAPPDATA%\Kairos`, the same for the `.msi`, the Microsoft
+  Store version and the portable copy;
+- **macOS**: `~/Library/Application Support/Kairos`;
+- **Linux**: `~/.local/share/Kairos`.
+
+Updating or removing Kairos leaves it alone. Settings → Data shows this folder
+and lets you choose another one.
+
+**Windows, coming from 4.11.0 or older.** Up to 4.11.0, updating or removing
+the `.msi` deleted this folder, and your tasks with it. Since 4.12.0, the
+program is elsewhere, in `%LOCALAPPDATA%\Kairos-app`, and your tasks stay.
+Install 4.12.0 or later **over** your version, and:
+
+- never remove the old version first, even if you now use the Microsoft Store
+  version or a portable copy: install the new `.msi` over it, then remove it if
+  you want;
+- do not install 4.11.0 or older again;
+- if Kairos was pinned to the taskbar, pin it again.
 
 ## Your own server (Docker)
 
