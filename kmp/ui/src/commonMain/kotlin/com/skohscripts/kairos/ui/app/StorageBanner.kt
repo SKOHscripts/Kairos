@@ -48,6 +48,7 @@ import com.skohscripts.kairos.ui.generated.resources.sync_too_new
 import com.skohscripts.kairos.ui.generated.resources.sync_unreadable
 import com.skohscripts.kairos.ui.generated.resources.linked_write_failed
 import com.skohscripts.kairos.ui.generated.resources.linked_retry
+import com.skohscripts.kairos.ui.generated.resources.old_installer_banner
 import com.skohscripts.kairos.ui.generated.resources.web_authorize
 import com.skohscripts.kairos.ui.generated.resources.web_link_create
 import com.skohscripts.kairos.ui.generated.resources.web_link_open
@@ -61,6 +62,7 @@ import com.skohscripts.kairos.ui.generated.resources.web_storage_refused
 import com.skohscripts.kairos.ui.generated.resources.web_unsupported
 import com.skohscripts.kairos.ui.icons.KairosIcons
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -240,6 +242,24 @@ fun InsecurePageBanner(services: AppServices, modifier: Modifier = Modifier) {
         LinkedFileState.StorageRefused -> Res.string.web_storage_refused
         else -> return
     }
+    DataLossBanner(message, modifier)
+}
+
+/** Le bandeau d'un ancien `.msi` est affiché : aucun conseil ne vient par-dessus (docs/spec/conseils.md). */
+@Composable
+fun oldInstallerBannerVisible(services: AppServices): Boolean = services.oldInstaller?.collectAsState()?.value == true
+
+/**
+ * Windows, un `.msi` d'avant la 4.12.0 que Kairos n'a pas pu rendre inoffensif (docs/spec/windows-data.md R8) : le retirer
+ * effacerait les tâches. Au-dessus de chaque destination, tant que c'est vrai ; le texte dit quoi faire d'abord.
+ */
+@Composable
+fun OldInstallerBanner(services: AppServices) {
+    if (oldInstallerBannerVisible(services)) DataLossBanner(Res.string.old_installer_banner)
+}
+
+@Composable
+private fun DataLossBanner(message: StringResource, modifier: Modifier = Modifier) {
     Surface(color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer, modifier = modifier.fillMaxWidth()) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),

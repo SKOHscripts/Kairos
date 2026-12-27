@@ -27,7 +27,8 @@ internal fun interface SecretProcessRunner {
     fun run(command: List<String>, input: String): SecretProcessResult?
 }
 
-private object SystemSecretProcessRunner : SecretProcessRunner {
+/** Lit la réponse une fois le processus fini : plus longue que le tube (4 Ko sous Windows), elle le bloque, et il est arrêté au bout de 10 s. */
+internal object SystemSecretProcessRunner : SecretProcessRunner {
     override fun run(command: List<String>, input: String): SecretProcessResult? = runCatching {
         val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         try {

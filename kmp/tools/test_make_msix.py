@@ -40,6 +40,12 @@ class MakeMsixTest(unittest.TestCase):
             mm.msix_version("4.6")
         self.assertTrue(mm.msix_version(mm.version_name()).endswith(".0"))
 
+    def test_what_kairos_removes_from_the_registry_is_removed_for_the_old_installer_too(self):
+        """windows-data R7: the package writes in the real registry, not in a copy of its own."""
+        mm.build(self.image, self.out, "4.6.0")
+        package = ET.parse(self.out / "AppxManifest.xml").getroot()
+        self.assertEqual("disabled", package.findtext("m:Properties/desktop6:RegistryWriteVirtualization", namespaces=NS))
+
     def test_the_layout_holds_the_image_the_manifest_the_logos_and_the_managed_marker(self):
         mm.build(self.image, self.out, "4.6.0")
         self.assertTrue((self.out / "Kairos.exe").is_file())

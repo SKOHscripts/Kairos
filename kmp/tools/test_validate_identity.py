@@ -42,6 +42,15 @@ class ValidateIdentityTest(unittest.TestCase):
         self.assertIn("dossier du programme", errors[0])
         self.assertIn("clé de registre", errors[1])
 
+    def test_only_the_value_of_the_published_installers_is_removed(self):
+        """windows-data R7: another key or another value in what removes it from the registry is caught."""
+        code = self.root / vi.KOTLIN / "OldInstaller.kt"
+        code.write_text(code.read_text(encoding="utf-8").replace("Michel\\Kairos", "Michel\\Kairos-app").replace("RM_RF", "RM_"), encoding="utf-8")
+        errors = vi.check(self.root)
+        self.assertEqual(2, len(errors))
+        self.assertIn("clé de registre", errors[0])
+        self.assertIn("valeur de registre", errors[1])
+
 
 if __name__ == "__main__":
     unittest.main()

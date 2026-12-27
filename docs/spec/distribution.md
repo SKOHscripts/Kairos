@@ -78,9 +78,9 @@ remplacer ; une version stable s'installe par-dessus la précédente.
 - **Microsoft Store** (#215, décision du propriétaire du 2026-11-25) : Kairos s'y installe sous le nom réservé
   **« Kairos Planner »** (« Kairos » était pris), sans avertissement SmartScreen et sans droits administrateur. Le Store
   le met à jour : Kairos ne cherche alors pas lui-même de nouvelle version. Il lit et écrit **les mêmes données** que
-  l'installeur `.msi` (même dossier), et une désinstallation ne les efface pas. Mais un `.msi` jusqu'à la 4.11.0 resté à côté
-  les efface quand on le retire : installer d'abord la 4.12.0 par-dessus (`windows-data.md`). Seules les versions finales vont
-  au Store.
+  l'installeur `.msi` (même dossier), et une désinstallation ne les efface pas. Un `.msi` jusqu'à la 4.11.0 resté à côté les
+  effacerait quand on le retire : la version du Store, comme une copie portable, le rend inoffensif en s'ouvrant
+  (`windows-data.md`). Seules les versions finales vont au Store.
 - **Arch Linux** (4.0.0, choix du propriétaire du 2026-11-02) : un paquet AUR **`kairos-bin`**
   (`yay -S kairos-bin`, ou tout assistant AUR), qui reprend le `.deb` de la release. Kairos apparaît dans le menu des
   applications et se lance par la commande `kairos`. Chaque version stable arrive par `yay -Syu` peu après son tag,
@@ -380,7 +380,8 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
 | Paquet Linux (`.deb`) | `kairos` | le nouveau paquet s'installe à côté de l'ancien |
 | Upgrade code Windows (`.msi`) | `5b0e2d7c-8a41-4f6b-b3c9-1e7d6a2f4c08` | le `.msi` s'installe à côté au lieu de remplacer |
 | Dossier du programme Windows (`.msi`, `installationPath`) | `%LOCALAPPDATA%\Kairos-app` | dans le dossier des données, un retrait les effacerait (`windows-data.md`) |
-| Clé de registre des `.msi` publiés (`packaging/windows/keep-data.ps1`) | `HKCU\Software\Corentin Michel\Kairos` | remplacer une version jusqu'à la 4.11.0 effacerait de nouveau les données |
+| Clé de registre des `.msi` publiés (`packaging/windows/keep-data.ps1`, `OldInstaller.KEY`) | `HKCU\Software\Corentin Michel\Kairos` | remplacer une version jusqu'à la 4.11.0, ou la retirer à côté de la version du Store ou d'une copie portable, effacerait de nouveau les données |
+| Valeur, sous cette clé, qui donne le dossier à vider (`OldInstaller.VALUE`) | `RM_RF48431AECBD69377EA800D62616352F20` | la version du Store et les copies portables retireraient autre chose, ou rien |
 | Bundle macOS | `com.skohscripts.kairos` | deuxième application, réglages système à part |
 | `applicationId` Android | `com.skohscripts.kairos` | deuxième app, données à part, F-Droid perd le suivi |
 | Nom Android (`app_name`) | `Kairos` | nom affiché |
@@ -466,11 +467,12 @@ propriétaire du 2026-11-17, après le passage de « Kairos Preview » à « Kai
   1. dossier de données (`DataDirectory.resolve`) ;
   2. journal de crash (`CrashLog.install`) ;
   3. `--self-test[=dossier]` : auto-test puis sortie ;
-  4. instance unique (`SingleInstance.acquire`), sinon sortie immédiate ;
-  5. copie portable (`PortableCopy.detect`) et classe de fenêtre X11
-     (`WindowClass.apply`), voir `raccourci-portable.md` ; installation tenue par un gestionnaire de paquets
+  4. copie portable (`PortableCopy.detect`, `raccourci-portable.md`) ou installation tenue par un gestionnaire de paquets
      (`SystemPackage.detect`, § Paquet Arch Linux) ;
-  6. fenêtre 1200 × 800 dp (minimum 360 × 480 px), titre `Kairos` (beta comprise depuis la 4.2.0), icône = logo,
+  5. instance unique (`SingleInstance.acquire`), sinon sortie, une fois rendu inoffensif l'ancien `.msi`, peut-être celui qui
+     est ouvert (`OldInstaller`, `windows-data.md`) ; la seule instance ouverte le fait en arrière-plan, la base ouverte ;
+  6. classe de fenêtre X11 (`WindowClass.apply`, `raccourci-portable.md`) ;
+  7. fenêtre 1200 × 800 dp (minimum 360 × 480 px), titre `Kairos` (beta comprise depuis la 4.2.0), icône = logo,
      contenu `KairosApp(Platform.DESKTOP) { DesktopServices.open(dataDir, …,
      portable) }`.
 - macOS : l'`Info.plist` porte `NSMicrophoneUsageDescription` (« Kairos uses the microphone only to record the voice notes
@@ -627,8 +629,10 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
   - **écritures du système de fichiers non virtualisées** (`desktop6:FileSystemWriteVirtualization` à `disabled`,
     capacité restreinte `unvirtualizedResources`, choix A du propriétaire du 2026-11-25) : Kairos écrit dans le vrai
     `%LOCALAPPDATA%\Kairos` (`DataDirectory`), comme le `.msi`. Sans cela, Windows redirige ces écritures vers un dossier
-    privé au paquet, invisible pour le `.msi` et effacé à la désinstallation. Le registre reste virtualisé (Kairos n'y
-    écrit pas) ;
+    privé au paquet, invisible pour le `.msi` et effacé à la désinstallation ;
+  - **registre non virtualisé** (`desktop6:RegistryWriteVirtualization` à `disabled`, même capacité, accepté par le
+    propriétaire, #395) : Kairos n'y écrit rien, mais en retire la valeur par laquelle un `.msi` jusqu'à la 4.11.0 efface
+    les données (`windows-data.md` R7). Virtualisée, elle ne disparaîtrait que pour lui ;
   - Windows 10 1903 (`10.0.18362.0`) au minimum, version minimale de `unvirtualizedResources` ; testé jusqu'à
     `10.0.26100.0` ;
   - six langues déclarées (`en-US` d'abord, `fr-FR`, `es-ES`, `de-DE`, `ru-RU`, `it-IT`) : Partner Center n'ouvre une
@@ -673,6 +677,10 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
      delete it. ») ; politique de confidentialité `https://skohscripts.github.io/Kairos/en/privacy/`
      (`publication.md`) ; fiches en anglais et en français, captures de bureau `packaging/msix/screenshots/<langue>/`
      (`publication.md` § Captures), classification par âge.
+  3. Avant le premier tag final dont le manifeste porte `RegistryWriteVirtualization` : publier une soumission qui ajoute à
+     la justification de `unvirtualizedResources` « It also removes one registry value left by its old MSI installer, which
+     would otherwise delete the user's data when that installer is removed. ». La soumission automatique reprend les
+     réponses de la dernière publiée et remplace un brouillon : y préparer la phrase ne suffit pas.
 - **Soumission automatique** (job `store` de `kmp-release.yml`, 2026-12-01) : sur un **tag final** (jamais une beta), après
   `release`, sur `windows-latest`, et **seulement si** les quatre secrets existent (`STORE_READY`, comme `AUR_READY`) :
   `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Il télécharge l'artefact

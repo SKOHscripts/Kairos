@@ -55,7 +55,9 @@ Install 4.12.0 or later **over** your version, and:
 
 - never remove the old version first, even if you now use the Microsoft Store
   version or a portable copy: install the new `.msi` over it, then remove it if
-  you want;
+  you want. If that Store version or portable copy is later than 4.12.0, closing
+  the old version and leaving the new one open for a minute is enough, unless a
+  banner says that the old version is still there;
 - do not install 4.11.0 or older again;
 - if Kairos was pinned to the taskbar, pin it again.
 

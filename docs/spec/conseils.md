@@ -45,8 +45,8 @@ Réglages (horaires, rappels, récapitulatif du jour, fichier lié).
      d'ouverture), ou à un retour sur l'Accueil s'il n'a pas pu apparaître avant.
 3. **Jamais** : pendant qu'un chrono tourne, dans la démonstration, pendant une visite, un chapitre du guide ou un
    accompagnement (première tâche, tâche récurrente, Réglages pas à pas, première tâche d'équipe), par-dessus un autre
-   dialogue, ni pendant qu'un bandeau de la coquille est affiché (mise à jour, raccourci, estimations qui changent) :
-   **une seule sollicitation à la fois**. Ni dans un écran secondaire (Réglages, liste des fonctionnalités).
+   dialogue, ni pendant qu'un bandeau de la coquille est affiché (mise à jour, raccourci, estimations qui changent, ancien
+   `.msi`) : **une seule sollicitation à la fois**. Ni dans un écran secondaire (Réglages, liste des fonctionnalités).
    Une condition qui manque reporte le conseil au moment suivant (arrivée sur l'Accueil) ; elle ne le consomme pas.
 4. **Priorité** quand plusieurs conseils sont dus : la sûreté des données, puis les statistiques, les réglages, les
    fonctionnalités ; dans un groupe, l'ordre des tableaux ci-dessous.
@@ -217,8 +217,9 @@ rien n'est retenu) ; `guide` est déjà dans `SyncScope.LOCAL_SETTINGS` (propre 
   montré** et le passe à la coquille (état `tip`) ; au plus une fois par lancement (`rememberSaveable`). `quiet` (dans
   `AppShell`) : ni écran secondaire, ni aide, visite, chapitre, hub, avis, dialogue GTD, carte seule, première tâche
   d'équipe (coach ou dialogue de fin), revue des estimations, accompagnement de la première tâche demandé, visite des
-  Réglages, conseil déjà ouvert, bandeau (`updateBannerVisible`, `shortcutBannerVisible`, estimations qui changent), ni
-  séance ouverte (`TimeTracking.runningSession`). Une condition qui tombe relance l'attente au retour.
+  Réglages, conseil déjà ouvert, bandeau (`updateBannerVisible`, `shortcutBannerVisible`, `oldInstallerBannerVisible`,
+  estimations qui changent), ni séance ouverte (`TimeTracking.runningSession`). Une condition qui tombe relance l'attente
+  au retour.
 - Faits de plateforme (`TipWatcher`) : plateforme (`LocalPlatform`), thème effectif lu sur la surface du schéma
   (luminance < 0,5 : sombre), fichier lié (`linkedStorage` dans un autre état que `NotLinked` ou `Unsupported`),
   `calendarImport = true` (l'import d'un `.ics` existe partout), `AppServices.widgets?.placed()` (Android :

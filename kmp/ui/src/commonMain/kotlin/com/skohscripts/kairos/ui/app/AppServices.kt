@@ -3,6 +3,7 @@ package com.skohscripts.kairos.ui.app
 import androidx.compose.ui.graphics.ImageBitmap
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.ui.team.forecast.TeamUiState
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Clock
 
 /**
@@ -90,6 +91,11 @@ class AppServices(
      * « Mini-fenêtre » dans « En ce moment », ni réglage.
      */
     val miniTimer: MiniTimerService? = null,
+    /**
+     * Version du Microsoft Store et copies portables de Windows (docs/spec/windows-data.md) : vrai quand un `.msi` d'avant la 4.12.0
+     * est encore là, qu'il effacerait les données si on le retirait, et que Kairos n'a pas pu l'en empêcher. `null` ailleurs.
+     */
+    val oldInstaller: StateFlow<Boolean>? = null,
 )
 
 /** La mini-fenêtre du chrono, toujours au premier plan (bureau, docs/spec/chrono-visible.md). */

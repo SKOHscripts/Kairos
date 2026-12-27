@@ -56,6 +56,8 @@ object DesktopServices {
         managed: Boolean = false,
         /** Mini-fenêtre du chrono (docs/spec/chrono-visible.md) : posée par la fenêtre principale ; `null` pour l'auto-test. */
         miniTimer: MiniTimerService? = null,
+        /** Version du Microsoft Store ou copie portable de Windows : `.msi` d'avant la 4.12.0 à rendre inoffensif (docs/spec/windows-data.md). */
+        oldInstaller: OldInstaller? = null,
     ): AppServices = withContext(Dispatchers.IO) {
         dataDir.mkdirs()
         val url = if (inMemory) JdbcSqliteDriver.IN_MEMORY else "jdbc:sqlite:${File(dataDir, DATABASE_FILE).absolutePath}"
@@ -92,6 +94,8 @@ object DesktopServices {
                 ConnectionWatcher(it.sync, scope, now = { clock.now() }).start()
             }
         }
+        // En arrière-plan lui aussi : il lance `reg.exe`.
+        oldInstaller?.let { scope.launch { it.disarm() } }
         AppServices(
             repository = repository,
             files = DialogFiles,
@@ -127,6 +131,7 @@ object DesktopServices {
             // de la machine qui les rend.
             voice = if (inMemory) null else DesktopVoice,
             miniTimer = miniTimer,
+            oldInstaller = oldInstaller?.dangerous,
         )
     }
 

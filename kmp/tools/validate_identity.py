@@ -29,6 +29,8 @@ IDENTITY: list[tuple[str, str, str, str]] = [
     # Ce qui garde les données lors d'une mise à jour ou d'un retrait (docs/spec/windows-data.md).
     (f"{DESKTOP}/build.gradle.kts", r'installationPath = "([^"]*)"', "Kairos-app", "dossier du programme (.msi)"),
     ("packaging/windows/keep-data.ps1", r"^\$key = '([^']*)'", r"Software\Corentin Michel\Kairos", "clé de registre des .msi publiés"),
+    (f"{KOTLIN}/OldInstaller.kt", r'KEY = """HKCU\\([^"]*)"""', r"Software\Corentin Michel\Kairos", "clé de registre des .msi publiés (à côté)"),
+    (f"{KOTLIN}/OldInstaller.kt", r'VALUE = "([^"]*)"', "RM_RF48431AECBD69377EA800D62616352F20", "valeur de registre des .msi publiés"),
     (f"{DESKTOP}/build.gradle.kts", r'bundleID = "([^"]*)"', "com.skohscripts.kairos", "bundle macOS"),
     ("kmp/androidApp/build.gradle.kts", r'applicationId = "([^"]*)"', "com.skohscripts.kairos", "applicationId Android"),
     ("kmp/androidApp/build.gradle.kts", r'resValue\("string", "app_name", "([^"]*)"\)', "Kairos", "nom Android"),

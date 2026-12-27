@@ -22,6 +22,8 @@
     <Logo>Assets\StoreLogo.png</Logo>
     <!-- Mêmes données que le .msi, gardées à la désinstallation : écritures dans le vrai %LOCALAPPDATA%\Kairos. -->
     <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Kairos en retire la valeur par laquelle un ancien .msi efface les données (docs/spec/windows-data.md). -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
   </Properties>
   <Dependencies>
     <!-- 1903 : version minimale de unvirtualizedResources. -->
