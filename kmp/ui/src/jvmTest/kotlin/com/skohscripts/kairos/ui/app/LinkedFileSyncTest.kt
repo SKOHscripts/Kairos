@@ -3,6 +3,7 @@ package com.skohscripts.kairos.ui.app
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Note
+import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.data.ExportCodec
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.data.KairosStore
@@ -256,6 +257,19 @@ class LinkedFileSyncTest {
         a.note("pendant")
         a.sync.flush()
         assertEquals(nested, disk.files.getValue(path))
+    }
+
+    /** export-import R7: a linked file that already holds a title too long is merged, the title cut, not called unreadable. */
+    @Test
+    fun aLinkedFileWithATitleTooLongIsMergedCut() = runTest {
+        val disk = Disk()
+        val at = clock.now
+        disk.files[path] = ExportCodec.encode(KairosSnapshot(tasks = listOf(Task(id = 1, title = "x".repeat(10_001), createdAt = at, updatedAt = at))), "4.11.0", at)
+        val a = device(disk)
+        assertNotNull(a.sync.openFile())
+        assertTrue(a.sync.adoptOpened(merge = true))
+        assertEquals(LinkedFileState.Linked("kairos.json"), a.sync.state.value)
+        assertEquals("x".repeat(10_000), a.repository.snapshot.value.tasks.single().title)
     }
 
     /** export-import R17: a file from a newer version stops the writes at once. */

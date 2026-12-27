@@ -13,6 +13,7 @@ import com.skohscripts.kairos.core.team.exchange.PackTask
 import com.skohscripts.kairos.core.team.exchange.PackTeam
 import com.skohscripts.kairos.core.team.exchange.ReceivedTasks
 import com.skohscripts.kairos.core.team.exchange.ReportBuilder
+import com.skohscripts.kairos.core.team.exchange.ReportProposal
 import com.skohscripts.kairos.core.team.exchange.ReportSubtask
 import com.skohscripts.kairos.core.team.exchange.ReportTask
 import com.skohscripts.kairos.core.team.exchange.TeamOrigin
@@ -214,6 +215,25 @@ class TeamExchangeCodecTest {
         // Temps passé aberrant (négatif, ou plus de 10 000 h sur une tâche) : illisible, jamais aperçu.
         assertEquals(corrupted, reason { TeamExchangeCodec.decodeReport(reportText.replace("\"spentMinutes\": 360", "\"spentMinutes\": 99999999")) })
         assertEquals(corrupted, reason { TeamExchangeCodec.decodeReport(reportText.replace("\"spentMinutes\": 360", "\"spentMinutes\": -5")) })
+    }
+
+    /** equipe-echanges R33, export-import R7: every title of a package or a report is cut at reading, its preview included. */
+    @Test
+    fun aTitleTooLongIsCutAtReading() {
+        val cut = "x".repeat(ExportCodec.MAX_TITLE)
+        val long = " ${cut}x"
+        val received = TeamExchangeCodec.decodePack(
+            TeamExchangeCodec.encodePack(
+                pack.copy(tasks = pack.tasks.map { it.copy(title = long) }, externalBlockers = pack.externalBlockers.map { it.copy(title = long) }), "4.11.0",
+            ),
+        )
+        assertEquals(setOf(cut), received.tasks.map { it.title }.toSet() + received.externalBlockers.map { it.title })
+        val reported = TeamExchangeCodec.decodeReport(
+            TeamExchangeCodec.encodeReport(
+                report.copy(newSubtasks = report.newSubtasks.map { it.copy(title = long) }, proposals = listOf(ReportProposal("prop-1", long))), "4.11.0",
+            ),
+        )
+        assertEquals(listOf(cut, cut, cut), reported.newSubtasks.map { it.title } + reported.proposals.map { it.title })
     }
 
     @Test

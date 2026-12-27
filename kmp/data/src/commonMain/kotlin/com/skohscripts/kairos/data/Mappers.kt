@@ -69,7 +69,7 @@ internal fun String.instant(): Instant = Instant.parse(this)
 
 internal fun TaskRow.toModel() = Task(
     id = id,
-    title = title,
+    title = title.take(ExportCodec.MAX_TITLE),
     description = description,
     priority = priority?.toInt(),
     deadline = deadline.localDate(),

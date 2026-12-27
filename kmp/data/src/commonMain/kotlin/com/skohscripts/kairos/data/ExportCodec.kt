@@ -124,7 +124,11 @@ object ExportCodec {
         }
     }
 
-    /** Titre le plus long accepté à l'import : au-delà, l'affichage d'une seule ligne gelait l'interface (2 Mo). */
+    /**
+     * Titre le plus long : au-delà, l'affichage d'une seule ligne gelait l'interface (2 Mo). Coupé à la saisie, à la lecture d'un
+     * fichier et à celle de la base, jamais refusé : un titre reçu trop long rendait illisible tout export des données, et la
+     * version web, qui relit le sien au démarrage, ne s'ouvrait plus (docs/spec/export-import.md R7).
+     */
     internal const val MAX_TITLE = 10_000
 
     /**
@@ -182,7 +186,6 @@ object ExportCodec {
         unique(s.teamScenarios.map { it.id }, "scénarios")
         val ids = s.tasks.mapTo(HashSet()) { it.id }
         for (t in s.tasks) {
-            require(t.title.length <= MAX_TITLE) { "titre trop long" }
             require(t.priority == null || t.priority in PRIORITY_VALUES) { "priorité" }
             require(t.fibonacciPoints == null || t.fibonacciPoints in FIBONACCI_SCALE) { "points" }
             require((t.estimatedMinutes ?: 0) >= 0 && (t.manualTimeSpentMinutes ?: 0) >= 0) { "durées" }
@@ -517,7 +520,7 @@ private data class TaskJson(
 ) {
     fun toModel() = Task(
         id = id,
-        title = title,
+        title = title.take(ExportCodec.MAX_TITLE),
         description = description,
         priority = priority,
         deadline = deadline?.let(LocalDate::parse),

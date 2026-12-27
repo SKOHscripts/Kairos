@@ -108,6 +108,9 @@ private data class Header(val format: String, val formatVersion: Int = 1)
 
 private fun String.requireText(what: String): String = also { require(isNotBlank()) { "$what manquant" } }
 
+/** Titre venu d'un paquet ou d'un rapport : coupé comme à la saisie, aperçu compris (docs/spec/export-import.md R7). */
+private fun receivedTitle(title: String): String = title.trim().take(ExportCodec.MAX_TITLE)
+
 @Serializable
 private data class TeamJson(val uid: String, val name: String = "", val manager: String = "")
 
@@ -162,7 +165,7 @@ private data class PackFile(
                 PackTask(
                     uid = it.uid.requireText("task.uid"),
                     parentUid = it.parentUid,
-                    title = it.title,
+                    title = receivedTitle(it.title),
                     description = it.description.orEmpty(),
                     priority = it.priority,
                     fibonacciPoints = it.fibonacciPoints,
@@ -174,7 +177,7 @@ private data class PackFile(
                 )
             },
             dependencies = dependencies.map { PackDependency(it.taskUid, it.blockerUid) },
-            externalBlockers = externalBlockers.map { ExternalBlocker(it.taskUid, it.title, it.assignee) },
+            externalBlockers = externalBlockers.map { ExternalBlocker(it.taskUid, receivedTitle(it.title), it.assignee) },
         )
     }
 
@@ -271,11 +274,11 @@ private data class ReportFile(
                 )
             },
             newSubtasks = newSubtasks.map {
-                ReportSubtask(it.uid.requireText("subtask.uid"), it.parentUid.requireText("subtask.parentUid"), it.title, status(it.status))
+                ReportSubtask(it.uid.requireText("subtask.uid"), it.parentUid.requireText("subtask.parentUid"), receivedTitle(it.title), status(it.status))
             },
             proposals = proposals.orEmpty().map {
                 ReportProposal(
-                    it.uid.requireText("proposal.uid"), it.title.trim().take(ExportCodec.MAX_TITLE), it.description.orEmpty(),
+                    it.uid.requireText("proposal.uid"), receivedTitle(it.title), it.description.orEmpty(),
                     it.estimatedMinutes?.takeIf { m -> m > 0 }, it.taskType.orEmpty().trim(),
                 )
             },

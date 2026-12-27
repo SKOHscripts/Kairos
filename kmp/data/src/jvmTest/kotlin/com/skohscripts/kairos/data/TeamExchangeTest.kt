@@ -226,6 +226,22 @@ class TeamExchangeTest {
         assertEquals(first.dependencies, lea.snap.dependencies)
     }
 
+    /** equipe-echanges R33, export-import R7: a title too long in a package is cut at reading, so the member's export opens again. */
+    @Test
+    fun aReceivedTitleTooLongIsCutSoTheExportStillOpens() = runTest {
+        val m = manager()
+        val pack = TeamExchangeCodec.decodePack(m.repo.exportPack(m.lea, "pack-1")!!)
+        // Un paquet écrit ailleurs : Kairos borne ses titres à la saisie. La coupe tombe sur une espace, que la réception retire.
+        val long = pack.copy(tasks = pack.tasks.map { it.copy(title = "a" + "x ".repeat(ExportCodec.MAX_TITLE)) })
+        val text = TeamExchangeCodec.encodePack(long, "4.11.0")
+        val lea = member()
+        assertEquals(3, lea.repo.receivePack(text).plan.created.size)
+        val export = ExportCodec.encode(lea.snap, "4.11.0", tick.current)
+        assertEquals(lea.snap.tasks, ExportCodec.decodeSynced(export).snapshot.tasks)
+        assertTrue(lea.snap.tasks.all { it.title.length <= ExportCodec.MAX_TITLE })
+        assertTrue(lea.repo.receivePack(text).plan.isNoop, "le même paquet, reçu deux fois, ne change rien")
+    }
+
     /** equipe-echanges R7, R9: the same through the database, with a task removed since. */
     @Test
     fun anUpdateOverwritesTheManagersFieldsAndKeepsTheMembersAndRemovedTasksAreFlagged() = runTest {
