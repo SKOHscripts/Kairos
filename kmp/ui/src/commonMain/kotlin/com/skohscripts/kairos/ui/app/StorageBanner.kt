@@ -129,7 +129,16 @@ fun StorageBanner(services: AppServices, showWhenLinked: Boolean) {
         }
         is LinkedFileState.NeedsPermission -> {
             text = stringResource(if (s.restore) Res.string.web_restore else Res.string.web_reauthorize, s.name)
-            actions += stringResource(Res.string.web_authorize) to { scope.launch { storage.authorize() }; Unit }
+            actions += stringResource(Res.string.web_authorize) to {
+                scope.launch {
+                    try {
+                        storage.authorize()
+                    } catch (e: ImportException) {
+                        messages(importErrorMessage(e))
+                    }
+                }
+                Unit
+            }
         }
         is LinkedFileState.SaveFailed -> {
             text = stringResource(Res.string.web_save_failed, s.detail)

@@ -32,6 +32,8 @@ interface LinkedStorage {
     /**
      * Redonne l'accès au fichier lié (geste de l'utilisateur requis). Si le
      * navigateur avait perdu les données, les recharge depuis le fichier.
+     * @throws com.skohscripts.kairos.data.ImportException le fichier à recharger est illisible : rien n'est écrit, et le
+     * rechargement attend toujours.
      */
     suspend fun authorize(): Boolean = false
 

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.data.ExportCodec
+import com.skohscripts.kairos.data.ImportException
 import com.skohscripts.kairos.data.KairosRepository
 import com.skohscripts.kairos.data.KairosStore
 import com.skohscripts.kairos.ui.KairosApp
@@ -21,6 +22,7 @@ import com.skohscripts.kairos.ui.app.FileService
 import com.skohscripts.kairos.ui.app.LinkedFileIo
 import com.skohscripts.kairos.ui.app.LinkedFileState
 import com.skohscripts.kairos.ui.app.LinkedFileSync
+import com.skohscripts.kairos.ui.app.LinkedStorage
 import com.skohscripts.kairos.ui.app.SavedLink
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.TeamDestination
@@ -28,6 +30,7 @@ import com.skohscripts.kairos.ui.settings.SettingsCategory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import kotlin.test.AfterTest
@@ -124,6 +127,22 @@ class LinkedFileUiTest {
         other.createTask("Venue d'ailleurs")
         other.createTask("Elle aussi")
         return ExportCodec.encode(other.snapshot.value, "3.10.0", now)
+    }
+
+    /** export-import R10: in the web version, a file to reload that cannot be read says why, and the restoration still waits. */
+    @Test
+    fun anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits() = runComposeUiTest {
+        val (base, sync) = setUp(FakeIo())
+        val waiting = object : LinkedStorage by sync {
+            override val state = MutableStateFlow<LinkedFileState>(LinkedFileState.NeedsPermission("kairos.json", restore = true))
+            override suspend fun authorize(): Boolean = throw ImportException(ImportException.Reason.CORRUPTED)
+        }
+        val services = AppServices(base.repository, base.files, base.backups, linkedStorage = waiting, clock = clock)
+        setContent { KairosApp(Platform.WEB, Destination.DAY) { services } }
+        waitText("The browser lost your data.", substring = true)
+        onNodeWithText("Allow access").performClick()
+        waitText("This Kairos export is unreadable (invalid value).")
+        onNodeWithText("Allow access").assertExists()
     }
 
     /** export-import R17: a file written by another device is merged after asking. */

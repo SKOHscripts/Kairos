@@ -74,7 +74,8 @@ Web version:
   export or an existing linked file, merged or replacing the data, R13); once linked, the Data card says "Also saved in the
   file “kairos.json”.", with "Open a Kairos file" and "Unlink".
 - **R10.** When the browser has lost its data and a linked file waits for permission, Kairos offers "Allow access" to
-  reload it, and writes nothing until then.
+  reload it, and writes nothing until then. When that file cannot be read, Kairos gives the reason (R4) and still waits:
+  the file stays as it is.
 - **R11.** When the browser has withdrawn the permission to write to the linked file, a banner offers to give it back.
 - **R12.** When the browser has no linked file (Firefox, Safari), the banner advises to export regularly, or to use Edge
   or Chrome.
@@ -226,7 +227,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 
 - **No backup, no import** (R2): the backup failure is said and the data is unchanged.
 - **Unreadable saved copy at the web start** (R8): an error screen; nothing is overwritten.
-- **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the file.
+- **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the
+  file; a file that cannot be read, or comes from a newer version, leaves the restoration waiting.
 - **Failed write** (R15): banner, the next write retries; never a crash.
 - **Page with no storage** (R19, R20): nothing is saved, and the data and "À revoir" are not even tried; the file of the
   ICS links is still tried at each change and its failure ignored, as on any page; "Import" still asks, then fails on its
@@ -264,7 +266,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - R8: `packaging/docker/check-image.cjs`, run by `kmp-image.yml` (`container-image.md`): a task typed in the page is
   saved in the browser, and is still there after a reload; the unreadable copy: manual.
 - R9 to R12: manual in Chromium (the start and the Data card); the linked file itself goes through the browser's pickers,
-  which Playwright does not drive: checked by hand in Edge or Chrome.
+  which Playwright does not drive: checked by hand in Edge or Chrome. The reason given for a file that cannot be
+  reloaded (R10): `LinkedFileUiTest::anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits`.
 - R13: `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`,
   `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace`; Android by hand (Syncthing folder and Nextcloud
   document provider).
@@ -353,8 +356,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   - `linkCreate`: `showSaveFilePicker` (`kairos.json` suggested), write, handle kept;
   - `linkOpen`: `showOpenFilePicker`, read, handle **pending**; `linkAdopt` keeps it after confirmation (with the write
     permission), then the data of the file replaces or merges with the browser's;
-  - `linkAuthorize`: asks for the permission again; for a restoration, reads the file again and reloads it into the
-    database, taking over its synchronisation identities.
+  - `linkAuthorize`: asks for the permission again; for a restoration, reads the file again, decodes it before anything
+    is linked or written, and reloads it into the database, taking over its synchronisation identities.
 
 #### Linked file of the desktop and Android
 
@@ -419,7 +422,7 @@ None: the export format is described in § Business rules and data; the link is 
 | R5 | `ExportCodec.kt` | `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`, `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`, `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`, `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone` |
 | R6 | `ExportCodec.kt` (format 1 without team data) | `TeamIsolationTest::soloExportIsByteIdentical` |
 | R7 | entry fields (title cap) | `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports` |
-| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); manual in Chromium, Edge or Chrome |
+| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); `LinkedFileUiTest::anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits` (R10); manual in Chromium, Edge or Chrome |
 | R13 | `LinkedFileSync.kt`; `StorageBanner.kt`; `SettingsScreen.kt` | `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`, `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace` |
 | R14 | `LinkedFileSync.kt` (`DEBOUNCE`, `flush`); `DesktopLinkedFile.kt` | `LinkedFileSyncTest::aBurstOfChangesGivesOneWriteAfterTheDelay`, `DesktopLinkedFileTest::writesReplaceTheFileInOneMoveAndLeaveNoTemporaryFile` |
 | R15 | `LinkedFileSync.kt`; `WebServices.kt` (`SaveFailed`); `StorageBanner.kt` | `LinkedFileSyncTest::aFailedWriteIsReportedThenRetried` |
@@ -444,7 +447,9 @@ None: the export format is described in § Business rules and data; the link is 
 - **A home-made sql.js worker**: SQLDelight's (`@cashapp/sqldelight-sqljs-worker`) loads `/sql-wasm.wasm` at the root of
   the site, missing under `/Kairos/app/`. Same protocol, relative paths.
 - **No write while a restoration waits**: writing the examples into the OPFS would make the restoration impossible at the
-  next reload.
+  next reload. The file is therefore decoded before it is linked again (2026-12-27, #396): it was linked first, so the
+  examples took the place of a file that could not be read, at the first change. Set aside: the state `Unreadable` and
+  its "Overwrite", which would write these same examples.
 - **The import replaces, never merges** (plan § 5.2).
 - **A page with no storage is said once, above every screen** (2026-12-21, #360): the self-hoster's first visit lands on
   Home, not on the Day view, and whatever they type is lost at the next reload; a banner of the shell reaches every
