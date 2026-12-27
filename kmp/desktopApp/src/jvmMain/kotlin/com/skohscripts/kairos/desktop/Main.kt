@@ -52,17 +52,24 @@ fun main(args: Array<String>) {
         exitProcess(StoreScreenshots.runStory(java.io.File(it.substringAfter('='))))
     }
 
-    // Instance déjà ouverte : elle est ramenée au premier plan, celle-ci s'arrête.
-    val instance = SingleInstance.acquire(dataDir) ?: exitProcess(0)
-    // Dossier choisi et journal de diagnostic (docs/spec/bureau-avance.md) : le journal note la source du dossier, jamais son chemin.
-    val folder = DesktopDataFolder(resolved, DataDirectory.kairosRoot(env, System.getProperty("os.name"), System.getProperty("user.home")))
-    val diagnostics = FileDiagnostics(dataDir, resolved.source)
-    diagnostics.log("start ${com.skohscripts.kairos.core.KairosBuild.VERSION_NAME} ${System.getProperty("os.name")} java=${System.getProperty("java.version")} folder=${resolved.source.name.lowercase()}")
     // Une seule app pour la beta et la stable depuis la 4.2.0 (docs/spec/distribution.md § Bureau).
     val appName = "Kairos"
     val portable = PortableCopy.detect(appName = appName)
     // Paquet AUR (docs/spec/distribution.md § Paquet Arch Linux) : pacman met à jour, pas Kairos.
     val managed = SystemPackage.detect()
+    // Un `.msi` d'avant la 4.12.0 resté à côté effacerait les données quand on le retire (docs/spec/windows-data.md).
+    val root = DataDirectory.kairosRoot(env, System.getProperty("os.name"), System.getProperty("user.home"))
+    fun oldInstaller(log: (String) -> Unit) = OldInstaller.detect(beside = portable != null || managed, root, log)
+    // Instance déjà ouverte : elle est ramenée au premier plan, celle-ci s'arrête. C'est peut-être ce `.msi`, à rendre inoffensif
+    // d'abord ; le journal est à elle.
+    val instance = SingleInstance.acquire(dataDir) ?: run {
+        oldInstaller(log = {})?.disarm()
+        exitProcess(0)
+    }
+    // Dossier choisi et journal de diagnostic (docs/spec/bureau-avance.md) : le journal note la source du dossier, jamais son chemin.
+    val folder = DesktopDataFolder(resolved, root)
+    val diagnostics = FileDiagnostics(dataDir, resolved.source)
+    diagnostics.log("start ${com.skohscripts.kairos.core.KairosBuild.VERSION_NAME} ${System.getProperty("os.name")} java=${System.getProperty("java.version")} folder=${resolved.source.name.lowercase()}")
     // Avant toute fenêtre : la classe X11 que cite l'entrée `.desktop` d'une copie portable.
     WindowClass.apply()
 
@@ -130,7 +137,7 @@ fun main(args: Array<String>) {
                     mini.requested = true
                     state.isMinimized = true
                 }
-                DesktopServices.open(dataDir, notifier = notifier, portable = portable, folder = folder, diagnostics = diagnostics, managed = managed, miniTimer = miniTimer)
+                DesktopServices.open(dataDir, notifier = notifier, portable = portable, folder = folder, diagnostics = diagnostics, managed = managed, miniTimer = miniTimer, oldInstaller = oldInstaller(diagnostics::log))
                     .also { services = it }
             }
         }

@@ -1,6 +1,6 @@
 # Relance test-data.ps1 dans un compte sans droits d'administrateur, celui de presque tout le monde : Windows Installer n'y fait
 # pas tout comme dans le compte de la machine de CI (docs/spec/windows-data.md). Crée ce compte : machine de CI seulement.
-param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$Next)
+param([Parameter(Mandatory)][string]$Msi, [Parameter(Mandatory)][string]$Next, [Parameter(Mandatory)][string]$Portable)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Ce test crée un compte : machine de CI seulement.' }
 
@@ -16,6 +16,7 @@ icacls $work /grant 'essai:(OI)(CI)F' | Out-Null
 Copy-Item "$PSScriptRoot\*.ps1" $work
 Copy-Item $Msi "$work\branche.msi"
 Copy-Item $Next "$work\suivante.msi"
+Copy-Item $Portable "$work\portable" -Recurse
 # Le compte reçoit l'environnement de celui qui le lance : un premier PowerShell remet ses dossiers, un second fait les essais.
 Set-Content "$work\lance.ps1" @"
 `$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
@@ -25,7 +26,7 @@ Set-Content "$work\lance.ps1" @"
 `$env:TEMP = `$env:TMP = "`$env:LOCALAPPDATA\Temp"
 `$env:RUNNER_TEMP = '$work'
 New-Item -ItemType Directory -Force `$env:TEMP | Out-Null
-pwsh -NoProfile -Command '& $work\test-data.ps1 -Msi $work\branche.msi -Next $work\suivante.msi *> $work\journal.txt; exit `$LASTEXITCODE'
+pwsh -NoProfile -Command '& $work\test-data.ps1 -Msi $work\branche.msi -Next $work\suivante.msi -Portable $work\portable *> $work\journal.txt; exit `$LASTEXITCODE'
 exit `$LASTEXITCODE
 "@
 $account = [pscredential]::new('essai', $password)

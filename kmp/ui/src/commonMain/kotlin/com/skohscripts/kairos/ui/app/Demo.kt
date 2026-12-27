@@ -79,4 +79,5 @@ fun AppServices.forDemo(session: DemoSession): AppServices = AppServices(
     // Pas de note vocale dans la démonstration (docs/spec/notes-vocales.md) : ni micro, ni tuile.
     voice = null,
     quickTile = null,
+    oldInstaller = null,
 )

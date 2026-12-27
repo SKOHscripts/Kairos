@@ -59,7 +59,10 @@ plus récente **par-dessus** ta version, et :
 
 - ne retire jamais l’ancienne version avant, même si tu utilises maintenant
   celle du Microsoft Store ou une copie portable : installe le nouveau `.msi`
-  par-dessus, puis retire-le si tu veux ;
+  par-dessus, puis retire-le si tu veux. Si cette version du Store ou cette
+  copie portable est plus récente que la 4.12.0, fermer l’ancienne version et
+  laisser la nouvelle ouverte une minute suffit, sauf si un bandeau dit que
+  l’ancienne version est toujours là ;
 - ne réinstalle pas la 4.11.0 ni une plus ancienne ;
 - si Kairos était épinglé à la barre des tâches, épingle-le de nouveau.
 

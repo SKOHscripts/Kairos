@@ -29,6 +29,7 @@ import com.skohscripts.kairos.ui.guide.TIP_DIALOG_TAG
 import com.skohscripts.kairos.ui.navigation.Destination
 import com.skohscripts.kairos.ui.navigation.TeamDestination
 import com.skohscripts.kairos.ui.settings.SettingsCategory
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import kotlin.test.AfterTest
@@ -63,14 +64,16 @@ class TipDialogUiTest {
     private val done = (1L..5L).map { Task(it, "Done $it", status = TaskStatus.DONE, createdAt = now - 10.days, updatedAt = now - 2.days) }
     private val data = KairosSnapshot(tasks = done, notes = listOf(Note(1, "First note", createdAt = now - 10.days, updatedAt = now - 10.days)))
 
-    private fun services(snapshot: KairosSnapshot = data, settings: Settings = Settings(), tips: Boolean = true): AppServices = runBlocking {
+    private fun services(
+        snapshot: KairosSnapshot = data, settings: Settings = Settings(), tips: Boolean = true, oldInstaller: Boolean = false,
+    ): AppServices = runBlocking {
         val repository = KairosRepository.open(KairosStore.open(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)), { KairosSnapshot() }, clock)
         repository.replaceAll(snapshot.copy(settings = settings))
         val files = object : FileService {
             override suspend fun saveText(suggestedName: String, text: String) = false
             override suspend fun openText(): String? = null
         }
-        AppServices(repository, files, { _, _ -> }, clock = clock, tips = tips)
+        AppServices(repository, files, { _, _ -> }, clock = clock, tips = tips, oldInstaller = MutableStateFlow(oldInstaller))
     }
 
     private fun ComposeUiTest.waitText(text: String) =
@@ -135,6 +138,17 @@ class TipDialogUiTest {
     fun noTipWhileATimerRuns() = runComposeUiTest {
         val running = WorkSession(1, done[0].id, now - 30.minutes, createdAt = now - 30.minutes)
         val services = services(data.copy(workSessions = listOf(running)))
+        setContent { KairosApp(Platform.DESKTOP, Destination.HOME, TeamDestination.HOME) { services } }
+        afterTheDelay()
+        afterTheDelay()
+        assertEquals(0, dialogs())
+        assertEquals(null, guide(services))
+    }
+
+    /** windows-data R8: the banner of an old installer holds the tips, like the other banners of the shell. */
+    @Test
+    fun noTipUnderTheBannerOfAnOldInstaller() = runComposeUiTest {
+        val services = services(oldInstaller = true)
         setContent { KairosApp(Platform.DESKTOP, Destination.HOME, TeamDestination.HOME) { services } }
         afterTheDelay()
         afterTheDelay()

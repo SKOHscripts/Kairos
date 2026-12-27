@@ -77,6 +77,7 @@ import com.skohscripts.kairos.ui.app.WelcomeDialog
 import com.skohscripts.kairos.ui.app.ShortcutBanner
 import com.skohscripts.kairos.ui.app.UpdateBanner
 import com.skohscripts.kairos.ui.app.InsecurePageBanner
+import com.skohscripts.kairos.ui.app.OldInstallerBanner
 import com.skohscripts.kairos.ui.app.UpdateWatcher
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -140,6 +141,7 @@ import com.skohscripts.kairos.ui.guide.TipContent
 import com.skohscripts.kairos.ui.guide.TipDialog
 import com.skohscripts.kairos.ui.guide.TipWatcher
 import com.skohscripts.kairos.ui.app.updateBannerVisible
+import com.skohscripts.kairos.ui.app.oldInstallerBannerVisible
 import com.skohscripts.kairos.ui.app.shortcutBannerVisible
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -443,6 +445,8 @@ fun AppShell(
             if (demo != null) DemoBanner(onExitDemo)
             // Version web servie sans stockage (docs/spec/export-import.md R19) : avant tout le reste, rien ne sera gardé.
             InsecurePageBanner(services)
+            // Un ancien .msi effacerait les données si on le retirait (docs/spec/windows-data.md R8).
+            OldInstallerBanner(services)
             CompositionLocalProvider(LocalMessages provides showMessage) {
                 UpdateBanner(services)
                 // Une ligne après chaque fusion qui a changé quelque chose ici (docs/spec/synchronisation.md § Au quotidien).
@@ -564,7 +568,7 @@ fun AppShell(
     // visite, accompagnement, bandeau, écran secondaire ni chrono en cours).
     if (demo == null && services.tips) {
         val estimateBanner = estimateChanges?.let { EstimateChanges.stillOpen(it, personal.tasks) }.orEmpty().isNotEmpty()
-        val bannerShown = updateBannerVisible(services) || shortcutBannerVisible(services) || estimateBanner
+        val bannerShown = updateBannerVisible(services) || shortcutBannerVisible(services) || oldInstallerBannerVisible(services) || estimateBanner
         val quiet = secondary == null && !helpOpen && guide == null && !discover && !feedbackOpen && !gtdOpen && chapter == null &&
             teamCoachStep == null && teamCreated == null && !estimateReview && singleCard == null && tip == null && !bannerShown &&
             !nav.firstTaskRequest && nav.settings.tourStep == null && TimeTracking.runningSession(stored.workSessions) == null

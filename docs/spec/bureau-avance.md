@@ -148,7 +148,8 @@ journal de diagnostic, proxy du système.
   Java, source du dossier), `db.open` (création ou version du schéma, nombre
   de tâches), `backup ok|failed`, `export ok|failed`, `import <genre>
   ok|<code d'erreur>`, `exchange pack|report applied|refused`, `update
-  <résultat> <code HTTP> proxy=<oui|non>`.
+  <résultat> <code HTTP> proxy=<oui|non>`, `old-msi disarmed <nombre>|failed`
+  (Windows, `windows-data.md`).
 - `report()` : en-tête (version, OS, architecture, Java, langue, source du
   dossier), puis les 200 dernières lignes du journal et les 200 dernières de
   `crash.log` ; `DiagnosticsCard` le met dans le presse-papiers
