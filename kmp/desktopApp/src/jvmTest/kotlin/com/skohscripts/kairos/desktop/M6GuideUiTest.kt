@@ -403,6 +403,18 @@ class M6GuideUiTest {
         assertEquals(70, repo.snapshot.value.tasks.single { it.title == "Migration API" }.progressPercent)
     }
 
+    /** equipe-echanges R30: a report nested too deep is refused from the tab too. */
+    @Test
+    fun aReportNestedTooDeepIsRefusedFromTheExchangesTab() = runComposeUiTest {
+        val (repo, _) = managerWithLea()
+        val nested = """{"format":"kairos-team-report","formatVersion":1,"x":${"[".repeat(5_000)}${"]".repeat(5_000)}}"""
+        val services = services(repo, Files(toOpen = nested))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openExchanges()
+        onNodeWithText("Receive a report…").performClick()
+        waitText("This Kairos export is unreadable (invalid value).")
+    }
+
     /** equipe-echanges R28: a full backup is not applied from the tab. */
     @Test
     fun aFullBackupIsNotAppliedFromTheExchangesTab() = runComposeUiTest {

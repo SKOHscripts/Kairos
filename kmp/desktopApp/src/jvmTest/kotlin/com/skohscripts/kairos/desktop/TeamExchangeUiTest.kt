@@ -394,6 +394,18 @@ class TeamExchangeUiTest {
         assertTrue(services.repository.snapshot.value.tasks.isEmpty())
     }
 
+    /** equipe-echanges R30: an export nested too deep is refused with the message of an unreadable file. */
+    @Test
+    fun aFileNestedTooDeepIsRefusedWithAMessage() = runComposeUiTest {
+        val nested = """{"format":"kairos-export","formatVersion":1,"x":${"[".repeat(5_000)}${"]".repeat(5_000)}}"""
+        val services = services(repository(), Files(nested))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("This Kairos export is unreadable (invalid value).")
+        assertEquals(0, count("Replace all data?"))
+    }
+
     // --- Côté manager : envoyer ses tâches -------------------------------------------------------------------------------------
 
     private fun ComposeUiTest.openMember(name: String) {

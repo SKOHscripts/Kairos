@@ -12,11 +12,10 @@ import com.skohscripts.kairos.core.team.exchange.ReportSubtask
 import com.skohscripts.kairos.core.team.exchange.ReportTask
 import com.skohscripts.kairos.core.team.exchange.TeamPack
 import com.skohscripts.kairos.core.team.exchange.TeamReport
+import com.skohscripts.kairos.core.text.JsonNesting
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 
 /**
@@ -48,8 +47,9 @@ object TeamExchangeCodec {
     }
 
     /**
-     * Aiguillage du bouton « Importer » : lit `format` **d'abord**, sans interpréter le reste. Jamais de confusion
-     * entre les trois formats : chacun n'est reconnu que par sa valeur exacte.
+     * Aiguillage du bouton « Importer » : lit `format` **d'abord**, sans interpréter le reste ni en bâtir l'arbre, qui
+     * déborderait la pile sur des milliers de listes imbriquées (issue #396). Jamais de confusion entre les trois
+     * formats : chacun n'est reconnu que par sa valeur exacte.
      * @throws ImportException `NOT_AN_EXPORT` si le texte n'est pas un objet JSON portant un `format` connu.
      */
     fun detect(raw: String): Kind {
@@ -57,7 +57,7 @@ object TeamExchangeCodec {
         // ici comme dans `ExportCodec.decode` (sinon le fichier était « pas un export » avant même d'être lu).
         val text = raw.removePrefix(BOM)
         val format = try {
-            ((json.parseToJsonElement(text) as? JsonObject)?.get("format") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            json.decodeFromString(FormatOnly.serializer(), text).format
         } catch (e: Exception) {
             throw ImportException(ImportException.Reason.NOT_AN_EXPORT, e)
         }
@@ -83,6 +83,7 @@ object TeamExchangeCodec {
     private const val BOM = "\uFEFF"
 
     private fun <F, M> decode(raw: String, format: String, serializer: kotlinx.serialization.KSerializer<F>, toModel: (F) -> M): M {
+        if (JsonNesting.isTooDeep(raw)) throw ImportException(ImportException.Reason.CORRUPTED)
         val text = raw.removePrefix(BOM)
         val header = try {
             json.decodeFromString(Header.serializer(), text)
@@ -98,6 +99,9 @@ object TeamExchangeCodec {
         }
     }
 }
+
+@Serializable
+private class FormatOnly(val format: String? = null)
 
 @Serializable
 private data class Header(val format: String, val formatVersion: Int = 1)

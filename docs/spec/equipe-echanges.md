@@ -126,6 +126,8 @@ Files:
 - **R29.** When a file is not a Kairos file, comes from a newer version or holds an invalid value, Kairos refuses it
   with the message of that reason and changes nothing; an export, a package and a report are never taken for one
   another.
+- **R30.** When a file nests objects and lists more than 32 levels deep, in a field that Kairos ignores included, Kairos
+  refuses it as unreadable; no file, however deep, stops the application.
 
 ### Business rules and data
 
@@ -212,7 +214,7 @@ Each field has **one owner**, so there is never a conflict to settle.
 |---|---|
 | Not JSON, or not a Kairos file | "This file is not a Kairos export." |
 | File of a newer version | "This export comes from a newer version of Kairos: update the app." |
-| Invalid value (date, identity, time spent out of bounds) | "This Kairos export is unreadable (invalid value)." |
+| Invalid value (date, identity, time spent out of bounds), or more than 32 levels of objects and lists | "This Kairos export is unreadable (invalid value)." |
 | Package of the team managed here | "Packet not received", the reason, "Close" |
 | Package that changes nothing visible | "Nothing to change: this packet was already received or contains no task.", "Close" |
 | Report refused (R19) | "Report not integrated", the reason (with the date of the last report when it is not later), "Close" |
@@ -300,6 +302,10 @@ Each field has **one owner**, so there is never a conflict to settle.
 - R29: `TeamExchangeCodecTest::anExportIsNeverTakenForAPackOrAReportAndConversely`,
   `TeamExchangeCodecTest::aNewerFormatVersionIsTooNew`, `TeamExchangeCodecTest::unreadableValuesAreCorrupted`,
   `TeamExchangeTest::receivePackIsAtomic`, `TeamExchangeUiTest::anUnknownFileKeepsTheUsualErrorMessage`
+- R30: `TeamExchangeCodecTest::detectReadsAFileNestedTooDeepWithoutACrash`,
+  `TeamExchangeCodecTest::aPackOrAReportNestedTooDeepIsCorrupted`,
+  `TeamExchangeUiTest::aFileNestedTooDeepIsRefusedWithAMessage`,
+  `M6GuideUiTest::aReportNestedTooDeepIsRefusedFromTheExchangesTab`; the count itself: `export-import.md` R4
 
 ### Out of scope / deferred
 
@@ -362,9 +368,11 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
   of each member. The repository draws them (`Uuid.random()`), never `core`.
 - **Reading**: same errors as `ExportCodec` (`NOT_AN_EXPORT`, `TOO_NEW`, `CORRUPTED`, thrown as `ImportException`);
   unknown fields and a UTF-8 byte order mark are ignored; an unknown status reads as "to do"; an empty identity, an
-  unreadable date or a time spent out of bounds (`ReportFile.MAX_SPENT_MINUTES`) is `CORRUPTED`.
+  unreadable date or a time spent out of bounds (`ReportFile.MAX_SPENT_MINUTES`) is `CORRUPTED`. The depth is counted
+  first, on the text (`JsonNesting.isTooDeep`, `export-import.md` § Reading a file).
 - **Dispatch** of "Import": `TeamExchangeCodec.detect` reads `format` alone (`EXPORT`, `PACK`, `REPORT`, otherwise
-  `NOT_AN_EXPORT`), then the decoder of that format reads the file.
+  `NOT_AN_EXPORT`) into a class of one field, whose reading skips the rest without building the tree of the file; then
+  the decoder of that format reads the file.
 
 #### Sending
 
@@ -485,6 +493,7 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 | R24 to R26 | `ReportBuilder.kt::proposals`; `ReportMerge.kt`; `KairosRepository.kt::integrateReport`; `EditTaskDialog.kt` | `ProposalsTest`, `TeamExchangeUiTest` |
 | R27, R28 | `ExchangeStatus.kt::of`; `ExchangeHub.kt::ExchangeHub`; `TeamMembersScreen.kt` | `ExchangeStatusTest`, `M6GuideUiTest` |
 | R29 | `TeamExchangeCodec.kt::detect`; `StorageBanner.kt::importErrorMessage` | `TeamExchangeCodecTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R30 | `TeamExchangeCodec.kt::detect`; `JsonNesting.kt::isTooDeep` | `TeamExchangeCodecTest`, `TeamExchangeUiTest`, `M6GuideUiTest` |
 
 ### Decisions and pitfalls
 
@@ -501,6 +510,8 @@ Taken with milestone E6 (2026-09-30 to 2026-10-01), unless a date says otherwise
   about the member's day.
 - **An older report is refused**: integrated after a recent one, it would take the progress back. One dated in the
   future too: it would put `last_report_at` ahead, and every true report that follows would be refused.
+- **`detect` no longer builds the tree of the file** (2026-12-27, #396): a file unknown to Kairos went through it whole,
+  and thousands of nested lists overflowed the stack before any check.
 - **An origin of five fields in one text column**, not a table of origins: a received task carries all it takes to show
   it and to address the report, without a join or orphans to clean.
 - **Two events of their own (`sent`, `time`)**, not `report` for everything: the log tells the sending, the state and

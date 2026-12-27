@@ -50,6 +50,7 @@ import com.skohscripts.kairos.core.team.TeamMember
 import com.skohscripts.kairos.core.team.Workspaces
 import com.skohscripts.kairos.core.team.forecast.ScenarioCodec
 import com.skohscripts.kairos.core.team.forecast.TeamScenario
+import com.skohscripts.kairos.core.text.JsonNesting
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
@@ -133,6 +134,7 @@ object ExportCodec {
      * jamais importé, même en partie (docs/spec/export-import.md § Reading a file).
      */
     fun decode(text: String): KairosSnapshot {
+        if (JsonNesting.isTooDeep(text)) throw ImportException(ImportException.Reason.CORRUPTED)
         // Un fichier enregistré par le Bloc-notes de Windows commence par une marque d'ordre des octets.
         val element = try {
             json.parseToJsonElement(text.removePrefix("\uFEFF"))

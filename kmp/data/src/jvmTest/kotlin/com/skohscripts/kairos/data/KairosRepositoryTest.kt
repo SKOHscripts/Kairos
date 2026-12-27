@@ -354,6 +354,18 @@ class KairosRepositoryTest {
         assertEquals(listOf("x"), ExportCodec.decode("\uFEFF" + export(""""tasks":[$task]""")).tasks.map { it.title })
     }
 
+    /** export-import R4: a file nested too deep is refused before its tree is built, never a stack overflow. */
+    @Test
+    fun importRefusesAnExportNestedTooDeep() {
+        fun nested(lists: Int) = """{"format":"kairos-export","formatVersion":1,"x":${"[".repeat(lists)}${"]".repeat(lists)}}"""
+        assertTrue(ExportCodec.decode(nested(31)).tasks.isEmpty())
+        for (lists in listOf(32, 5_000, 100_000)) {
+            assertEquals(ImportException.Reason.CORRUPTED, assertFailsWith<ImportException> { ExportCodec.decode(nested(lists)) }.reason)
+            // Le fichier lié et le démarrage de la version web passent par cette lecture.
+            assertEquals(ImportException.Reason.CORRUPTED, assertFailsWith<ImportException> { ExportCodec.decodeSynced(nested(lists)) }.reason)
+        }
+    }
+
     /** export-import R4: team settings out of bounds are brought within them, not refused. */
     @Test
     fun outOfRangeTeamSettingsAreBoundedOnImport() {
