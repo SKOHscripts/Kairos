@@ -63,6 +63,7 @@ import com.skohscripts.kairos.data.ExportCodec
 import com.skohscripts.kairos.data.ImportException
 import com.skohscripts.kairos.data.TeamExchangeCodec
 import com.skohscripts.kairos.ui.app.AppServices
+import com.skohscripts.kairos.ui.app.LocalMessages
 import com.skohscripts.kairos.ui.app.heading
 import com.skohscripts.kairos.ui.app.importErrorMessage
 import com.skohscripts.kairos.ui.app.saveBackup
@@ -98,6 +99,8 @@ import com.skohscripts.kairos.ui.generated.resources.exchange_pack_intro
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_member_changed
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_noop
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_not_applied
+import com.skohscripts.kairos.ui.generated.resources.exchange_pack_refused_future
+import com.skohscripts.kairos.ui.generated.resources.exchange_pack_refused_older
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_refused_own
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_refused_title
 import com.skohscripts.kairos.ui.generated.resources.exchange_pack_removed
@@ -136,6 +139,8 @@ import com.skohscripts.kairos.ui.generated.resources.exchange_updated_restored
 import com.skohscripts.kairos.ui.generated.resources.exchange_value_none
 import com.skohscripts.kairos.ui.generated.resources.exchange_who
 import com.skohscripts.kairos.ui.generated.resources.progress_percent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -213,7 +218,7 @@ private fun readKairosFile(services: AppServices, text: String): ImportedFile = 
  * `avant-integration-rapport-…`). Sans sauvegarde réussie, rien n'est écrit (`saveBackup` affiche l'erreur). Retourne
  * `true` si le fichier a été appliqué.
  */
-internal suspend fun applyExchange(services: AppServices, preview: ExchangePreview, messages: (String) -> Unit): Boolean {
+private suspend fun applyExchange(services: AppServices, preview: ExchangePreview, messages: (String) -> Unit): Boolean {
     val prefix = if (preview is ExchangePreview.Pack) "avant-reception-paquet" else "avant-integration-rapport"
     if (!saveBackup(services, prefix, messages)) return false
     try {
@@ -246,11 +251,24 @@ internal suspend fun applyExchange(services: AppServices, preview: ExchangePrevi
     }
 }
 
-/** Dialogue d'aperçu (carte MD3 de 28 dp, seul élément flottant à porter une ombre) : voir [ExchangePreviewCard]. */
+/**
+ * Dialogue d'aperçu (carte MD3 de 28 dp, seul élément flottant à porter une ombre) : voir [ExchangePreviewCard]. [onClosed]
+ * l'enlève de l'écran ; [scope] est celui de l'écran, car ce qui s'écrit ensuite survit au dialogue.
+ */
 @Composable
-internal fun ExchangePreviewDialog(preview: ExchangePreview, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        ExchangePreviewCard(preview, onConfirm, onDismiss)
+internal fun ExchangePreviewDialog(services: AppServices, preview: ExchangePreview, scope: CoroutineScope, onClosed: () -> Unit) {
+    val messages = LocalMessages.current
+    fun confirm() {
+        onClosed()
+        scope.launch { applyExchange(services, preview, messages) }
+    }
+    fun dismiss() {
+        onClosed()
+        // Un paquet accepté qui ne change rien n'a que « Fermer » : sa date refusera les plus anciens (equipe-echanges.md R31).
+        if (preview is ExchangePreview.Pack && preview.plan.accepted && !preview.accepted) scope.launch { services.repository.keepPackDate(preview.text) }
+    }
+    Dialog(onDismissRequest = ::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        ExchangePreviewCard(preview, ::confirm, ::dismiss)
     }
 }
 
@@ -345,9 +363,14 @@ private fun packTitle(plan: PackMergePlan): String {
 
 @Composable
 private fun PackBody(plan: PackMergePlan) {
-    if (plan.refusal == PackRefusal.OWN_TEAM) {
-        Text(stringResource(Res.string.exchange_pack_refused_own), style = MaterialTheme.typography.bodyMedium)
-        return
+    when (plan.refusal) {
+        PackRefusal.OWN_TEAM -> Text(stringResource(Res.string.exchange_pack_refused_own), style = MaterialTheme.typography.bodyMedium)
+        PackRefusal.FROM_THE_FUTURE -> Text(stringResource(Res.string.exchange_pack_refused_future), style = MaterialTheme.typography.bodyMedium)
+        PackRefusal.OLDER -> Text(
+            stringResource(Res.string.exchange_pack_refused_older, dayAndTime(plan.exportedAt), plan.lastPackAt?.let { dayAndTime(it) }.orEmpty()),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        null -> Unit
     }
     if (!plan.accepted) return
     if (!plan.hasVisibleChange()) {

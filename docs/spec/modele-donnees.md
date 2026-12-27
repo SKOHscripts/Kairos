@@ -135,7 +135,10 @@ navigateur : le même modèle et les mêmes règles doivent valoir partout.
   depuis la 4.8, clé partagée `rule:<règle>|titre` → date nominale `AAAA-MM-JJ`, réécrite depuis l'ancienne « N|titre » →
   `AAAA-MM`, que l'export et la synchronisation écrivent encore, `recurrence.md` R16, R26, R29 ; nul tant que rien n'est
   ignoré, donc absent de l'export ; écrit par
-  `KairosRepository.updateRecurrence`, qui n'écrit rien si rien ne change, `recurrence.md` R13-R16) ;
+  `KairosRepository.updateRecurrence`, qui n'écrit rien si rien ne change, `recurrence.md` R13-R16),
+  `receivedPacks` (identité d'équipe → date du dernier paquet reçu, instant ISO 8601 ; nul tant qu'aucun paquet n'est reçu,
+  donc absent de l'export ; écrit par `KairosRepository.receivePack` et `keepPackDate`, propre à l'appareil,
+  `equipe-echanges.md` R31) ;
   `Task.seriesId` (identifiant de la première tâche d'une série récurrente, nul par défaut).
 - Habitude (4.6.0, `habitudes.md` § Modèle) : `Task.habitSince` (instant, nul = pas une habitude), `Task.habitAfter` (phrase
   « Après… », vide par défaut) et `Task.habitScore` (réponse 1 à 7 notée à la coche de cette occurrence) ; schéma 17 :

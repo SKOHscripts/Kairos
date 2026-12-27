@@ -1197,6 +1197,8 @@
     <string name="exchange_pack_member_changed">The tasks already received from this team were meant for a member other than %1$s: check that this packet is really yours.</string>
     <string name="exchange_pack_refused_title">Packet not received</string>
     <string name="exchange_pack_refused_own">This packet comes from the team managed on this device: it is not to be received here.</string>
+    <string name="exchange_pack_refused_older">This packet, made on %1$s, is older than the one of %2$s already received.</string>
+    <string name="exchange_pack_refused_future">This packet is dated in the future: check the clock of the device that wrote it, then ask for a new one.</string>
     <string name="exchange_pack_done">Packet received: %1$d new, %2$d updated, %3$d removed.</string>
     <string name="exchange_pack_not_applied">The packet was not received.</string>
     <string name="exchange_field_title">title</string>

@@ -10,11 +10,12 @@ exchange part of `kmp/data/.../KairosRepository.kt`, `kmp/ui/.../team/ExchangeDi
 sheet (`MemberSheetContent.kt`), the task sheet (`EditTaskDialog.kt`), the mark of a task row (`TaskRow.kt`), and
 `kmp/desktopApp/.../ExchangeSeed.kt` (data of the captures). Tests: `PackBuilderTest`, `PackMergeTest`,
 `ReportBuilderTest`, `ReportMergeTest`, `ReportedTimeTest`, `ExchangeStatusTest`, `TeamExchangeCodecTest`,
-`TeamExchangeTest`, `ExchangeNotesTest`, `ProposalsTest`, `ExchangeMigrationTest`, `FileSlugTest`, `TeamExchangeUiTest`,
-`M6GuideUiTest`._
+`TeamExchangeTest`, `ExchangeNotesTest`, `ProposalsTest`, `ExchangeMigrationTest`, `FileSlugTest`, `SettingsFormTest`,
+`TeamExchangeUiTest`, `M6GuideUiTest`._
 
-Status: implemented at milestone E6 (2026-10-01), with the notes (#120) and the proposals (#121) in 3.9.0. This spec
-replaces the former `equipe-echanges.md` (old format, French), rewritten on 2026-12-27.
+Status: implemented at milestone E6 (2026-10-01), with the notes (#120) and the proposals (#121) in 3.9.0; the depth of
+a file (R30, #396) and the date of a package (R31, R32, #397) on 2026-12-27. This spec replaces the former
+`equipe-echanges.md` (old format, French), rewritten on 2026-12-27.
 
 ## 1. Business need
 
@@ -62,6 +63,11 @@ Member, reception:
 - **R9.** When a task received before is missing from a new package, Kairos never deletes it: it marks it "removed by
   Corentin", and the member deletes it or keeps it as a personal task.
 - **R10.** When the package comes from the team managed in this very database, Kairos refuses it.
+- **R31.** When a package is older than the last one received from the same team, Kairos refuses it and gives the date
+  of both. The date of the last one is kept with the data: in the database, the exports, the backups and the linked
+  file.
+- **R32.** When a package is dated more than a day in the future, Kairos refuses it and says to check the clock of the
+  device that wrote it.
 - **R11.** When the member opens the sheet of a received task, it says which fields each new package replaces, and
   offers its progress, from 0 to 100 by steps of 10.
 
@@ -159,6 +165,10 @@ Each field has **one owner**, so there is never a conflict to settle.
 - The progress of the package only serves a **new** task; afterwards it belongs to the member.
 - Receiving does not touch the modification date of a task: the end date of the member's statistics depends on it.
 - Received again, a task marked removed becomes a received task like the others.
+- The date of a package is the one at which the manager made it. A package is **older** when its date is before that of
+  the last one received, strictly: the same package again is not (R8). The first one opened since this rule exists has
+  no date to compare with, so it is accepted. A package that changes nothing is only closed, and closing it keeps its
+  date all the same: the older one opened next would win otherwise.
 - A subtask that the member created and already reported is **adopted**: it takes the origin; a field that the package
   leaves empty keeps the member's value.
 - The dependencies of the package replace the previous ones **between received tasks** of this manager; those that the
@@ -216,7 +226,9 @@ Each field has **one owner**, so there is never a conflict to settle.
 | File of a newer version | "This export comes from a newer version of Kairos: update the app." |
 | Invalid value (date, identity, time spent out of bounds), or more than 32 levels of objects and lists | "This Kairos export is unreadable (invalid value)." |
 | Package of the team managed here | "Packet not received", the reason, "Close" |
-| Package that changes nothing visible | "Nothing to change: this packet was already received or contains no task.", "Close" |
+| Package older than the last one received (R31) | "Packet not received", "This packet, made on Sep 27 09:00, is older than the one of Sep 29 09:00 already received.", "Close" |
+| Package dated more than a day in the future (R32) | "Packet not received", "This packet is dated in the future: check the clock of the device that wrote it, then ask for a new one.", "Close" |
+| Package that changes nothing visible | "Nothing to change: this packet was already received or contains no task.", "Close", which keeps its date (R31) |
 | Report refused (R19) | "Report not integrated", the reason (with the date of the last report when it is not later), "Close" |
 | Backup impossible | "The file could not be read or written."; nothing changes |
 | Package that cannot be prepared (member archived since) | "The packet could not be prepared." |
@@ -265,6 +277,16 @@ Each field has **one owner**, so there is never a conflict to settle.
   `TeamExchangeUiTest::keepingARemovedTaskAsPersonalDropsTheMark`
 - R10: `PackMergeTest::ownTeamPackIsRefused`, `TeamExchangeTest::aPackOfThisVeryBaseIsRefusedAndWritesNothing`,
   `TeamExchangeUiTest::aPackFromTheTeamManagedOnThisDeviceIsRefused`
+- R31: `PackMergeTest::aPackOlderThanTheLastOneIsRefused`, `PackMergeTest::onlyAKnownDateOfTheSameTeamRefusesAPack`,
+  `TeamExchangeTest::aPackOlderThanTheLastOneChangesNothing`, `TeamExchangeTest::theDateOfTheLastPackIsKeptWithTheData`,
+  `TeamExchangeTest::aPackThatChangesNothingStillGivesItsDate`,
+  `SettingsFormTest::theFormKeepsTheDatesOfTheReceivedPacks`,
+  `TeamExchangeUiTest::aPackOlderThanTheLastOneIsRefusedWithBothDates`,
+  `TeamExchangeUiTest::closingAPackThatChangesNothingKeepsItsDate`,
+  `TeamExchangeUiTest::receivingAPackKeepsTheUnsavedSettings`
+- R32: `PackMergeTest::aPackFromTheFutureIsRefusedSoItNeverBlocksTheRealOnes`,
+  `TeamExchangeTest::aPackFromTheFutureDoesNotBlockTheNextOne`,
+  `TeamExchangeUiTest::aPackFromTheFutureIsRefusedWithAMessage`
 - R11: `TeamExchangeTest::setReceivedProgressOnlyAppliesToOpenReceivedTasks`,
   `TeamExchangeUiTest::theProgressOfAReceivedTaskIsSetInTheEditDialog`
 - R12: `ReportBuilderTest::stateProgressAndStartAreTheMembers`,
@@ -387,10 +409,17 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 
 #### Reception
 
-- `PackMerge.plan(snapshot, pack, now)` gives a `PackMergePlan`: `refusal`, `created`, `updated`, `removed`,
-  `unchanged`, `dependencyAdds`, `dependencyRemoves`, `skippedDependencies`, `externalBlockers`, `memberChanged`.
-  `previewPack` computes it without writing; `receivePack` applies it and returns `PackReport(plan, applied)`.
-- Refusal: `OWN_TEAM`, the identity of the package is `TeamSettings.identity` (R10).
+- `PackMerge.plan(snapshot, pack, now)` gives a `PackMergePlan`: `refusal`, `exportedAt`, `lastPackAt`, `created`,
+  `updated`, `removed`, `unchanged`, `dependencyAdds`, `dependencyRemoves`, `skippedDependencies`, `externalBlockers`,
+  `memberChanged`. `previewPack` computes it without writing; `receivePack` applies it and returns
+  `PackReport(plan, applied)`.
+- Refusals, in this order: `OWN_TEAM`, the identity of the package is `TeamSettings.identity` (R10); `FROM_THE_FUTURE`,
+  its `exportedAt` is more than `ReportMerge.FUTURE_TOLERANCE`, one day, after the clock of the member (R32); `OLDER`,
+  it is before `lastPackAt`, the date that `Settings.receivedPacks` holds for this team (R31).
+- `receivePack` writes the `exportedAt` of the package into `Settings.receivedPacks` in the transaction that writes its
+  tasks. `keepPackDate` writes it alone, without a backup since nothing else changes, when `ExchangePreviewDialog`
+  closes an accepted package that shows no change. `SettingsScreen` leaves it out of the key of its form, so a reception
+  does not reset the changes not saved yet.
 - A received task has `space = PERSONAL`, the `teamUid` of the package and an `origin`: `TeamOrigin` encoded in five
   fields (identity and name of the team, name of the manager, `uid` and name of the member) separated by U+001F, which
   is taken out of the names. The `uid` of the member addresses the report; reports group by team (`TeamOrigin.key`).
@@ -468,11 +497,15 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 - `5.sqm` (schema 6): `task.origin`, `task.origin_removed` (0 by default), `task.reported_minutes`,
   `team_member.last_report_at`.
 - `9.sqm` (schema 10): `task.note_out` (empty by default), `task.note_in` ("instant␟author␟text"), `task.proposed_to`.
+- `Settings.receivedPacks` (`Map<String, String>?`, null until the first package): identity of the team → `exportedAt`
+  of the last package received, an ISO 8601 instant at full precision; an unreadable one counts as none. No migration:
+  it is in the text of the settings. It belongs to the device (`SyncScope.LOCAL_SETTINGS`), like the received tasks, and
+  stays outside `TeamSettings`, which a member does not have.
 - The export carries them (`export-import.md`), absent while they are empty.
 
 ### Interfaces
 
-- Repository: `preparePack`, `recordPackSent`, `exportPack`, `previewPack`, `receivePack`, `origins`,
+- Repository: `preparePack`, `recordPackSent`, `exportPack`, `previewPack`, `receivePack`, `keepPackDate`, `origins`,
   `setReceivedProgress`, `detachOrigin`, `buildReport`, `previewReport`, `integrateReport`.
 - Files: `kairos-paquet-<member>-YYYYMMDD-HHMM.json`, `kairos-rapport-<member>-YYYYMMDD-HHMM.json`.
 - Strings: `exchange_*`, `hub_*`, `received_*`, `proposal_*`, `event_sent`, `event_time`, `event_note_*`.
@@ -485,6 +518,7 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 | R3, R4 | `KairosRepository.kt::preparePack`, `KairosRepository.kt::recordPackSent`; `ExchangeFiles.kt::sendPack` | `TeamExchangeTest`, `TeamExchangeUiTest` |
 | R5, R6 | `ExchangeDialogs.kt::readImportedFile`; `PackMerge.kt::plan`; `KairosRepository.kt::receivePack`; `TaskRow.kt::ReceivedMark` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
 | R7, R8, R10 | `PackMerge.kt::plan` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R31, R32 | `PackMerge.kt::plan`; `KairosRepository.kt::receivePack`, `KairosRepository.kt::keepPackDate`; `ExchangeDialogs.kt::PackBody`, `ExchangeDialogs.kt::ExchangePreviewDialog`; `SettingsScreen.kt` | `PackMergeTest`, `TeamExchangeTest`, `SettingsFormTest`, `TeamExchangeUiTest` |
 | R9, R11 | `PackMerge.kt::plan`; `KairosRepository.kt::detachOrigin`, `KairosRepository.kt::setReceivedProgress` | `PackMergeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
 | R12 to R14 | `ReportBuilder.kt::build`; `KairosRepository.kt::buildReport`; `ExchangeFiles.kt::sendReport` | `ReportBuilderTest`, `TeamExchangeCodecTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
 | R15 to R19 | `ReportMerge.kt::plan`; `KairosRepository.kt::integrateReport`; `TimeTracking.kt::spentMinutesByTask` | `ReportMergeTest`, `ReportedTimeTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
@@ -510,6 +544,14 @@ Taken with milestone E6 (2026-09-30 to 2026-10-01), unless a date says otherwise
   about the member's day.
 - **An older report is refused**: integrated after a recent one, it would take the progress back. One dated in the
   future too: it would put `last_report_at` ahead, and every true report that follows would be refused.
+- **A package older than the last one is refused too** (2026-12-27, #397): received after a newer one, it put the former
+  titles, deadlines and assignments back without a word, and marked the newer tasks removed. The rule is the one of the
+  exchange contract of the suite (SKOHscripts/wip, `docs/spec/exchange-contract.md`: "An old file never wins"). Unlike a
+  report, a package of the same date is accepted: receiving it twice must stay without effect (R8), not become an error.
+- **The date of the last package stays on the device** (2026-12-27, #397): the synchronisation carries no team data,
+  received tasks included (`synchronisation.md` § Portée de la synchronisation), so a merge leaves the date alone. The
+  synchronised file holds it with the other settings of the device that writes it, as any export does. Set aside: a
+  column on each received task, which forgets the date with the last task deleted.
 - **`detect` no longer builds the tree of the file** (2026-12-27, #396): a file unknown to Kairos went through it whole,
   and thousands of nested lists overflowed the stack before any check.
 - **An origin of five fields in one text column**, not a table of origins: a received task carries all it takes to show

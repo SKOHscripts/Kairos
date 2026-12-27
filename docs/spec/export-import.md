@@ -137,7 +137,8 @@ Indented UTF-8 JSON:
 - **Series of a recurring task** (3.4, `durees-apprises.md`): `seriesId` is written only when it is not null, **without
   changing the format version** (one more field, which older readers ignore); a task without a series exports as before.
   Same rule for `settings.learning` and for `settings.recurrence` (3.13.0, memory of the ignored notices of skipped months,
-  `recurrence.md`): absent while nothing is ignored, round trip without loss.
+  `recurrence.md`): absent while nothing is ignored, round trip without loss. Same rule for `settings.receivedPacks`, the
+  date of the last package received from each team (`equipe-echanges.md` R31).
 - **Habit** (4.6.0, `habitudes.md` § Données): `habitSince`, `habitAfter` and `habitScore` are written only when they are
   not at their default, without changing `formatVersion`; on reading, a score outside 1 to 7 is refused.
 - **Slots** (3.8.0): `recurrence` can be `monthly_day` or `monthly_weekday` (`recurrence.md`); an older version reads an

@@ -251,7 +251,7 @@ Pur. Une seule définition, utilisée par la réconciliation, la fusion et l'exp
 | `Interruption` | toujours (4.5.0, genre `interruption` ; références molles `taskId` et `noteId`, `derangements.md`) | — |
 | `NoteImage` | toujours (4.6.0, genre `noteImage` ; immuable ; référence `noteId`, une image orpheline n'est pas construite, `notes-images.md`) | — |
 | `NoteAudio` | toujours (4.6.0, genre `noteAudio`, le dernier ; immuable ; référence `noteId`, `durationMs` en entier, une note vocale orpheline n'est pas construite, `notes-vocales.md`) | — |
-| `Settings` | champs de planification (liste ci-dessous) | `language`, `themeColor`, `themeMode`, `uiStyle`, `textZoom`, `updateCheckEnabled`, `timerAlertSound`, `reminders`, `guide`, `team`, `subtaskChain` (#209), `dayBriefFolded` (#274) |
+| `Settings` | champs de planification (liste ci-dessous) | `language`, `themeColor`, `themeMode`, `uiStyle`, `textZoom`, `updateCheckEnabled`, `timerAlertSound`, `reminders`, `guide`, `team`, `subtaskChain` (#209), `dayBriefFolded` (#274), `recapPeriod`, `miniTimerOnMinimize` (#324), `receivedPacks` (#397) |
 | `TeamMember`, `MemberAbsence`, `TeamEvent`, `TeamScenario`, tâche d'équipe, tâche reçue | **jamais** | tout |
 
 - Un champ local d'un enregistrement **déjà présent** garde la valeur locale ; sur un enregistrement qui **arrive**, il prend sa

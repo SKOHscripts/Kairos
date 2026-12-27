@@ -19,6 +19,7 @@ class SyncScopeTest {
         for (shared in listOf("workdayStartHour", "defaultTaskDurationMinutes", "taskTypes", "schedule", "learning", "levelNames", "extraHolidays")) {
             assertTrue(shared in SyncScope.SHARED_SETTINGS, shared)
         }
+        assertTrue("receivedPacks" in SyncScope.LOCAL_SETTINGS, "les tâches reçues restent sur l'appareil, la date de leur paquet aussi")
     }
 
     @Test

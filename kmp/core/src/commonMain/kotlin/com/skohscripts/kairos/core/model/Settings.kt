@@ -141,6 +141,13 @@ data class Settings(
      * (`SyncScope.LOCAL_SETTINGS`).
      */
     val miniTimerOnMinimize: Boolean? = null,
+    /**
+     * Date du dernier paquet reçu de chaque équipe (docs/spec/equipe-echanges.md R31, issue #397) : identité de l'équipe →
+     * `exportedAt` du paquet, instant ISO 8601. `null` tant qu'aucun paquet n'est reçu : même règle que [team], hors duquel
+     * elle vit parce qu'un membre n'a pas d'espace Équipe. Écrite par `KairosRepository.receivePack` et `keepPackDate`, hors
+     * du formulaire des Réglages. Propre à l'appareil (`SyncScope.LOCAL_SETTINGS`), comme les tâches reçues.
+     */
+    val receivedPacks: Map<String, String>? = null,
 ) {
     /** La question « Temps passé ? » est-elle posée à la coche ([askSpentOnDone]) ? */
     val askSpent: Boolean get() = askSpentOnDone != false

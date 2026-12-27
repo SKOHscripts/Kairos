@@ -1199,6 +1199,8 @@
     <string name="exchange_pack_member_changed">Les tâches déjà reçues de cette équipe étaient destinées à un autre membre que %1$s : vérifie que ce paquet est bien le tien.</string>
     <string name="exchange_pack_refused_title">Paquet non reçu</string>
     <string name="exchange_pack_refused_own">Ce paquet vient de l’équipe gérée sur cet appareil : il n’est pas à recevoir ici.</string>
+    <string name="exchange_pack_refused_older">Ce paquet du %1$s est plus ancien que celui du %2$s déjà reçu.</string>
+    <string name="exchange_pack_refused_future">Ce paquet est daté du futur : vérifie l’horloge de l’appareil qui l’a écrit, puis demande qu’on te le renvoie.</string>
     <string name="exchange_pack_done">Paquet reçu : %1$d nouvelles, %2$d mises à jour, %3$d retirées.</string>
     <string name="exchange_pack_not_applied">Le paquet n’a pas été reçu.</string>
     <string name="exchange_field_title">titre</string>

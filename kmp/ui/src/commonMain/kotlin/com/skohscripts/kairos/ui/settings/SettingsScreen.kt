@@ -130,7 +130,6 @@ import com.skohscripts.kairos.core.team.exchange.ReceivedTasks
 import com.skohscripts.kairos.ui.team.ExchangePreview
 import com.skohscripts.kairos.ui.team.ExchangePreviewDialog
 import com.skohscripts.kairos.ui.team.ImportedFile
-import com.skohscripts.kairos.ui.team.applyExchange
 import com.skohscripts.kairos.ui.team.readImportedFile
 import com.skohscripts.kairos.ui.team.sendReport
 import com.skohscripts.kairos.ui.team.whoText
@@ -183,9 +182,9 @@ fun SettingsScreen(services: AppServices, nav: SettingsNav = remember { Settings
     val current = snapshot.settings
     val language = uiLanguage()
     // Décimales à la virgule en français (« 0,8 », comme l'aide l'écrit) ; la validation lit les deux.
-    // Le formulaire ignore ce que le guide a retenu (issue #94) : une écriture du guide (« Revoir le guide… ») ne remet pas
-    // à zéro des modifications non enregistrées.
-    val formKey = current.copy(guide = null)
+    // Le formulaire ignore ce que le guide a retenu (issue #94) et la date des paquets reçus (issue #397) : une écriture du
+    // guide (« Revoir le guide… ») ou la réception d'un paquet ne remet pas à zéro des modifications non enregistrées.
+    val formKey = current.copy(guide = null, receivedPacks = null)
     val saved = remember(formKey, language) {
         SettingsForm.values(current).mapValues { (key, value) ->
             if (!language.startsWith("en") && SettingsForm.field(key).kind == FieldKind.DECIMAL) value.replace('.', ',') else value
@@ -720,14 +719,5 @@ private fun DataCard(services: AppServices) {
         )
     }
     calendar?.let { plan -> CalendarImportDialog(services, plan, onDone = { calendar = null }) }
-    exchange?.let { preview ->
-        ExchangePreviewDialog(
-            preview,
-            onConfirm = {
-                exchange = null
-                scope.launch { applyExchange(services, preview, messages) }
-            },
-            onDismiss = { exchange = null },
-        )
-    }
+    exchange?.let { preview -> ExchangePreviewDialog(services, preview, scope, onClosed = { exchange = null }) }
 }

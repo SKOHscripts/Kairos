@@ -17,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** Réception d'un paquet côté membre (docs/spec/equipe-echanges.md § Reception). */
@@ -203,6 +205,40 @@ class PackMergeTest {
         assertEquals(PackRefusal.OWN_TEAM, r.refusal)
         assertFalse(r.accepted)
         assertTrue(r.created.isEmpty())
+    }
+
+    // --- Date du paquet ------------------------------------------------------------------------------------------------
+
+    private fun plan(exportedAt: Instant, last: String?, teamUid: String = ExchangeFixtures.TEAM_UID) =
+        plan(emptyList(), pack(listOf(packTask("a")), exportedAt = exportedAt), settings = Settings(receivedPacks = last?.let { mapOf(teamUid to it) }))
+
+    /** equipe-echanges R31: a package older than the last one of its team is refused, with both dates; the same one is not older. */
+    @Test
+    fun aPackOlderThanTheLastOneIsRefused() {
+        val last = Instant.parse("2026-10-01T08:00:00.500Z")
+        val older = plan(last - 1.milliseconds, last.toString())
+        assertEquals(PackRefusal.OLDER, older.refusal)
+        assertEquals(last - 1.milliseconds, older.exportedAt)
+        assertEquals(last, older.lastPackAt)
+        assertTrue(older.created.isEmpty())
+        assertTrue(plan(last, last.toString()).accepted)
+        assertTrue(plan(last + 1.milliseconds, last.toString()).accepted)
+    }
+
+    /** equipe-echanges R31: without a known date for this very team, the package is received. */
+    @Test
+    fun onlyAKnownDateOfTheSameTeamRefusesAPack() {
+        val at = Instant.parse("2026-10-01T08:00:00Z")
+        assertTrue(plan(at, null).accepted)
+        assertTrue(plan(at, "2026-10-01T08:30:00Z", teamUid = "autre-équipe").accepted)
+        assertTrue(plan(at, "pas une date").accepted)
+    }
+
+    /** equipe-echanges R32: a package dated more than a day in the future is refused, as a report is. */
+    @Test
+    fun aPackFromTheFutureIsRefusedSoItNeverBlocksTheRealOnes() {
+        assertEquals(PackRefusal.FROM_THE_FUTURE, plan(now + ReportMerge.FUTURE_TOLERANCE + 1.seconds, null).refusal)
+        assertTrue(plan(now + ReportMerge.FUTURE_TOLERANCE, null).accepted)
     }
 
     // --- Dépendances ---------------------------------------------------------------------------------------------------

@@ -44,6 +44,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -246,6 +247,84 @@ class TeamExchangeUiTest {
         waitGone("Packet not received")
         assertEquals(before, manager.snap.tasks.size)
         assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R31: the preview gives the date of both packages and only offers "Close". */
+    @Test
+    fun aPackOlderThanTheLastOneIsRefusedWithBothDates() = runComposeUiTest {
+        val manager = manager()
+        val older = runBlocking { manager.repo.exportPack(manager.lea, "pack-0", now = now - 2.days)!! }
+        val services = services(memberWith(pack(manager)), Files(older))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Packet not received")
+        // L'heure dépend du fuseau de la machine : seuls les jours sont vérifiés.
+        waitText("This packet, made on Sep 27", substring = true)
+        waitText("is older than the one of Sep 29", substring = true)
+        assertEquals(0, count("Receive"))
+        onNodeWithText("Close").performClick()
+        waitGone("Packet not received")
+        assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R31: a package that changes nothing is only closed; its date then refuses an older one. */
+    @Test
+    fun closingAPackThatChangesNothingKeepsItsDate() = runComposeUiTest {
+        val manager = manager()
+        val older = runBlocking { manager.repo.exportPack(manager.lea, "pack-0", now = now - 2.days)!! }
+        val latest = pack(manager)
+        // Comme après la mise à jour : des tâches déjà reçues, aucune date encore connue.
+        val member = memberWith(latest).also { runBlocking { it.updateSettings(it.snapshot.value.settings.copy(receivedPacks = null)) } }
+        val files = Files(latest)
+        val services = services(member, files)
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Nothing to change: this packet was already received or contains no task.")
+        assertNull(member.snapshot.value.settings.receivedPacks, "l'aperçu n'écrit rien")
+        onNodeWithText("Close").performClick()
+        waitUntil(timeoutMillis = 5_000) { member.snapshot.value.settings.receivedPacks != null }
+        files.toOpen = older
+        pressImport()
+        waitText("Packet not received")
+        waitText("is older than the one of Sep 29", substring = true)
+        assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R32: the preview says why, and what to do. */
+    @Test
+    fun aPackFromTheFutureIsRefusedWithAMessage() = runComposeUiTest {
+        val manager = manager()
+        val future = runBlocking { manager.repo.exportPack(manager.lea, "pack-1", now = now + 2.days)!! }
+        val services = services(repository(), Files(future))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Packet not received")
+        waitText("This packet is dated in the future: check the clock of the device that wrote it, then ask for a new one.")
+        assertEquals(0, count("Receive"))
+    }
+
+    /** equipe-echanges R31: keeping the date of a package does not reset the settings changed and not saved yet. */
+    @Test
+    fun receivingAPackKeepsTheUnsavedSettings() = runComposeUiTest {
+        val services = services(repository(), Files(pack(manager())))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettings(SettingsCategory.GENERAL)
+        waitText("Cadran")
+        onNodeWithText("Cadran").performScrollTo().performClick()
+        waitText("Unsaved changes")
+        openSettingsCategory(SettingsCategory.DATA)
+        waitText("Import")
+        pressImport()
+        waitText("New (3)")
+        onNodeWithText("Receive").performClick()
+        waitUntil(timeoutMillis = 5_000) { services.repository.snapshot.value.tasks.size == 3 }
+        waitGone("New (3)")
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 5_000) { services.repository.snapshot.value.settings.uiStyle == Settings.UI_STYLE_CADRAN }
+        assertNotNull(services.repository.snapshot.value.settings.receivedPacks)
     }
 
     @Test

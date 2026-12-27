@@ -132,16 +132,7 @@ fun ExchangeHub(services: AppServices, onOpenMember: (Long) -> Unit, onTour: () 
         }
     }
 
-    preview?.let { current ->
-        ExchangePreviewDialog(
-            current,
-            onConfirm = {
-                preview = null
-                scope.launch { applyExchange(services, current, messages) }
-            },
-            onDismiss = { preview = null },
-        )
-    }
+    preview?.let { current -> ExchangePreviewDialog(services, current, scope, onClosed = { preview = null }) }
 }
 
 /** Le texte d'un bouton texte s'aligne sur celui des cartes (pas les 12 dp de marge intérieure du bouton). Cible tactile : 48 dp. */
@@ -178,7 +169,7 @@ private fun MemberExchangeCard(row: MemberExchange, onOpen: () -> Unit, onSend: 
 
 /** « 28 sept. 14:05 », comme la date du dernier rapport de la fiche d'un membre. */
 @Composable
-private fun dayAndTime(at: Instant): String {
+internal fun dayAndTime(at: Instant): String {
     val language = uiLanguage()
     val local = at.toLocalDateTime(TimeZone.currentSystemDefault())
     return "${Dates.short(local.date, language)} ${Dates.time(local, language)}"
