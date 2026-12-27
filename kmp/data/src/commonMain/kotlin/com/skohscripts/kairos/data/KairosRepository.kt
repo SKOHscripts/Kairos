@@ -86,6 +86,7 @@ import com.skohscripts.kairos.core.team.exchange.ReportMerge
 import com.skohscripts.kairos.core.team.exchange.ReportMergePlan
 import com.skohscripts.kairos.core.team.exchange.ReportTaskUpdate
 import com.skohscripts.kairos.core.team.exchange.TeamOrigin
+import com.skohscripts.kairos.core.team.exchange.TeamPack
 import com.skohscripts.kairos.core.team.forecast.IgnoredModification
 import com.skohscripts.kairos.core.team.forecast.Scenario
 import com.skohscripts.kairos.core.team.forecast.ScenarioCodec
@@ -1691,8 +1692,9 @@ class KairosRepository(
      * préalable est faite par l'interface. Un paquet refusé ([PackMergePlan.refusal]) n'écrit rien. Les tâches
      * créées sont personnelles et marquées de leur origine ; les mises à jour n'écrasent que les champs du manager
      * et ne touchent pas `updatedAt` ; les tâches absentes du paquet sont marquées retirées, jamais supprimées ;
-     * les dépendances du paquet remplacent celles posées entre tâches reçues de ce manager. Aucun événement de
-     * journal : le journal est celui du manager. @throws ImportException si le texte n'est pas un paquet lisible.
+     * les dépendances du paquet remplacent celles posées entre tâches reçues de ce manager ; la date du paquet est
+     * gardée (`Settings.receivedPacks`), pour refuser ensuite un paquet plus ancien. Aucun événement de journal : le
+     * journal est celui du manager. @throws ImportException si le texte n'est pas un paquet lisible.
      */
     suspend fun receivePack(text: String): PackReport {
         val pack = TeamExchangeCodec.decodePack(text)
@@ -1725,9 +1727,28 @@ class KairosRepository(
                 val (blocked, blocker) = (idByUid[d.taskUid] ?: continue) to (idByUid[d.blockerUid] ?: continue)
                 queries.insertDependency(blocked, blocker, now())
             }
+            writePackDate(pack)
         }
         val plan = checkNotNull(planned)
         return PackReport(plan, applied = plan.accepted)
+    }
+
+    /**
+     * Côté membre : garde la date d'un paquet qui ne change rien, que l'aperçu ne propose pas de recevoir ; sans elle, un paquet
+     * plus ancien passerait ensuite (docs/spec/equipe-echanges.md R31). Rien d'autre n'est écrit, et un paquet refusé ne laisse
+     * aucune date. @throws ImportException si le texte n'est pas un paquet lisible.
+     */
+    suspend fun keepPackDate(text: String) {
+        val pack = TeamExchangeCodec.decodePack(text)
+        write(notifyOnlyIfChanged = true) {
+            if (PackMerge.plan(state.value, pack, clock.now()).accepted) writePackDate(pack)
+        }
+    }
+
+    private suspend fun writePackDate(pack: TeamPack) {
+        val settings = state.value.settings
+        val dates = settings.receivedPacks.orEmpty() + (pack.team.uid to pack.exportedAt.toString())
+        queries.writeSettings(json.encodeToString(Settings.serializer(), settings.copy(receivedPacks = dates)))
     }
 
     /**
@@ -1832,7 +1853,7 @@ class KairosRepository(
     }
 
     /**
-     * Décisions du manager sur les propositions `NEW` du rapport (docs/spec/equipe-echanges.md § Propositions) : « Ajouter »
+     * Décisions du manager sur les propositions `NEW` du rapport (docs/spec/equipe-echanges.md § Proposals) : « Ajouter »
      * crée la tâche d'équipe au backlog avec l'identité de la proposition (événement `created`, source `report`) ; « Refuser »
      * retient l'identité dans `TeamSettings.rejectedProposals`. Sans décision, rien.
      */
@@ -1860,7 +1881,7 @@ class KairosRepository(
 
     /**
      * Côté membre : la proposition de [task] au manager de l'équipe [originKey] (`null` : retirée), docs/spec/equipe-echanges.md
-     * § Propositions. Seulement une tâche personnelle, sans origine ni mère ; une identité (`teamUid`) lui est posée si elle n'en a
+     * § Proposals. Seulement une tâche personnelle, sans origine ni mère ; une identité (`teamUid`) lui est posée si elle n'en a
      * pas : celle de la proposition, que le paquet suivant rattachera.
      */
     @OptIn(ExperimentalUuidApi::class)
@@ -2864,7 +2885,7 @@ data class TaskEdit(
      * `null` = inchangée.
      */
     val noteOut: String? = null,
-    /** Proposition au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Propositions) ; `null` = inchangée. */
+    /** Proposition au manager d'une équipe d'origine (docs/spec/equipe-echanges.md § Proposals) ; `null` = inchangée. */
     val proposal: ProposalChange? = null,
     /** Habitude de la série (docs/spec/habitudes.md) : déclarée ou retirée, avec sa phrase « Après… » ; `null` = inchangée. */
     val habit: HabitChange? = null,

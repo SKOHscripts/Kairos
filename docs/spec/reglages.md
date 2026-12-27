@@ -263,7 +263,8 @@ un nombre) ne doit jamais être enregistré, ni à moitié.
 - Enregistrer : `SettingsForm.validate` puis `updateSettings`, message
   « Réglages enregistrés. » ou « Réglages non enregistrés… ».
 - **Guide** (3.7.0, issue #94, `visite-guidee.md` § Persistance) : l'état du formulaire est indexé sur
-  `current.copy(guide = null)` (une écriture du guide ne remet pas à zéro des modifications en cours) ; « Restaurer les
+  `current.copy(guide = null, receivedPacks = null)` (une écriture du guide, ou la réception d'un paquet, `equipe-echanges.md`
+  R31, ne remet pas à zéro des modifications en cours) ; « Restaurer les
   valeurs par défaut » pose `restored`, qui rend le formulaire modifié si `current.guide` n'est pas nul et fait
   enregistrer `guide = null` ; « Annuler les modifications » l'efface. `GuideResetCard` (catégorie « À propos »,
   icône `Refresh`) : `KairosRepository.resetGuide()` puis le message à annulation (`LocalUndoMessages`), qui réécrit

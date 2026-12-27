@@ -321,17 +321,19 @@ private class WebLinkedStorage(private val clock: Clock, private val dataFile: S
     override suspend fun authorize(): Boolean {
         val current = mutable.value as? LinkedFileState.NeedsPermission ?: return false
         if (!KairosWeb.linkAuthorize().await<JsBoolean>().toBoolean()) return false
-        mutable.value = LinkedFileState.Linked(current.name)
         if (current.restore) {
             val text = KairosWeb.linkRead().await<JsString?>()?.toString() ?: return false
+            // Décodé avant de lier et d'écrire : d'un fichier illisible, les exemples prendraient la place au premier changement.
+            val synced = ExportCodec.decodeSynced(text)
+            mutable.value = LinkedFileState.Linked(current.name)
             KairosWeb.linkHashSet(LinkHash.of(text)).await<JsAny?>()
             persisting = true
             // Données du navigateur perdues : il repart du fichier lié en reprenant ses identités (une nouvelle identité
             // d'appareil, synchronisée), sans quoi ses prochaines écritures dupliqueraient tout chez les autres appareils.
-            val synced = ExportCodec.decodeSynced(text)
             engine.ensureSync()
             repository.replaceAll(synced.snapshot, synced.data.uids)
         } else {
+            mutable.value = LinkedFileState.Linked(current.name)
             persist(repository.snapshot.value)
         }
         return true

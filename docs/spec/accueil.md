@@ -109,7 +109,7 @@ le travail en cours.
 
 #### Équipe : l'onglet « Échanges »
 
-(Voir `equipe-echanges.md` § Onglet « Échanges ».) Tout ce qui concerne les
+(Voir `equipe-echanges.md` § Exchanges tab.) Tout ce qui concerne les
 fichiers entre manager et membres tient en un seul endroit, l'écran Équipe,
 au lieu d'être réparti entre la fiche du membre et les Réglages.
 

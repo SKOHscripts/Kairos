@@ -65,6 +65,8 @@ object SyncScope {
         "recapPeriod",
         // Mini-fenêtre du chrono (issue #324) : un comportement de l'écran de cet ordinateur.
         "miniTimerOnMinimize",
+        // Dates des derniers paquets reçus (issue #397) : les tâches reçues ne quittent pas cet appareil.
+        "receivedPacks",
     )
 
     /**

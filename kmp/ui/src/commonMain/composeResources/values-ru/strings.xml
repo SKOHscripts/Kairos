@@ -1196,6 +1196,8 @@
     <string name="exchange_pack_member_changed">Задачи, полученные ранее от этой команды, предназначались другому участнику, не %1$s: проверь, что этот пакет действительно твой.</string>
     <string name="exchange_pack_refused_title">Пакет не получен</string>
     <string name="exchange_pack_refused_own">Этот пакет пришел от команды, которой управляют на этом устройстве: получать его здесь не нужно.</string>
+    <string name="exchange_pack_refused_older">Этот пакет от %1$s старше уже полученного пакета от %2$s.</string>
+    <string name="exchange_pack_refused_future">Дата пакета в будущем: проверь часы устройства, на котором он создан, и попроси отправить его снова.</string>
     <string name="exchange_pack_done">Пакет получен. Новые: %1$d, обновленные: %2$d, снятые: %3$d.</string>
     <string name="exchange_pack_not_applied">Пакет не получен.</string>
     <string name="exchange_field_title">название</string>

@@ -279,7 +279,7 @@ internal fun EditTaskDialog(
      */
     coach: CoachSession? = null,
     /**
-     * Équipes d'origine auxquelles proposer cette tâche personnelle (docs/spec/equipe-echanges.md § Propositions, issue #121) ;
+     * Équipes d'origine auxquelles proposer cette tâche personnelle (docs/spec/equipe-echanges.md § Proposals, issue #121) ;
      * vide : pas de section.
      */
     proposalTargets: List<TeamOrigin> = emptyList(),
@@ -946,7 +946,7 @@ private fun ExchangeNoteSection(received: ExchangeNote?, value: String, toManage
 }
 
 /**
- * Proposer une tâche personnelle au manager d'une équipe dont on a reçu des tâches (docs/spec/equipe-echanges.md § Propositions,
+ * Proposer une tâche personnelle au manager d'une équipe dont on a reçu des tâches (docs/spec/equipe-echanges.md § Proposals,
  * issue #121) : un interrupteur par équipe (une seule cible à la fois) ; la proposition part avec le prochain rapport.
  */
 @Composable

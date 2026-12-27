@@ -14,6 +14,15 @@ import kotlin.time.Instant
 enum class PackRefusal {
     /** Le paquet vient de **cette** base (même identité d'équipe) : le recevoir recopierait l'équipe en tâches personnelles. */
     OWN_TEAM,
+
+    /**
+     * Le paquet est daté de plus d'un jour dans l'avenir ([ReportMerge.FUTURE_TOLERANCE]) : le recevoir ferait refuser tous
+     * les vrais paquets suivants de cette équipe.
+     */
+    FROM_THE_FUTURE,
+
+    /** Un paquet plus récent de cette équipe a déjà été reçu ([PackMergePlan.lastPackAt]). */
+    OLDER,
 }
 
 /** Champ du manager qu'une mise à jour change (aperçu de réception). */
@@ -42,7 +51,7 @@ data class UpdatedReceivedTask(
 }
 
 /**
- * Plan de réception d'un paquet, côté membre (docs/spec/equipe-echanges.md § Réception) : ce que
+ * Plan de réception d'un paquet, côté membre (docs/spec/equipe-echanges.md § Reception) : ce que
  * `KairosRepository.receivePack` écrira, en une transaction. Sert aussi d'aperçu (« Recevoir 7 tâches de Corentin ? »).
  *
  * - [created] : nouvelles tâches ; [updated] : tâches reçues réécrites (champs du manager seulement) ;
@@ -51,12 +60,15 @@ data class UpdatedReceivedTask(
  * - [dependencyAdds] / [dependencyRemoves] : changement des dépendances **entre tâches reçues** de ce manager ;
  *   [skippedDependencies] : dépendances du paquet écartées car elles fermeraient un cycle avec les dépendances du membre ;
  * - [externalBlockers] : bloqueurs tenus hors du paquet, en lecture seule (rien n'en est stocké) ;
- * - [memberChanged] : des tâches déjà reçues de cette équipe désignaient un autre membre (paquet peut-être pour un autre).
+ * - [memberChanged] : des tâches déjà reçues de cette équipe désignaient un autre membre (paquet peut-être pour un autre) ;
+ * - [exportedAt] : la date du paquet ; [lastPackAt] : celle du dernier paquet reçu de cette équipe (`null` : aucun connu).
  */
 data class PackMergePlan(
     val refusal: PackRefusal? = null,
     val origin: TeamOrigin,
     val packId: String,
+    val exportedAt: Instant,
+    val lastPackAt: Instant? = null,
     val created: List<NewReceivedTask> = emptyList(),
     val updated: List<UpdatedReceivedTask> = emptyList(),
     val removed: List<Task> = emptyList(),
@@ -84,7 +96,7 @@ data class PackMergePlan(
 }
 
 /**
- * Fusion d'un paquet dans la base d'un membre (docs/spec/equipe-echanges.md § Réception). Pur.
+ * Fusion d'un paquet dans la base d'un membre (docs/spec/equipe-echanges.md § Reception). Pur.
  *
  * Chaque champ a **un seul propriétaire** : le manager (titre, description, priorité, points, catégorie, échéance,
  * durée estimée, dépendances du paquet) ou le membre (statut, avancement, temps passé, sessions, heure fixe, date
@@ -94,8 +106,14 @@ data class PackMergePlan(
 object PackMerge {
     fun plan(snapshot: KairosSnapshot, pack: TeamPack, now: Instant): PackMergePlan {
         val origin = TeamOrigin.of(pack)
+        val lastPackAt = snapshot.settings.receivedPacks?.get(pack.team.uid)?.let(Instant::parseOrNull)
+        fun refused(reason: PackRefusal) = PackMergePlan(reason, origin, pack.packId, pack.exportedAt, lastPackAt)
+
         val ownIdentity = snapshot.settings.team?.identity.orEmpty()
-        if (ownIdentity.isNotEmpty() && ownIdentity == pack.team.uid) return PackMergePlan(PackRefusal.OWN_TEAM, origin, pack.packId)
+        if (ownIdentity.isNotEmpty() && ownIdentity == pack.team.uid) return refused(PackRefusal.OWN_TEAM)
+        if (pack.exportedAt > now + ReportMerge.FUTURE_TOLERANCE) return refused(PackRefusal.FROM_THE_FUTURE)
+        // Strictement : le même paquet, reçu une deuxième fois, n'est pas refusé, il ne change rien.
+        if (lastPackAt != null && pack.exportedAt < lastPackAt) return refused(PackRefusal.OLDER)
 
         val encoded = origin.encode()
         val receivedAll = snapshot.tasks.filter { ReceivedTasks.originOf(it)?.teamUid == pack.team.uid }.sortedBy { it.id }
@@ -164,6 +182,8 @@ object PackMerge {
         return PackMergePlan(
             origin = origin,
             packId = pack.packId,
+            exportedAt = pack.exportedAt,
+            lastPackAt = lastPackAt,
             created = created,
             updated = updated,
             removed = removed,

@@ -180,7 +180,7 @@ rien changer pour qui ne l'active pas.
 
 _Depuis le jalon « ne pas se perdre » (2026-10-01), dès qu'il y a au moins un
 membre, l'écran a deux onglets : « Membres » (ce qui suit) et « Échanges »
-(`equipe-echanges.md` § Onglet « Échanges »)._
+(`equipe-echanges.md` § Exchanges tab)._
 
 - En tête, le bouton **« Ajouter un membre »** (bouton primaire plein,
   icône `PersonAdd`). Sans aucun membre : un état vide qui explique à quoi

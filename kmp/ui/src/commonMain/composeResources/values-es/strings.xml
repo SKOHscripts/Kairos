@@ -1196,6 +1196,8 @@
     <string name="exchange_pack_member_changed">Las tareas ya recibidas de este equipo estaban destinadas a un miembro distinto de %1$s: comprueba que este paquete sea realmente el tuyo.</string>
     <string name="exchange_pack_refused_title">Paquete no recibido</string>
     <string name="exchange_pack_refused_own">Este paquete procede del equipo gestionado en este dispositivo: no debe recibirse aquí.</string>
+    <string name="exchange_pack_refused_older">Este paquete del %1$s es más antiguo que el del %2$s, ya recibido.</string>
+    <string name="exchange_pack_refused_future">Este paquete tiene fecha futura: comprueba el reloj del dispositivo que lo escribió y pide que te lo reenvíen.</string>
     <string name="exchange_pack_done">Paquete recibido: %1$d nuevas, %2$d actualizadas, %3$d retiradas.</string>
     <string name="exchange_pack_not_applied">No se recibió el paquete.</string>
     <string name="exchange_field_title">título</string>

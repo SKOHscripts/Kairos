@@ -4,7 +4,7 @@ import com.skohscripts.kairos.core.model.KairosSnapshot
 import com.skohscripts.kairos.core.model.Task
 
 /**
- * D'où vient une tâche **reçue** (docs/spec/equipe-echanges.md § Réception) : l'équipe (identité et nom), le
+ * D'où vient une tâche **reçue** (docs/spec/equipe-echanges.md § Reception) : l'équipe (identité et nom), le
  * manager, et le membre tel que le manager l'a désigné (son `uid` sert à adresser le rapport en retour).
  * Stockée dans `Task.origin` sous forme de texte à cinq champs séparés par U+001F (un caractère de
  * contrôle qu'aucun nom saisi ne contient : il en est retiré à l'écriture).

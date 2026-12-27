@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * Jalon E6 (docs/spec/equipe-echanges.md § Intégration) : le temps rapporté par un membre (`Task.reportedMinutes`)
+ * Jalon E6 (docs/spec/equipe-echanges.md § Integration) : le temps rapporté par un membre (`Task.reportedMinutes`)
  * **s'ajoute** aux sessions et à la saisie manuelle dans tous les calculs de temps passé d'une tâche d'équipe.
  */
 class ReportedTimeTest {
@@ -42,6 +42,7 @@ class ReportedTimeTest {
         assertEquals(emptyMap(), TimeTracking.spentMinutesByTask(emptyList(), stamp, listOf(task.copy(manualTimeSpentMinutes = null, reportedMinutes = 0))))
     }
 
+    /** equipe-echanges R17: the time spent of a task follows the last total only. */
     @Test
     fun aNewReportReplacesTheTotalSoNothingIsCountedTwice() {
         val first = done(1, reported = 360)

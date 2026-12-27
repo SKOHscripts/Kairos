@@ -784,8 +784,8 @@ qu'elle a fonctionné, pour la refaire (nouvelle clé, nouveau compte) sans tout
   Lint, le 2026-11-18), chacun avec son Gradle :
   - « Tests JVM » : plateforme Android 37, tests JVM (`core` dont les tests différentiels, `data`, `ui`, `desktopApp`
     dont les tests d'interface de la vue Jour) ;
-  - « Tests wasm et web » : tests du modèle et de la synchronisation dans Chrome (`:core:wasmJsBrowserTest`, liste de
-    classes), puis version web : sur une **PR**, la construction de développement
+  - « Tests wasm et web » : tests du modèle, de la synchronisation et de la profondeur d'un fichier reçu dans Chrome
+    (`:core:wasmJsBrowserTest`, liste de classes), puis version web : sur une **PR**, la construction de développement
     (`:webApp:wasmJsBrowserDevelopmentExecutableDistribution`, 2026-12-03), qui compile et assemble tout sans
     l'optimisation binaryen de la production (`compileProductionExecutableKotlinWasmJsOptimize`, 7 min 30 des 11 min 30 du
     job) ; sur `main` et à la main, la production (`:webApp:wasmJsBrowserDistribution`), que Pages et la release

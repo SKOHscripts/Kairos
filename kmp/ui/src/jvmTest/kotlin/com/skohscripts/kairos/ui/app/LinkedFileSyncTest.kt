@@ -243,6 +243,21 @@ class LinkedFileSyncTest {
         assertEquals(listOf("pendant"), ExportCodec.decode(disk.files.getValue(path)).notes.map(Note::body))
     }
 
+    /** export-import R4, R17: a file nested too deep is reported like any unreadable file, and never written. */
+    @Test
+    fun aFileNestedTooDeepIsReportedAndNeverWritten() = runTest {
+        val disk = Disk()
+        val a = device(disk)
+        a.sync.createFile()
+        val nested = disk.files.getValue(path).replaceFirst("{", "{\"x\":" + "[".repeat(5_000) + "]".repeat(5_000) + ",")
+        disk.files[path] = nested
+        repeat(3) { a.sync.mergeNow() }
+        assertEquals(LinkedFileState.Unreadable("kairos.json", UnreadableReason.NOT_READABLE), a.sync.state.value)
+        a.note("pendant")
+        a.sync.flush()
+        assertEquals(nested, disk.files.getValue(path))
+    }
+
     /** export-import R17: a file from a newer version stops the writes at once. */
     @Test
     fun aFileFromANewerVersionStopsAtOnce() = runTest {

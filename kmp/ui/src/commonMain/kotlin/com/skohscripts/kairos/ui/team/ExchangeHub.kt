@@ -72,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.skohscripts.kairos.ui.theme.KairosOutlinedCard
 
 /**
- * Onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md § Onglet « Échanges ») : tout ce qui concerne
+ * Onglet « Échanges » de l'écran Équipe (docs/spec/equipe-echanges.md § Exchanges tab) : tout ce qui concerne
  * les fichiers entre le manager et ses membres au même endroit. De haut en bas : les quatre étapes du partage, le
  * bouton « Recevoir un rapport… » (même aperçu et même sauvegarde préalable que « Importer » des Réglages), puis une
  * carte par membre actif (hors « moi ») avec la date de son dernier paquet et de son dernier rapport, le signal
@@ -132,16 +132,7 @@ fun ExchangeHub(services: AppServices, onOpenMember: (Long) -> Unit, onTour: () 
         }
     }
 
-    preview?.let { current ->
-        ExchangePreviewDialog(
-            current,
-            onConfirm = {
-                preview = null
-                scope.launch { applyExchange(services, current, messages) }
-            },
-            onDismiss = { preview = null },
-        )
-    }
+    preview?.let { current -> ExchangePreviewDialog(services, current, scope, onClosed = { preview = null }) }
 }
 
 /** Le texte d'un bouton texte s'aligne sur celui des cartes (pas les 12 dp de marge intérieure du bouton). Cible tactile : 48 dp. */
@@ -178,7 +169,7 @@ private fun MemberExchangeCard(row: MemberExchange, onOpen: () -> Unit, onSend: 
 
 /** « 28 sept. 14:05 », comme la date du dernier rapport de la fiche d'un membre. */
 @Composable
-private fun dayAndTime(at: Instant): String {
+internal fun dayAndTime(at: Instant): String {
     val language = uiLanguage()
     val local = at.toLocalDateTime(TimeZone.currentSystemDefault())
     return "${Dates.short(local.date, language)} ${Dates.time(local, language)}"

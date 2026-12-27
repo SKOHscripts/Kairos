@@ -35,6 +35,7 @@ class ExchangeNotesTest {
     private suspend fun blank(): KairosRepository =
         KairosRepository.open(KairosStore.open(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)), { KairosSnapshot() }, tick, timeZone = TimeZone.UTC)
 
+    /** equipe-echanges R21, R22: a note goes each way, with its author, its date and its line of history. */
     @Test
     fun notesGoBothWaysWithAuthorAndDateAndEnterTheJournal() = runTest {
         val manager = blank()
@@ -88,6 +89,7 @@ class ExchangeNotesTest {
         assertEquals(task.noteIn, ExportCodec.decode(export).tasks.single { it.id == a }.noteIn)
     }
 
+    /** equipe-echanges R23: the export of a task without a note does not change. */
     @Test
     fun aTaskWithoutNotesExportsAsBefore() = runTest {
         val repo = blank()

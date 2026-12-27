@@ -86,6 +86,7 @@ class TeamExchangeCodecTest {
         assertTrue("\"status\": \"done\"" in text)
     }
 
+    /** equipe-echanges R23: a package and a report hold the fields of the spec and no empty one. */
     @Test
     fun theFieldsAreExactlyThoseOfTheSpec() {
         val packJson = Json.parseToJsonElement(TeamExchangeCodec.encodePack(pack, "3.1.0")).jsonObject
@@ -138,6 +139,25 @@ class TeamExchangeCodecTest {
         }
     }
 
+    /** equipe-echanges R30: `format` is read alone, so the lists nested elsewhere in the file do not overflow the stack. */
+    @Test
+    fun detectReadsAFileNestedTooDeepWithoutACrash() {
+        val deep = "[".repeat(100_000) + "]".repeat(100_000)
+        assertEquals(Kind.PACK, TeamExchangeCodec.detect("""{"format":"kairos-team-pack","x":$deep}"""))
+        for (bad in listOf(deep, """{"x":$deep}""", """{"format":$deep}""")) {
+            assertEquals(ImportException.Reason.NOT_AN_EXPORT, reason { TeamExchangeCodec.detect(bad) })
+        }
+    }
+
+    /** equipe-echanges R30: a package or a report nested too deep is unreadable, even in a field that Kairos ignores. */
+    @Test
+    fun aPackOrAReportNestedTooDeepIsCorrupted() {
+        fun nested(text: String) = text.replaceFirst("{", "{\"x\":" + "[".repeat(5_000) + "]".repeat(5_000) + ",")
+        assertEquals(ImportException.Reason.CORRUPTED, reason { TeamExchangeCodec.decodePack(nested(TeamExchangeCodec.encodePack(pack, "3.1.0"))) })
+        assertEquals(ImportException.Reason.CORRUPTED, reason { TeamExchangeCodec.decodeReport(nested(TeamExchangeCodec.encodeReport(report, "3.1.0"))) })
+    }
+
+    /** equipe-echanges R29: an export, a package and a report are never taken for one another. */
     @Test
     fun anExportIsNeverTakenForAPackOrAReportAndConversely() {
         val packText = TeamExchangeCodec.encodePack(pack, "3")
@@ -156,6 +176,7 @@ class TeamExchangeCodecTest {
         assertEquals(notAnExport, reason { TeamExchangeCodec.decodeReport("[]") })
     }
 
+    /** equipe-echanges R29: a file of a newer version is refused as such. */
     @Test
     fun aNewerFormatVersionIsTooNew() {
         val pack2 = TeamExchangeCodec.encodePack(pack, "3").replace("\"formatVersion\": 1", "\"formatVersion\": 2")
@@ -175,6 +196,7 @@ class TeamExchangeCodecTest {
         assertEquals(report, TeamExchangeCodec.decodeReport(bom + TeamExchangeCodec.encodeReport(report, "3")))
     }
 
+    /** equipe-echanges R29: an invalid value makes the file unreadable. */
     @Test
     fun unreadableValuesAreCorrupted() {
         val packText = TeamExchangeCodec.encodePack(pack, "3")
@@ -202,6 +224,7 @@ class TeamExchangeCodecTest {
 
     // --- Rien de personnel dans un rapport ---------------------------------------------------------------------------------
 
+    /** equipe-echanges R14: no personal text is in the file. */
     @Test
     fun reportLeaksNothingPersonal() {
         val stamp = at

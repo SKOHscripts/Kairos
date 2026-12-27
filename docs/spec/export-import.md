@@ -2,6 +2,7 @@
 
 _Role: save or move all of one's data in a file, restore it, keep a linked copy up to date in a file of one's choice,
 and keep the data of the web version safe from a browser clean-up. Files covered: `kmp/data/.../ExportCodec.kt`,
+`kmp/core/.../core/text/JsonNesting.kt` (depth of a file),
 `kmp/ui/.../settings/SettingsScreen.kt` ("Data" card), `kmp/ui/.../team/ExchangeDialogs.kt` (`readImportedFile`), `kmp/ui/.../app/Replace.kt` (`replaceWithBackup`, `fileStamp`),
 `kmp/ui/.../app/AppServices.kt`, `kmp/ui/.../app/LinkedStorage.kt`, `kmp/ui/.../app/StorageBanner.kt` (`StorageBanner`,
 `InsecurePageBanner`), `kmp/ui/.../app/LinkedFileSync.kt`, `kmp/ui/.../navigation/AppShell.kt` (`InsecurePageBanner` above
@@ -10,14 +11,14 @@ every destination), `kmp/ui/.../guide/TipWatcher.kt` (`linkedFile`), `kmp/webApp
 the file and backup services of the desktop and Android (`DesktopServices.kt`, `AndroidServices.kt`, `MainActivity.kt`),
 `kmp/desktopApp/.../DesktopLinkedFile.kt`, `kmp/androidApp/.../AndroidLinkedFile.kt`. Tests: `KairosRepositoryTest`,
 `TeamIsolationTest`, `LearnedDurationsRepositoryTest`, `LinkedFileSyncTest`, `DesktopLinkedFileTest`, `LinkedFileUiTest`,
-`ImportUiTest`, `InsecurePageUiTest`, `LinkedFileStateTest`, `StringsParityTest`, `kmp/tools/test_web_storage.py`,
-`packaging/docker/check-image.cjs` (the web version in Chromium)._
+`ImportUiTest`, `InsecurePageUiTest`, `LinkedFileStateTest`, `JsonNestingTest`, `StringsParityTest`,
+`kmp/tools/test_web_storage.py`, `packaging/docker/check-image.cjs` (the web version in Chromium)._
 
 Status: export and import implemented at milestone M1; linked file on the desktop and Android, "Unlink" and the guard
 against a change made elsewhere in 3.10.0 (#137, owner's choice of 2026-10-25), the guard replaced by the merge in 4.0.0
 (`synchronisation.md`); R19 (a page that cannot keep anything says so) implemented on 2026-12-21 for 4.9.0 (#360); R20
-(a storage that the browser refuses, as in a private window, says so too) on 2026-12-24 for 4.11.0 (#371). This spec
-replaces the former `export-import.md` (old format, French).
+(a storage that the browser refuses, as in a private window, says so too) on 2026-12-24 for 4.11.0 (#371); the depth of a
+file (R4) on 2026-12-27 (#396). This spec replaces the former `export-import.md` (old format, French).
 
 ## 1. Business need
 
@@ -54,8 +55,8 @@ Export and import (all platforms):
 - **R3.** When the file picked by "Import" is a task package or a progress report of the Team space, Kairos opens its
   preview instead, without replacing anything (`equipe-echanges.md`); when it is an iCalendar file, Kairos opens the
   calendar import preview (`connexions-externes.md`).
-- **R4.** When the file is not a Kairos export, comes from a newer version, or holds an invalid value, Kairos refuses it
-  with a message for that reason and changes nothing.
+- **R4.** When the file is not a Kairos export, comes from a newer version, holds an invalid value, or nests objects and
+  lists more than 32 levels deep, Kairos refuses it with a message for that reason and changes nothing.
 - **R5.** When a database is exported and the file imported, Kairos gives back exactly the same database, identifiers
   and settings included.
 - **R6.** When a database holds no team data, its export is the export of 3.0.0, byte for byte apart from `appVersion`
@@ -73,7 +74,8 @@ Web version:
   export or an existing linked file, merged or replacing the data, R13); once linked, the Data card says "Also saved in the
   file “kairos.json”.", with "Open a Kairos file" and "Unlink".
 - **R10.** When the browser has lost its data and a linked file waits for permission, Kairos offers "Allow access" to
-  reload it, and writes nothing until then.
+  reload it, and writes nothing until then. When that file cannot be read, Kairos gives the reason (R4) and still waits:
+  the file stays as it is.
 - **R11.** When the browser has withdrawn the permission to write to the linked file, a banner offers to give it back.
 - **R12.** When the browser has no linked file (Firefox, Safari), the banner advises to export regularly, or to use Edge
   or Chrome.
@@ -136,7 +138,8 @@ Indented UTF-8 JSON:
 - **Series of a recurring task** (3.4, `durees-apprises.md`): `seriesId` is written only when it is not null, **without
   changing the format version** (one more field, which older readers ignore); a task without a series exports as before.
   Same rule for `settings.learning` and for `settings.recurrence` (3.13.0, memory of the ignored notices of skipped months,
-  `recurrence.md`): absent while nothing is ignored, round trip without loss.
+  `recurrence.md`): absent while nothing is ignored, round trip without loss. Same rule for `settings.receivedPacks`, the
+  date of the last package received from each team (`equipe-echanges.md` R31).
 - **Habit** (4.6.0, `habitudes.md` § Données): `habitSince`, `habitAfter` and `habitScore` are written only when they are
   not at their default, without changing `formatVersion`; on reading, a score outside 1 to 7 is refused.
 - **Slots** (3.8.0): `recurrence` can be `monthly_day` or `monthly_weekday` (`recurrence.md`); an older version reads an
@@ -192,7 +195,10 @@ and the package and report decoders ignore it too, otherwise "Import" refused th
   threshold out of bounds is corrected without risk and no longer refuses the whole file, QA of 2026-11-04), an identifier
   twice in a table, a title of more than 10,000 characters (R7), a priority outside 0 to 2, points outside the Fibonacci
   scale, a negative duration, a dependency on a missing task or on itself, a slot that ends before it starts;
-- unknown fields are ignored, missing fields take their default value (settings included).
+- unknown fields are ignored, missing fields take their default value (settings included);
+- more than 32 levels of objects and lists, unknown fields included → `CORRUPTED`, whatever the `format`: the levels are
+  counted on the text (`JsonNesting.isTooDeep`) before anything is parsed. Every reading of an export goes through this
+  check: "Import", the linked file, and the copy that the web version reads at its start.
 
 Nothing is ever imported in part. These checks come from the exploratory test of 2026-10-11: a file whose settings were
 out of bounds (hour 25) was accepted, then made the Day and Week views crash; identifiers twice made the application quit
@@ -221,7 +227,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 
 - **No backup, no import** (R2): the backup failure is said and the data is unchanged.
 - **Unreadable saved copy at the web start** (R8): an error screen; nothing is overwritten.
-- **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the file.
+- **Restoration waiting** (R10): no write at all, so that the examples never overwrite the browser's copy, then the
+  file; a file that cannot be read, or comes from a newer version, leaves the restoration waiting.
 - **Failed write** (R15): banner, the next write retries; never a crash.
 - **Page with no storage** (R19, R20): nothing is saved, and the data and "À revoir" are not even tried; the file of the
   ICS links is still tried at each change and its failure ignored, as on any page; "Import" still asks, then fails on its
@@ -245,7 +252,11 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - R3: `equipe-echanges.md` and `connexions-externes.md` (their own tests).
 - R4: `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`,
   `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`,
-  `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport`.
+  `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport`,
+  `KairosRepositoryTest::importRefusesAnExportNestedTooDeep`,
+  `LinkedFileSyncTest::aFileNestedTooDeepIsReportedAndNeverWritten`,
+  `JsonNestingTest::thirtyTwoLevelsAreReadAndOneMoreIsNot`, `JsonNestingTest::bracketsInsideATextDoNotCount`,
+  `JsonNestingTest::aHundredThousandNestedListsDoNotOverflow` (on the JVM and in the browser).
 - R5: `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`,
   `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`,
   `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`,
@@ -255,7 +266,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
 - R8: `packaging/docker/check-image.cjs`, run by `kmp-image.yml` (`container-image.md`): a task typed in the page is
   saved in the browser, and is still there after a reload; the unreadable copy: manual.
 - R9 to R12: manual in Chromium (the start and the Data card); the linked file itself goes through the browser's pickers,
-  which Playwright does not drive: checked by hand in Edge or Chrome.
+  which Playwright does not drive: checked by hand in Edge or Chrome. The reason given for a file that cannot be
+  reloaded (R10): `LinkedFileUiTest::anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits`.
 - R13: `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`,
   `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace`; Android by hand (Syncthing folder and Nextcloud
   document provider).
@@ -344,8 +356,8 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   - `linkCreate`: `showSaveFilePicker` (`kairos.json` suggested), write, handle kept;
   - `linkOpen`: `showOpenFilePicker`, read, handle **pending**; `linkAdopt` keeps it after confirmation (with the write
     permission), then the data of the file replaces or merges with the browser's;
-  - `linkAuthorize`: asks for the permission again; for a restoration, reads the file again and reloads it into the
-    database, taking over its synchronisation identities.
+  - `linkAuthorize`: asks for the permission again; for a restoration, reads the file again, decodes it before anything
+    is linked or written, and reloads it into the database, taking over its synchronisation identities.
 
 #### Linked file of the desktop and Android
 
@@ -406,11 +418,11 @@ None: the export format is described in § Business rules and data; the link is 
 | R1 | `SettingsScreen.kt` (Data card); `FileService` of each platform | manual |
 | R2, R18 | `Replace.kt::replaceWithBackup`; `SettingsScreen.kt`; `StorageBanner.kt` | `ImportUiTest::importingBacksUpThenReplacesEverything`, `ImportUiTest::withoutABackupNothingIsImported` (R2); `LinkedFileUiTest::replacingWithAnOpenedFileBacksUpFirst` |
 | R3 | `ExchangeDialogs.kt::readImportedFile`; `SettingsScreen.kt` | `equipe-echanges.md`, `connexions-externes.md` |
-| R4 | `ExportCodec.kt::decode` | `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`, `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`, `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport` |
+| R4 | `ExportCodec.kt::decode`; `JsonNesting.kt::isTooDeep` | `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`, `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`, `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport`, `KairosRepositoryTest::importRefusesAnExportNestedTooDeep`, `LinkedFileSyncTest::aFileNestedTooDeepIsReportedAndNeverWritten`, `JsonNestingTest` |
 | R5 | `ExportCodec.kt` | `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`, `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`, `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`, `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone` |
 | R6 | `ExportCodec.kt` (format 1 without team data) | `TeamIsolationTest::soloExportIsByteIdentical` |
 | R7 | entry fields (title cap) | `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports` |
-| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); manual in Chromium, Edge or Chrome |
+| R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); `LinkedFileUiTest::anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits` (R10); manual in Chromium, Edge or Chrome |
 | R13 | `LinkedFileSync.kt`; `StorageBanner.kt`; `SettingsScreen.kt` | `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`, `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace` |
 | R14 | `LinkedFileSync.kt` (`DEBOUNCE`, `flush`); `DesktopLinkedFile.kt` | `LinkedFileSyncTest::aBurstOfChangesGivesOneWriteAfterTheDelay`, `DesktopLinkedFileTest::writesReplaceTheFileInOneMoveAndLeaveNoTemporaryFile` |
 | R15 | `LinkedFileSync.kt`; `WebServices.kt` (`SaveFailed`); `StorageBanner.kt` | `LinkedFileSyncTest::aFailedWriteIsReportedThenRetried` |
@@ -435,7 +447,9 @@ None: the export format is described in § Business rules and data; the link is 
 - **A home-made sql.js worker**: SQLDelight's (`@cashapp/sqldelight-sqljs-worker`) loads `/sql-wasm.wasm` at the root of
   the site, missing under `/Kairos/app/`. Same protocol, relative paths.
 - **No write while a restoration waits**: writing the examples into the OPFS would make the restoration impossible at the
-  next reload.
+  next reload. The file is therefore decoded before it is linked again (2026-12-27, #396): it was linked first, so the
+  examples took the place of a file that could not be read, at the first change. Set aside: the state `Unreadable` and
+  its "Overwrite", which would write these same examples.
 - **The import replaces, never merges** (plan § 5.2).
 - **A page with no storage is said once, above every screen** (2026-12-21, #360): the self-hoster's first visit lands on
   Home, not on the Day view, and whatever they type is lost at the next reload; a banner of the shell reaches every
@@ -449,6 +463,13 @@ None: the export format is described in § Business rules and data; the link is 
   and the first save failed with the browser's `SecurityError` in the `SaveFailed` banner. Only the call tells; it writes
   nothing. The text of R19 would be false there (the page is served over HTTPS), hence a second state and a second text
   rather than one vague sentence for both. `SaveFailed` stays for what fails later (a full disk).
+- **The depth of a file is counted on its text, before anything is parsed** (2026-12-27, #396): reading a JSON tree calls
+  itself once per level, so a few thousand nested lists, even in a field that Kairos ignores, overflowed the stack. That
+  error is not an `Exception`: no caller caught it, and the import stopped without a message. The limit is the one of the
+  exchange contract of the suite (SKOHscripts/wip, `docs/spec/exchange-contract.md`): 32 levels, ignored fields included.
+  The count is in `core`, so that its test also runs in the browser (`kmp.yml`). Set aside: catching the overflow, which
+  leaves the program in an unknown state; taking the reader of the contract now, which comes with the shared exchanges
+  (#318).
 
 ### Open questions
 

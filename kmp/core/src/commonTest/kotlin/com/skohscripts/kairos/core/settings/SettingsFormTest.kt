@@ -540,4 +540,15 @@ class SettingsFormTest {
         assertEquals(memory.recurrence, SettingsForm.validate(restored, memory).settings!!.recurrence)
         assertEquals(memory.recurrence, SettingsForm.validate(SettingsForm.values(memory), memory).settings!!.recurrence)
     }
+
+    /** equipe-echanges R31: neither saving the settings nor restoring their defaults forgets the last package received. */
+    @Test
+    fun theFormKeepsTheDatesOfTheReceivedPacks() {
+        val received = base.copy(receivedPacks = mapOf("equipe" to "2026-10-01T08:00:00Z"))
+        val values = SettingsForm.values(received)
+        for (v in listOf(values, SettingsForm.restoreDefaults(values))) {
+            assertEquals(received.receivedPacks, SettingsForm.validate(v, received).settings!!.receivedPacks)
+        }
+        assertNull(Settings().receivedPacks)
+    }
 }

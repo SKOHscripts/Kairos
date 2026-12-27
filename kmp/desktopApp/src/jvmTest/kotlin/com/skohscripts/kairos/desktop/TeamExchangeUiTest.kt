@@ -44,6 +44,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -150,6 +151,7 @@ class TeamExchangeUiTest {
 
     // --- Côté membre : recevoir un paquet ----------------------------------------------------------------------------------
 
+    /** equipe-echanges R5: the preview asks first, then the tasks are received. */
     @Test
     fun importingAPackShowsAPreviewThenReceivesItAfterABackup() = runComposeUiTest {
         val manager = manager()
@@ -181,6 +183,7 @@ class TeamExchangeUiTest {
         assertEquals("Corentin", ReceivedTasks.originOf(received.first())!!.managerName)
     }
 
+    /** equipe-echanges R5: nothing is written before "Receive". */
     @Test
     fun cancelingThePackPreviewChangesNothing() = runComposeUiTest {
         val manager = manager()
@@ -195,6 +198,7 @@ class TeamExchangeUiTest {
         assertTrue(backups.isEmpty())
     }
 
+    /** equipe-echanges R20: a failed backup is said and nothing is written. */
     @Test
     fun withoutASuccessfulBackupNothingIsReceived() = runComposeUiTest {
         val manager = manager()
@@ -209,6 +213,7 @@ class TeamExchangeUiTest {
         assertTrue(services.repository.snapshot.value.tasks.isEmpty())
     }
 
+    /** equipe-echanges R8: the preview says so and only offers "Close". */
     @Test
     fun receivingThePackAgainIsAnnouncedAsAlreadyReceived() = runComposeUiTest {
         val manager = manager()
@@ -226,6 +231,7 @@ class TeamExchangeUiTest {
         assertTrue(backups.isEmpty())
     }
 
+    /** equipe-echanges R10: the preview gives the reason and only offers "Close". */
     @Test
     fun aPackFromTheTeamManagedOnThisDeviceIsRefused() = runComposeUiTest {
         val manager = manager()
@@ -241,6 +247,84 @@ class TeamExchangeUiTest {
         waitGone("Packet not received")
         assertEquals(before, manager.snap.tasks.size)
         assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R31: the preview gives the date of both packages and only offers "Close". */
+    @Test
+    fun aPackOlderThanTheLastOneIsRefusedWithBothDates() = runComposeUiTest {
+        val manager = manager()
+        val older = runBlocking { manager.repo.exportPack(manager.lea, "pack-0", now = now - 2.days)!! }
+        val services = services(memberWith(pack(manager)), Files(older))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Packet not received")
+        // L'heure dépend du fuseau de la machine : seuls les jours sont vérifiés.
+        waitText("This packet, made on Sep 27", substring = true)
+        waitText("is older than the one of Sep 29", substring = true)
+        assertEquals(0, count("Receive"))
+        onNodeWithText("Close").performClick()
+        waitGone("Packet not received")
+        assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R31: a package that changes nothing is only closed; its date then refuses an older one. */
+    @Test
+    fun closingAPackThatChangesNothingKeepsItsDate() = runComposeUiTest {
+        val manager = manager()
+        val older = runBlocking { manager.repo.exportPack(manager.lea, "pack-0", now = now - 2.days)!! }
+        val latest = pack(manager)
+        // Comme après la mise à jour : des tâches déjà reçues, aucune date encore connue.
+        val member = memberWith(latest).also { runBlocking { it.updateSettings(it.snapshot.value.settings.copy(receivedPacks = null)) } }
+        val files = Files(latest)
+        val services = services(member, files)
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Nothing to change: this packet was already received or contains no task.")
+        assertNull(member.snapshot.value.settings.receivedPacks, "l'aperçu n'écrit rien")
+        onNodeWithText("Close").performClick()
+        waitUntil(timeoutMillis = 5_000) { member.snapshot.value.settings.receivedPacks != null }
+        files.toOpen = older
+        pressImport()
+        waitText("Packet not received")
+        waitText("is older than the one of Sep 29", substring = true)
+        assertTrue(backups.isEmpty())
+    }
+
+    /** equipe-echanges R32: the preview says why, and what to do. */
+    @Test
+    fun aPackFromTheFutureIsRefusedWithAMessage() = runComposeUiTest {
+        val manager = manager()
+        val future = runBlocking { manager.repo.exportPack(manager.lea, "pack-1", now = now + 2.days)!! }
+        val services = services(repository(), Files(future))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("Packet not received")
+        waitText("This packet is dated in the future: check the clock of the device that wrote it, then ask for a new one.")
+        assertEquals(0, count("Receive"))
+    }
+
+    /** equipe-echanges R31: keeping the date of a package does not reset the settings changed and not saved yet. */
+    @Test
+    fun receivingAPackKeepsTheUnsavedSettings() = runComposeUiTest {
+        val services = services(repository(), Files(pack(manager())))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettings(SettingsCategory.GENERAL)
+        waitText("Cadran")
+        onNodeWithText("Cadran").performScrollTo().performClick()
+        waitText("Unsaved changes")
+        openSettingsCategory(SettingsCategory.DATA)
+        waitText("Import")
+        pressImport()
+        waitText("New (3)")
+        onNodeWithText("Receive").performClick()
+        waitUntil(timeoutMillis = 5_000) { services.repository.snapshot.value.tasks.size == 3 }
+        waitGone("New (3)")
+        onNodeWithText("Save").performClick()
+        waitUntil(timeoutMillis = 5_000) { services.repository.snapshot.value.settings.uiStyle == Settings.UI_STYLE_CADRAN }
+        assertNotNull(services.repository.snapshot.value.settings.receivedPacks)
     }
 
     @Test
@@ -301,6 +385,7 @@ class TeamExchangeUiTest {
         member.buildReport(key)!!
     }
 
+    /** equipe-echanges R15: the preview shows each change, then the report is integrated. */
     @Test
     fun importingAReportShowsWhatChangesThenIntegratesIt() = runComposeUiTest {
         val manager = manager()
@@ -327,6 +412,7 @@ class TeamExchangeUiTest {
         assertEquals(1, backups.keys.count { it.startsWith("avant-integration-rapport-") })
     }
 
+    /** equipe-echanges R19: the preview says why, with the date of the last report. */
     @Test
     fun aReportOlderThanTheLastOneIsRefusedWithItsDate() = runComposeUiTest {
         val manager = manager()
@@ -376,6 +462,7 @@ class TeamExchangeUiTest {
         assertEquals(1, backups.keys.count { it.startsWith("avant-import-") })
     }
 
+    /** equipe-echanges R29: a file that is not one of Kairos gets the usual message. */
     @Test
     fun anUnknownFileKeepsTheUsualErrorMessage() = runComposeUiTest {
         val services = services(repository(), Files("""{"format":"something-else"}"""))
@@ -384,6 +471,18 @@ class TeamExchangeUiTest {
         pressImport()
         waitText("This file is not a Kairos export.")
         assertTrue(services.repository.snapshot.value.tasks.isEmpty())
+    }
+
+    /** equipe-echanges R30: an export nested too deep is refused with the message of an unreadable file. */
+    @Test
+    fun aFileNestedTooDeepIsRefusedWithAMessage() = runComposeUiTest {
+        val nested = """{"format":"kairos-export","formatVersion":1,"x":${"[".repeat(5_000)}${"]".repeat(5_000)}}"""
+        val services = services(repository(), Files(nested))
+        setContent { KairosApp(Platform.DESKTOP, Destination.DAY, TeamDestination.BOARD) { services } }
+        openSettingsPage()
+        pressImport()
+        waitText("This Kairos export is unreadable (invalid value).")
+        assertEquals(0, count("Replace all data?"))
     }
 
     // --- Côté manager : envoyer ses tâches -------------------------------------------------------------------------------------
@@ -398,6 +497,7 @@ class TeamExchangeUiTest {
         waitText("Member")
     }
 
+    /** equipe-echanges R1: the button of the member sheet saves the file under the name of the member. */
     @Test
     fun sendingTheTasksOfAMemberSavesThePacketAndLogsIt() = runComposeUiTest {
         val manager = manager()
@@ -419,6 +519,7 @@ class TeamExchangeUiTest {
         assertEquals(3, manager.snap.teamEvents.count { it.kind.name == "SENT" })
     }
 
+    /** equipe-echanges R3: a cancelled save dialog logs nothing. */
     @Test
     fun cancelingTheSaveDialogLogsNoSentEvent() = runComposeUiTest {
         val manager = manager()
@@ -440,6 +541,7 @@ class TeamExchangeUiTest {
         assertEquals(3, manager.snap.teamEvents.count { it.kind.name == "SENT" })
     }
 
+    /** equipe-echanges R4: a member who has no task left still gets an empty package. */
     @Test
     fun aMemberWhoLostAllTasksStillGetsAnEmptyPacketOnceSentBefore() = runComposeUiTest {
         val manager = manager()
@@ -460,6 +562,7 @@ class TeamExchangeUiTest {
         assertEquals(0, com.skohscripts.kairos.data.TeamExchangeCodec.decodePack(text).tasks.size)
     }
 
+    /** equipe-echanges R4: a member without an open task, never sent anything: Kairos says so and saves nothing. */
     @Test
     fun aMemberWithoutOpenTasksHasNothingToSend() = runComposeUiTest {
         val manager = manager()
@@ -496,6 +599,7 @@ class TeamExchangeUiTest {
 
     // --- Côté membre : marque, avancement, rapport -----------------------------------------------------------------------------
 
+    /** equipe-echanges R6, R9: "from Corentin" on a received task, "removed by Corentin" on a removed one. */
     @Test
     fun receivedTasksCarryTheManagerMarkAndRemovedOnesSayWho() = runComposeUiTest {
         val manager = manager()
@@ -515,9 +619,10 @@ class TeamExchangeUiTest {
         waitText("removed by Corentin")
     }
 
+    /** equipe-echanges R24: the switch in the sheet of a personal task proposes it to the manager. */
     @Test
     fun aPersonalTaskCanBeProposedToTheManager() = runComposeUiTest {
-        // Tâches proposées par un membre (docs/spec/equipe-echanges.md § Propositions, issue #121).
+        // Tâches proposées par un membre (docs/spec/equipe-echanges.md § Proposals, issue #121).
         val manager = manager()
         val member = memberWith(pack(manager))
         var mine = 0L
@@ -541,6 +646,7 @@ class TeamExchangeUiTest {
         assertTrue(task.teamUid != null)
     }
 
+    /** equipe-echanges R9: "Keep as a personal task" drops the mark. */
     @Test
     fun keepingARemovedTaskAsPersonalDropsTheMark() = runComposeUiTest {
         val manager = manager()
@@ -598,6 +704,7 @@ class TeamExchangeUiTest {
         assertEquals(0, count("Saves a file with the status", substring = true))
     }
 
+    /** equipe-echanges R11: the sheet of a received task offers its progress. */
     @Test
     fun theProgressOfAReceivedTaskIsSetInTheEditDialog() = runComposeUiTest {
         val manager = manager()
@@ -618,6 +725,7 @@ class TeamExchangeUiTest {
         assertNotNull(services.repository.snapshot.value.tasks.single { it.id == migration.id }.startedOn)
     }
 
+    /** equipe-echanges R12: the button of the Data card saves the report. */
     @Test
     fun sendingBackTheProgressSavesTheReportOfTheTeam() = runComposeUiTest {
         val manager = manager()
@@ -634,6 +742,7 @@ class TeamExchangeUiTest {
         assertTrue("\"kairos-team-report\"" in text)
     }
 
+    /** equipe-echanges R12: one button per manager. */
     @Test
     fun severalManagersGetOneSendBackButtonEach() = runComposeUiTest {
         val first = manager()

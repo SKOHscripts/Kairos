@@ -8,6 +8,7 @@ import com.skohscripts.kairos.core.model.Task
 import com.skohscripts.kairos.core.model.TaskSpace
 import com.skohscripts.kairos.core.model.TaskStatus
 import com.skohscripts.kairos.core.model.TeamSettings
+import com.skohscripts.kairos.core.settings.SettingsForm
 import com.skohscripts.kairos.core.team.TeamEvent
 import com.skohscripts.kairos.core.team.TeamEventKind
 import com.skohscripts.kairos.core.team.TeamEventSource
@@ -29,6 +30,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -119,6 +121,7 @@ class TeamExchangeTest {
 
     // --- Paquet : côté manager --------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R1: the package of a member comes from the database, and each task sent is logged. */
     @Test
     fun exportPackBuildsTheMembersPackAndJournalsEachTask() = runTest {
         val m = manager()
@@ -164,6 +167,7 @@ class TeamExchangeTest {
 
     // --- Paquet : côté membre ---------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R6: received tasks are personal, and the Team space stays off. */
     @Test
     fun previewWritesNothingAndReceiveCreatesPersonalTasks() = runTest {
         val m = manager()
@@ -206,6 +210,7 @@ class TeamExchangeTest {
         assertEquals(listOf("Corentin"), lea.repo.origins().map { it.managerName })
     }
 
+    /** equipe-echanges R8: no task is duplicated in the database. */
     @Test
     fun receivingTwiceTheSamePackCreatesNoDuplicate() = runTest {
         val m = manager()
@@ -221,6 +226,7 @@ class TeamExchangeTest {
         assertEquals(first.dependencies, lea.snap.dependencies)
     }
 
+    /** equipe-echanges R7, R9: the same through the database, with a task removed since. */
     @Test
     fun anUpdateOverwritesTheManagersFieldsAndKeepsTheMembersAndRemovedTasksAreFlagged() = runTest {
         val m = manager()
@@ -284,6 +290,7 @@ class TeamExchangeTest {
         assertEquals(1, lea.snap.tasks.count { it.teamUid == bUid })
     }
 
+    /** equipe-echanges R10: refused, it writes nothing. */
     @Test
     fun aPackOfThisVeryBaseIsRefusedAndWritesNothing() = runTest {
         val m = manager()
@@ -293,6 +300,82 @@ class TeamExchangeTest {
         assertTrue(m.snap.tasks.none { it.origin != null })
     }
 
+    /** equipe-echanges R31: an older package changes nothing, and the last one received stays the reference. */
+    @Test
+    fun aPackOlderThanTheLastOneChangesNothing() = runTest {
+        val m = manager()
+        val lea = member()
+        val first = m.repo.exportPack(m.lea, "pack-1")!!
+        m.repo.deleteTask(m.b)
+        tick.current += 1.minutes
+        val second = m.repo.exportPack(m.lea, "pack-2")!!
+        lea.repo.receivePack(second)
+        val before = lea.snap
+
+        val old = lea.repo.receivePack(first)
+        assertFalse(old.applied)
+        assertEquals(PackRefusal.OLDER, old.plan.refusal)
+        assertEquals(before, lea.snap)
+        // Le même paquet reste sans effet, un plus récent est reçu.
+        assertTrue(lea.repo.receivePack(second).plan.isNoop)
+        assertEquals(before, lea.snap)
+        tick.current += 1.minutes
+        assertTrue(lea.repo.receivePack(m.repo.exportPack(m.lea, "pack-3")!!).applied)
+        assertEquals(PackRefusal.OLDER, lea.repo.previewPack(second).refusal)
+    }
+
+    /** equipe-echanges R31: a newer package that changes nothing gives its date and nothing else; a refused one gives none. */
+    @Test
+    fun aPackThatChangesNothingStillGivesItsDate() = runTest {
+        val m = manager()
+        val lea = member()
+        val (monday, tuesday, wednesday) = listOf("pack-1", "pack-2", "pack-3").map { id ->
+            m.repo.exportPack(m.lea, id)!!.also { tick.current += 1.minutes }
+        }
+        lea.repo.receivePack(monday)
+        val before = lea.snap
+        assertTrue(lea.repo.previewPack(wednesday).isNoop)
+
+        lea.repo.keepPackDate(wednesday)
+        assertEquals(before, lea.snap.copy(settings = before.settings))
+        assertEquals(PackRefusal.OLDER, lea.repo.previewPack(tuesday).refusal)
+        lea.repo.keepPackDate(monday)
+        assertEquals(PackRefusal.OLDER, lea.repo.previewPack(tuesday).refusal)
+    }
+
+    /** equipe-echanges R31: the date of the last package outlives the settings form, an import and the linked file. */
+    @Test
+    fun theDateOfTheLastPackIsKeptWithTheData() = runTest {
+        val m = manager()
+        val lea = member()
+        val first = m.repo.exportPack(m.lea, "pack-1")!!
+        tick.current += 1.minutes
+        assertFalse("receivedPacks" in ExportCodec.encode(lea.snap, "4.13.0", tick.current))
+        lea.repo.receivePack(m.repo.exportPack(m.lea, "pack-2")!!)
+
+        lea.repo.updateSettings(SettingsForm.validate(SettingsForm.values(lea.snap.settings), lea.snap.settings).settings!!)
+        assertEquals(PackRefusal.OLDER, lea.repo.previewPack(first).refusal)
+        val imported = blank().also { it.replaceAll(ExportCodec.decode(ExportCodec.encode(lea.snap, "4.13.0", tick.current))) }
+        assertEquals(PackRefusal.OLDER, imported.previewPack(first).refusal)
+        lea.repo.enableSync("Web")
+        val synced = ExportCodec.decodeSynced(ExportCodec.encode(lea.snap, "4.13.0", tick.current, lea.repo.sync.value))
+        val opened = blank().also { it.restoreSynced(synced) }
+        assertEquals(PackRefusal.OLDER, opened.previewPack(first).refusal)
+    }
+
+    /** equipe-echanges R32: a package from the future is refused and leaves no date, so the true ones are received. */
+    @Test
+    fun aPackFromTheFutureDoesNotBlockTheNextOne() = runTest {
+        val m = manager()
+        val lea = member()
+        val future = lea.repo.receivePack(m.repo.exportPack(m.lea, "pack-1", now = tick.current + 25.hours)!!)
+        assertFalse(future.applied)
+        assertEquals(PackRefusal.FROM_THE_FUTURE, future.plan.refusal)
+        assertTrue(lea.snap.tasks.none { it.origin != null })
+        assertTrue(lea.repo.receivePack(m.repo.exportPack(m.lea, "pack-2")!!).applied)
+    }
+
+    /** equipe-echanges R29: a refused file changes nothing. */
     @Test
     fun receivePackIsAtomic() = runTest {
         val lea = member()
@@ -304,6 +387,7 @@ class TeamExchangeTest {
 
     // --- Rapport et aller-retour --------------------------------------------------------------------------------------------
 
+    /** equipe-echanges R16: package, work, report, integration: the manager gets the progress, the member keeps their own data. */
     @Test
     fun roundTrip() = runTest {
         val m = manager()
@@ -390,6 +474,7 @@ class TeamExchangeTest {
         assertEquals(1, lea.snap.tasks.count { it.title == "Écrire les tests" && it.origin == null })
     }
 
+    /** equipe-echanges R17: no time counts twice over several reports. */
     @Test
     fun noTimeIsCountedTwiceAcrossSuccessiveReports() = runTest {
         val m = manager()
@@ -485,6 +570,7 @@ class TeamExchangeTest {
         assertNotNull(m.snap.members.single { it.id == m.lea }.lastReportAt)
     }
 
+    /** equipe-echanges R13: the next package attaches the subtask to the one that the member has. */
     @Test
     fun subtasksAreReportedOnceAndAdoptedByTheNextPack() = runTest {
         val m = manager()
@@ -548,6 +634,7 @@ class TeamExchangeTest {
         assertTrue(lea.repo.origins().isEmpty())
     }
 
+    /** equipe-echanges R11: the progress is set on an open received task only. */
     @Test
     fun setReceivedProgressOnlyAppliesToOpenReceivedTasks() = runTest {
         val m = manager()
@@ -607,6 +694,7 @@ class TeamExchangeTest {
 
     // --- Journal de l'envoi seulement après l'enregistrement du fichier ---------------------------------------------------
 
+    /** equipe-echanges R3: preparing writes nothing, the sending is logged once the file is saved. */
     @Test
     fun preparingAPackWritesNothingAndRecordingJournalsTheSentTasks() = runTest {
         val m = manager()
@@ -636,6 +724,7 @@ class TeamExchangeTest {
         assertEquals(setOf(m.a, m.a1), m.snap.teamEvents.filter { it.kind == TeamEventKind.SENT }.map { it.taskId }.toSet())
     }
 
+    /** equipe-echanges R4: an empty package removes the tasks sent earlier. */
     @Test
     fun anEmptyPackIsPreparedAndMarksEveryReceivedTaskAsRemoved() = runTest {
         val m = manager()
@@ -656,6 +745,7 @@ class TeamExchangeTest {
 
     // --- Garder une tâche retirée ----------------------------------------------------------------------------------------
 
+    /** equipe-echanges R9: kept as a personal task, it loses its origin and keeps its date. */
     @Test
     fun detachingARemovedTaskMakesItPersonalAndKeepsItsDate() = runTest {
         val m = manager()
