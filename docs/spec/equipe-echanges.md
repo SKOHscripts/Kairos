@@ -14,8 +14,8 @@ sheet (`MemberSheetContent.kt`), the task sheet (`EditTaskDialog.kt`), the mark 
 `TeamExchangeUiTest`, `M6GuideUiTest`._
 
 Status: implemented at milestone E6 (2026-10-01), with the notes (#120) and the proposals (#121) in 3.9.0; the depth of
-a file (R30, #396) and the date of a package (R31, R32, #397) on 2026-12-27. This spec replaces the former
-`equipe-echanges.md` (old format, French), rewritten on 2026-12-27.
+a file (R30, #396), the date of a package (R31, R32, #397) and the length of a title (R33) on 2026-12-27. This spec
+replaces the former `equipe-echanges.md` (old format, French), rewritten on 2026-12-27.
 
 ## 1. Business need
 
@@ -132,6 +132,8 @@ Files:
 - **R29.** When a file is not a Kairos file, comes from a newer version or holds an invalid value, Kairos refuses it
   with the message of that reason and changes nothing; an export, a package and a report are never taken for one
   another.
+- **R33.** When a title of a package or a report is longer than 10,000 characters, Kairos cuts it there and reads the
+  rest: it never refuses the file for it (`export-import.md` R7).
 - **R30.** When a file nests objects and lists more than 32 levels deep, in a field that Kairos ignores included, Kairos
   refuses it as unreadable; no file, however deep, stops the application.
 
@@ -324,6 +326,8 @@ Each field has **one owner**, so there is never a conflict to settle.
 - R29: `TeamExchangeCodecTest::anExportIsNeverTakenForAPackOrAReportAndConversely`,
   `TeamExchangeCodecTest::aNewerFormatVersionIsTooNew`, `TeamExchangeCodecTest::unreadableValuesAreCorrupted`,
   `TeamExchangeTest::receivePackIsAtomic`, `TeamExchangeUiTest::anUnknownFileKeepsTheUsualErrorMessage`
+- R33: `TeamExchangeCodecTest::aTitleTooLongIsCutAtReading`,
+  `TeamExchangeTest::aReceivedTitleTooLongIsCutSoTheExportStillOpens`
 - R30: `TeamExchangeCodecTest::detectReadsAFileNestedTooDeepWithoutACrash`,
   `TeamExchangeCodecTest::aPackOrAReportNestedTooDeepIsCorrupted`,
   `TeamExchangeUiTest::aFileNestedTooDeepIsRefusedWithAMessage`,
@@ -391,7 +395,8 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 - **Reading**: same errors as `ExportCodec` (`NOT_AN_EXPORT`, `TOO_NEW`, `CORRUPTED`, thrown as `ImportException`);
   unknown fields and a UTF-8 byte order mark are ignored; an unknown status reads as "to do"; an empty identity, an
   unreadable date or a time spent out of bounds (`ReportFile.MAX_SPENT_MINUTES`) is `CORRUPTED`. The depth is counted
-  first, on the text (`JsonNesting.isTooDeep`, `export-import.md` § Reading a file).
+  first, on the text (`JsonNesting.isTooDeep`, `export-import.md` § Reading a file). Every title read (task, external
+  blocker, new subtask, proposal) is trimmed, then cut at `ExportCodec.MAX_TITLE` (`receivedTitle`, R33).
 - **Dispatch** of "Import": `TeamExchangeCodec.detect` reads `format` alone (`EXPORT`, `PACK`, `REPORT`, otherwise
   `NOT_AN_EXPORT`) into a class of one field, whose reading skips the rest without building the tree of the file; then
   the decoder of that format reads the file.
@@ -527,6 +532,7 @@ manager: ReportMerge ◄─ report ◄─ ReportBuilder :member
 | R24 to R26 | `ReportBuilder.kt::proposals`; `ReportMerge.kt`; `KairosRepository.kt::integrateReport`; `EditTaskDialog.kt` | `ProposalsTest`, `TeamExchangeUiTest` |
 | R27, R28 | `ExchangeStatus.kt::of`; `ExchangeHub.kt::ExchangeHub`; `TeamMembersScreen.kt` | `ExchangeStatusTest`, `M6GuideUiTest` |
 | R29 | `TeamExchangeCodec.kt::detect`; `StorageBanner.kt::importErrorMessage` | `TeamExchangeCodecTest`, `TeamExchangeTest`, `TeamExchangeUiTest` |
+| R33 | `TeamExchangeCodec.kt::receivedTitle` | `TeamExchangeCodecTest`, `TeamExchangeTest` |
 | R30 | `TeamExchangeCodec.kt::detect`; `JsonNesting.kt::isTooDeep` | `TeamExchangeCodecTest`, `TeamExchangeUiTest`, `M6GuideUiTest` |
 
 ### Decisions and pitfalls

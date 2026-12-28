@@ -677,10 +677,13 @@ implémentée le 2026-12-01 (ci-dessous), active dès que les quatre secrets exi
      delete it. ») ; politique de confidentialité `https://skohscripts.github.io/Kairos/en/privacy/`
      (`publication.md`) ; fiches en anglais et en français, captures de bureau `packaging/msix/screenshots/<langue>/`
      (`publication.md` § Captures), classification par âge.
-  3. Avant le premier tag final dont le manifeste porte `RegistryWriteVirtualization` : publier une soumission qui ajoute à
-     la justification de `unvirtualizedResources` « It also removes one registry value left by its old MSI installer, which
-     would otherwise delete the user's data when that installer is removed. ». La soumission automatique reprend les
-     réponses de la dernière publiée et remplace un brouillon : y préparer la phrase ne suffit pas.
+  3. Avant le premier tag final dont le manifeste porte `RegistryWriteVirtualization` (la 4.13.0) : publier une soumission
+     dont la note pour la certification (« Additional testing info », sans identifiant de test) justifie
+     `unvirtualizedResources` et ajoute « From version 4.13.0, it also removes one registry value left by its old MSI
+     installer, which would otherwise delete the user's data when that installer is removed. ». Fait le 2026-12-28. La
+     section qui demande la justification d'une capacité restreinte n'apparaît pas à chaque soumission ; la note, si. La
+     soumission automatique reprend les réponses de la dernière publiée et remplace un brouillon : y préparer la phrase ne
+     suffit pas.
 - **Soumission automatique** (job `store` de `kmp-release.yml`, 2026-12-01) : sur un **tag final** (jamais une beta), après
   `release`, sur `windows-latest`, et **seulement si** les quatre secrets existent (`STORE_READY`, comme `AUR_READY`) :
   `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`. Il télécharge l'artefact

@@ -61,8 +61,10 @@ Export and import (all platforms):
   and settings included.
 - **R6.** When a database holds no team data, its export is the export of 3.0.0, byte for byte apart from `appVersion`
   and `exportedAt`.
-- **R7.** When a title is longer than 10,000 characters at entry (capture, task sheet, sub-task, converted note), Kairos
-  caps it, so that every export imports again.
+- **R7.** When a title is longer than 10,000 characters, Kairos cuts it to 10,000, wherever it comes from: typed
+  (capture, task sheet, sub-task, converted note), read in a file (export, linked file, the web version's own copy, task
+  package, progress report) or already in the database. It never refuses a file for it, so every export imports again
+  and a person who already holds such a title gets their data back.
 
 Web version:
 
@@ -193,8 +195,9 @@ and the package and report decoders ignore it too, otherwise "Import" refused th
   settings refused by `SettingsForm.validate` (the same bounds and rules as the form; **team** settings are first brought
   within their bounds by `TeamSettings.bounded`, an excluded bound or a non-finite number taking the default: a team
   threshold out of bounds is corrected without risk and no longer refuses the whole file, QA of 2026-11-04), an identifier
-  twice in a table, a title of more than 10,000 characters (R7), a priority outside 0 to 2, points outside the Fibonacci
-  scale, a negative duration, a dependency on a missing task or on itself, a slot that ends before it starts;
+  twice in a table, a priority outside 0 to 2, points outside the Fibonacci scale, a negative duration, a dependency on a
+  missing task or on itself, a slot that ends before it starts;
+- a title of more than 10,000 characters (`ExportCodec.MAX_TITLE`) is cut there, never refused (R7);
 - unknown fields are ignored, missing fields take their default value (settings included);
 - more than 32 levels of objects and lists, unknown fields included → `CORRUPTED`, whatever the `format`: the levels are
   counted on the text (`JsonNesting.isTooDeep`) before anything is parsed. Every reading of an export goes through this
@@ -202,7 +205,7 @@ and the package and report decoders ignore it too, otherwise "Import" refused th
 
 Nothing is ever imported in part. These checks come from the exploratory test of 2026-10-11: a file whose settings were
 out of bounds (hour 25) was accepted, then made the Day and Week views crash; identifiers twice made the application quit
-on a raw SQLite error; a 2 MB title froze the interface.
+on a raw SQLite error; a 2 MB title froze the interface (it is cut since 2026-12-27, R7).
 
 #### Files and backups per platform
 
@@ -262,7 +265,10 @@ export: it writes a file for reading only, never read back by Kairos (`statistiq
   `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`,
   `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone`.
 - R6: `TeamIsolationTest::soloExportIsByteIdentical`.
-- R7: `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports`.
+- R7: `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports`,
+  `KairosRepositoryTest::aTitleTooLongAlreadyStoredIsCutAtReading`,
+  `SyncCodecTest::aTitleTooLongAlreadyInAFileIsCutAtReading`,
+  `LinkedFileSyncTest::aLinkedFileWithATitleTooLongIsMergedCut`; a package and a report: `equipe-echanges.md` R33.
 - R8: `packaging/docker/check-image.cjs`, run by `kmp-image.yml` (`container-image.md`): a task typed in the page is
   saved in the browser, and is still there after a reload; the unreadable copy: manual.
 - R9 to R12: manual in Chromium (the start and the Data card); the linked file itself goes through the browser's pickers,
@@ -421,7 +427,7 @@ None: the export format is described in § Business rules and data; the link is 
 | R4 | `ExportCodec.kt::decode`; `JsonNesting.kt::isTooDeep` | `KairosRepositoryTest::importRejectsWhatIsNotAKairosExport`, `KairosRepositoryTest::importRefusesAnExportBreakingTheAppRulesAndAcceptsABom`, `KairosRepositoryTest::outOfRangeTeamSettingsAreBoundedOnImport`, `KairosRepositoryTest::importRefusesAnExportNestedTooDeep`, `LinkedFileSyncTest::aFileNestedTooDeepIsReportedAndNeverWritten`, `JsonNestingTest` |
 | R5 | `ExportCodec.kt` | `KairosRepositoryTest::exportThenImportGivesBackTheSameDatabase`, `KairosRepositoryTest::theSkipNoticeSurvivesAnExportAndIsAbsentByDefault`, `KairosRepositoryTest::deletingASeriesDeletesItsExceptionsAndExportsRoundTripThem`, `LearnedDurationsRepositoryTest::theSeriesSurvivesAnExportAndIsAbsentWhenThereIsNone` |
 | R6 | `ExportCodec.kt` (format 1 without team data) | `TeamIsolationTest::soloExportIsByteIdentical` |
-| R7 | entry fields (title cap) | `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports` |
+| R7 | `ExportCodec.kt` (`MAX_TITLE`, `TaskJson.toModel`); `TeamExchangeCodec.kt` (`PackFile.toModel`, `ReportFile.toModel`); `Mappers.kt` (the task row); `KairosRepository.kt` (entry) | `KairosRepositoryTest::aTitleTooLongForTheExportIsCappedAtEntrySoTheExportStillImports`, `KairosRepositoryTest::aTitleTooLongAlreadyStoredIsCutAtReading`, `SyncCodecTest::aTitleTooLongAlreadyInAFileIsCutAtReading`, `TeamExchangeCodecTest::aTitleTooLongIsCutAtReading`, `TeamExchangeTest::aReceivedTitleTooLongIsCutSoTheExportStillOpens`, `LinkedFileSyncTest::aLinkedFileWithATitleTooLongIsMergedCut` |
 | R8 to R12 | `WebServices.kt`; `kairos-web.js`; `StorageBanner.kt` | `packaging/docker/check-image.cjs` (R8); `LinkedFileUiTest::anUnreadableFileToReloadSaysWhyAndTheRestorationStillWaits` (R10); manual in Chromium, Edge or Chrome |
 | R13 | `LinkedFileSync.kt`; `StorageBanner.kt`; `SettingsScreen.kt` | `LinkedFileUiTest::theDataCardOffersALinkedFileWithoutNaggingInTheDayView`, `LinkedFileUiTest::openingAFileOnADeviceWithDataOffersMergeOrReplace` |
 | R14 | `LinkedFileSync.kt` (`DEBOUNCE`, `flush`); `DesktopLinkedFile.kt` | `LinkedFileSyncTest::aBurstOfChangesGivesOneWriteAfterTheDelay`, `DesktopLinkedFileTest::writesReplaceTheFileInOneMoveAndLeaveNoTemporaryFile` |
@@ -451,6 +457,12 @@ None: the export format is described in § Business rules and data; the link is 
   examples took the place of a file that could not be read, at the first change. Set aside: the state `Unreadable` and
   its "Overwrite", which would write these same examples.
 - **The import replaces, never merges** (plan § 5.2).
+- **A title too long is cut at reading, never refused** (2026-12-27): the import refused it, while a received package
+  wrote it whole; the person's own exports, their linked file and the copy that the web version reads at start were then
+  "unreadable", and their data locked. Kairos cuts it in the decoders (export, package, report) and in the mapper of the
+  database rows (`Mappers.kt`), so nothing it shows or writes passes the limit, and an older version reads what it
+  writes; the row itself is rewritten at the next change of the task. Set aside: refusing the package, which would lose
+  the whole of it for one title; a migration, needless since every read of a task goes through the mapper.
 - **A page with no storage is said once, above every screen** (2026-12-21, #360): the self-hoster's first visit lands on
   Home, not on the Day view, and whatever they type is lost at the next reload; a banner of the shell reaches every
   screen from startup. In the error container because it is a real failure (nothing is kept), not a degradation. It

@@ -794,6 +794,17 @@ class KairosRepositoryTest {
         assertEquals(repo.snapshot.value.tasks, ExportCodec.decode(text).tasks)
     }
 
+    /** export-import R7: a database that already holds a title too long gives a title cut, and an export that imports. */
+    @Test
+    fun aTitleTooLongAlreadyStoredIsCutAtReading() = runTest {
+        val file = Files.createTempFile("kairos", ".db").toFile().also { it.delete() }
+        // `replaceAll` écrit les lignes telles quelles : la base d'une version d'avant, qui recevait un tel titre d'un paquet.
+        open(file).replaceAll(KairosSnapshot(tasks = listOf(Task(id = 1, title = "x".repeat(ExportCodec.MAX_TITLE + 1), createdAt = now, updatedAt = now))))
+        val stored = open(file).snapshot.value.tasks
+        assertEquals("x".repeat(ExportCodec.MAX_TITLE), stored.single().title)
+        assertEquals(stored, ExportCodec.decode(ExportCodec.encode(KairosSnapshot(tasks = stored), "4.12.0", now)).tasks)
+    }
+
     @Test
     fun deletingTheTimedTaskStopsItsTimer() = runTest {
         // QA du 2026-11-04 : la session ouverte d'une tâche supprimée comptait sans fin (et les alertes du chrono avec).

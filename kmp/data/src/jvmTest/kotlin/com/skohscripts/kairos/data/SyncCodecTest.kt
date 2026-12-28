@@ -100,6 +100,22 @@ class SyncCodecTest {
         assertTrue(d.uidOf(RecordKind.TASK, 7)!!.startsWith("legacy:task:7:"))
     }
 
+    /** export-import R7: a file that already holds a title too long opens, the title cut, as the web version opens its own at start. */
+    @Test
+    fun aTitleTooLongAlreadyInAFileIsCutAtReading() = runTest {
+        val repo = open()
+        repo.enableSync("Web")
+        repo.createTask("T")
+        val long = repo.snapshot.value.let { s -> s.copy(tasks = s.tasks.map { it.copy(title = "x".repeat(ExportCodec.MAX_TITLE + 1)) }) }
+        val cut = listOf("x".repeat(ExportCodec.MAX_TITLE))
+        assertEquals(cut, ExportCodec.decodeSynced(ExportCodec.encode(long, "4.11.0", now)).snapshot.tasks.map { it.title })
+        // Format 3 : la copie du navigateur et le fichier lié.
+        val synced = ExportCodec.decodeSynced(ExportCodec.encode(long, "4.11.0", now, repo.sync.value))
+        val web = open().also { it.restoreSynced(synced) }
+        assertEquals(cut, web.snapshot.value.tasks.map { it.title })
+        assertEquals(repo.sync.value!!.device, web.sync.value!!.device)
+    }
+
     @Test
     fun anExportWithoutSyncIsUnchanged() = runTest {
         val repo = open()
