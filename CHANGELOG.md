@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.13.0](https://github.com/SKOHscripts/Kairos/compare/v4.12.0...v4.13.0) (2026-12-28)
+
+
+### Bug fixes
+
+* **data:** cut a title that is too long instead of refusing the file ([71f286c](https://github.com/SKOHscripts/Kairos/commit/71f286c6c0e2f07a0adb199b1d8b08d01ef45a2f))
+* **data:** refuse a file nested too deep instead of crashing [[#396](https://github.com/SKOHscripts/Kairos/issues/396)] ([63e6cc6](https://github.com/SKOHscripts/Kairos/commit/63e6cc606b132acdf5eadc5e8cc1ad24861eda03))
+* **desktop:** Store and portable copies make an old .msi harmless [[#395](https://github.com/SKOHscripts/Kairos/issues/395)] ([cd9cf4c](https://github.com/SKOHscripts/Kairos/commit/cd9cf4ce81842e54b802f99eeeb48cb721a3ebea))
+* **team:** refuse a packet older than the last one received [[#397](https://github.com/SKOHscripts/Kairos/issues/397)] ([cf51f76](https://github.com/SKOHscripts/Kairos/commit/cf51f762863031c1d1e3d3f62769eab0e7289e51))
+* **web:** never overwrite a linked file that cannot be read [[#396](https://github.com/SKOHscripts/Kairos/issues/396)] ([b87e410](https://github.com/SKOHscripts/Kairos/commit/b87e410b54306853ad2f5e8c5b700366fea93520))
+
+
+### Specs and documentation
+
+* **spec:** rewrite the team exchanges spec in the common format [[#397](https://github.com/SKOHscripts/Kairos/issues/397)] ([38e2a1a](https://github.com/SKOHscripts/Kairos/commit/38e2a1a109a670645a2508884e645597af776b66))
+* **spec:** say where the Store asks why a capability is needed [[#395](https://github.com/SKOHscripts/Kairos/issues/395)] ([f4783f4](https://github.com/SKOHscripts/Kairos/commit/f4783f40d2276dabbabf5c3cef99009df879e4a6))
+
 ## [4.12.0](https://github.com/SKOHscripts/Kairos/compare/v4.11.0...v4.12.0) (2026-12-27)
 
 
