@@ -1,0 +1,16 @@
+{
+  "music": { "first": -0.03, "beats": 85, "from": 2, "cut": [12, 16] },
+  "parts": [
+    { "id": "wall", "at": 0, "say": ["47 tasks.", "Not one says *“start with me”.*"] },
+    { "id": "now", "at": 2, "say": ["Kairos does.", "It sorts your tasks,\nand tells you what to do *now.*"] },
+    { "id": "fits", "at": 4.25, "say": ["It fits them\n*around your\nmeetings.*"] },
+    { "id": "plan", "at": 6.75, "say": ["You plan\n45 minutes."] },
+    { "id": "learns", "at": 8.1, "say": ["*Machine learning\nsays 1 h 30.*"] },
+    { "id": "call", "at": 10.75, "say": ["A call at 10?\n*Your day moves\nby itself.*"] },
+    { "id": "evening", "at": 14, "say": ["6 pm.", "*All done for today.*"] },
+    { "id": "yours", "at": 16, "say": ["No account.", "No ads.", "No tracking.", "Your data stays *on your device.*"] },
+    { "id": "logo", "at": 18, "say": ["Kairos", "The right time for every task.", "Free and open source. Android, Windows, Linux, macOS and the web.", "skohscripts.github.io/Kairos"], "note": "Filmed in Kairos, on an invented day" }
+  ],
+  "end": 20.75,
+  "poster": 38.5
+}
