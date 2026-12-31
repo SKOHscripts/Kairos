@@ -39,6 +39,12 @@ main > h2 { margin-top: var(--space-8); margin-bottom: var(--space-4); }
 .badges a { display: inline-block; padding: 0; border-radius: var(--radius-pill); line-height: 0; }
 .badges img { display: block; height: 56px; width: auto; }
 
+/* Le film (docs/spec/film.md) : plus large que le texte, et ce qu'il dit dans le panneau replié de la suite. */
+.film { margin-top: var(--space-7); max-width: 56rem; }
+.film video { display: block; width: 100%; height: auto; border-radius: var(--radius-card); }
+.film .small { margin-top: var(--space-2); }
+.film .fold { margin-top: var(--space-3); }
+
 .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-4); }
 .card h3 + p, .card p + p { margin-top: var(--space-2); }
 .card p { font-size: var(--type-body-m); line-height: var(--line-body-m); color: var(--text-2); }
