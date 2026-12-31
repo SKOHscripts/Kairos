@@ -1,7 +1,5 @@
 # Kairos
 
-[![Kairos en une minute : voir le film (en anglais)](site/film-play.jpg)](https://skohscripts.github.io/Kairos/#film)
-
 <img align="right" src="site/icon.png" width="140" alt="Logo Kairos">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/SKOHscripts/Kairos/kmp.yml?label=CI&branch=main&logo=githubactions&logoColor=white)](https://github.com/SKOHscripts/Kairos/actions/workflows/kmp.yml)
@@ -52,6 +50,8 @@ et à la vérification des mises à jour sur le bureau
 </p>
 
 [Plus d’options sur la page de téléchargement](https://skohscripts.github.io/Kairos/)
+
+[![Kairos en une minute : voir le film (en anglais)](site/film-play.jpg)](https://skohscripts.github.io/Kairos/#film)
 
 ## En bref
 

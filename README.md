@@ -1,7 +1,5 @@
 # Kairos
 
-[![Kairos in one minute: watch the film](site/film-play.jpg)](https://skohscripts.github.io/Kairos/en/#film)
-
 <img align="right" src="site/icon.png" width="140" alt="Kairos logo">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/SKOHscripts/Kairos/kmp.yml?label=CI&branch=main&logo=githubactions&logoColor=white)](https://github.com/SKOHscripts/Kairos/actions/workflows/kmp.yml)
@@ -50,6 +48,8 @@ the desktop ([privacy policy](https://skohscripts.github.io/Kairos/en/privacy/))
 </p>
 
 [More options on the download page](https://skohscripts.github.io/Kairos/en/)
+
+[![Kairos in one minute: watch the film](site/film-play.jpg)](https://skohscripts.github.io/Kairos/en/#film)
 
 ## In short
 
