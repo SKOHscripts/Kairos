@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.14.0](https://github.com/SKOHscripts/Kairos/compare/v4.13.0...v4.14.0) (2027-01-01)
+
+
+### Specs and documentation
+
+* **readme:** put the film below the download buttons [[#404](https://github.com/SKOHscripts/Kairos/issues/404)] ([ee2c668](https://github.com/SKOHscripts/Kairos/commit/ee2c668a03eecd29ca68c58a6c9fd9663bc3bdfd))
+* **site:** show Kairos in a film of one minute [[#404](https://github.com/SKOHscripts/Kairos/issues/404)] ([5538924](https://github.com/SKOHscripts/Kairos/commit/5538924e883be612c20855a24bd849f1b9bc5f69))
+
 ## [4.13.0](https://github.com/SKOHscripts/Kairos/compare/v4.12.0...v4.13.0) (2026-12-28)
 
 
