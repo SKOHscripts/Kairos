@@ -127,11 +127,18 @@ class FilmTest(unittest.TestCase):
                     self.assertTrue(sentence(SCRIPT["parts"][-1]).startswith(said[-1].replace("Kairos. ", "Kairos ")))
         self.assertLessEqual((SITE / "film.jpg").stat().st_size, 200_000)
 
-    def test_readmes_show_the_film_at_their_top(self):
-        """film R9: the two README files show the picture of the film right under their title, and lead to it on the home page of their language."""
+    def test_readmes_show_the_film_under_the_buttons(self):
+        """film R9: the two README files show the picture of the film below the logo, the badges, the introduction and the download buttons, and lead to it on the home page of their language."""
         for name, page in (("README.md", "en/"), ("README.fr.md", "")):
             text = (ROOT / name).read_text(encoding="utf-8")
-            self.assertRegex(text, rf"^# Kairos\n\n\[!\[[^\]]+\]\(site/film-play\.jpg\)\]\({re.escape(HOME + page)}#film\)\n\n")
+            title, logo, *badges, languages, introduction, platforms, buttons, more, film, first = text.split("\n\n")[:11]
+            self.assertEqual("# Kairos", title)
+            self.assertIn('src="site/icon.png"', logo)
+            self.assertTrue(all(it.startswith("[![") for it in badges))
+            self.assertIn("README", languages)
+            self.assertTrue(introduction.startswith("**") and platforms.startswith("**Android"))
+            self.assertRegex(film, rf"^\[!\[[^\]]+\]\(site/film-play\.jpg\)\]\({re.escape(HOME + page)}#film\)$")
+            self.assertTrue(buttons.startswith("<p>") and more.startswith("[") and first.startswith("## "))
         self.assertLessEqual((SITE / "film-play.jpg").stat().st_size, 200_000)
 
     def test_fdroid_listing_gives_the_address_of_the_film(self):

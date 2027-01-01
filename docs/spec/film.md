@@ -6,7 +6,7 @@ it shows, its music, how it is made again from the application, and where it is 
 `kmp/tools/film/morning-coffee.mp3`, `site/film.mp4`, `site/film.jpg`, `site/film-play.jpg`,
 `fastlane/metadata/android/en-US/video.txt`, the film's part of the six home pages (`site/index.html`,
 `site/en/index.html`, `site/es/index.html`, `site/de/index.html`, `site/ru/index.html`, `site/it/index.html`) and of
-`site/style.css`, the first line under the title of `README.md` and `README.fr.md`. Tests: `kmp/tools/test_film.py`,
+`site/style.css`, the picture of `README.md` and `README.fr.md`. Tests: `kmp/tools/test_film.py`,
 `kmp/desktopApp/src/jvmTest/kotlin/com/skohscripts/kairos/desktop/FilmUiTest.kt`._
 
 Status: implemented on 2026-12-31, on the film that the owner approved that day. Ticket: #404.
@@ -62,8 +62,9 @@ screens change.
   until the person presses play, then the controls of the browser. Nothing plays by itself, and a phone plays it in its
   place. Under it, in the language of the page, a line says how long it is, that it has no voice and, on the five other
   pages, that it is in English; a folded panel gives what its nine parts say and show.
-- **R9.** The two README files show that picture right under their title, with the sign of a player. It leads to the film
-  on the home page of their language, since a README shows no video that it holds.
+- **R9.** The two README files show that picture below their logo, their badges, their introduction and the download
+  buttons, and above their first section, with the sign of a player. It leads to the film on the home page of their
+  language, since a README shows no video that it holds.
 - **R10.** The F-Droid listing gives the address of the film on the site.
 - **R11.** On request, the command also writes the three files that the Microsoft Store takes, which the owner uploads:
   the film in the format that it asks for, its thumbnail, and the image at the top of the listing, without any text or
@@ -112,7 +113,7 @@ screens change.
 - R7: the music has the checksum that `MUSIC.md` writes (`kmp/tools/test_film.py::FilmTest.test_music`).
 - R8: the six pages show the film, and the English one gives its very sentences
   (`kmp/tools/test_film.py::FilmTest.test_home_pages_show_the_film`).
-- R9: `kmp/tools/test_film.py::FilmTest.test_readmes_show_the_film_at_their_top`.
+- R9: `kmp/tools/test_film.py::FilmTest.test_readmes_show_the_film_under_the_buttons`.
 - R10: `kmp/tools/test_film.py::FilmTest.test_fdroid_listing_gives_the_address_of_the_film`.
 - R11: the formats of the three files, compared by hand with the page of Microsoft (§ Decisions).
 
@@ -198,7 +199,8 @@ None: the film touches neither the data nor the settings.
   each time, for a film that somebody looked at. Rejected: a film made by CI at each release, which nobody would look at
   before it is published; a file of the GitHub release, since the site loads nothing from another origin.
 - **Under the download buttons, not above** (2026-12-31): a visitor who comes to download finds the buttons first, and
-  the film is the next thing they see.
+  the film is the next thing they see. The two README files have the same order (owner, 2026-12-31: the film below the
+  logo, the badges and the introduction); it first came there right under the title.
 - **`video.txt` in `en-US` only** (2026-12-31): F-Droid takes from it what another language lacks, as for the images.
 - **A film apart for the Microsoft Store** (2026-12-31): its page "App screenshots, images, and trailers"
   (https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images, read that day)
